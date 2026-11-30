@@ -5,6 +5,7 @@ import { json } from './comun.js';
 import { telefonoChile } from './respondio.js';
 
 export const LISTA_LEADS = 7;   // Brevo › Contactos › PULSO INVERSOR › "Leads Pulso Inversor (respond.io)"
+export const LISTA_SITIO = 8;   // Brevo › Contactos › PULSO INVERSOR › "Sitio · Dejaron sus datos en los simuladores"
 const CANALES = { whatsapp_business: 'WhatsApp', whatsapp: 'WhatsApp', instagram: 'Instagram', facebook: 'Messenger', webchat: 'Chat del sitio', website_chat: 'Chat del sitio' };
 
 const campo = (c, slug) => ((c.custom_fields || []).find((f) => f.name === slug) || {}).value;
@@ -260,5 +261,30 @@ export async function avanzarNegocio(env, persona, etapa, { nombre, estrategia, 
   } catch (x) {
     console.error('crm negocio', etapa, x.message);
     return { ok: false, error: x.message };
+  }
+}
+
+// ---------- Simuladores del sitio → lista de Brevo ----------
+// Quien desbloquea los simuladores o envía una simulación queda en la lista LISTA_SITIO, con SITIO_FECHA (y, si simuló,
+// ESTRATEGIA y MONTO). Sirve para que las automatizaciones de correo (p. ej. la campaña de activación) lo saquen de su
+// secuencia apenas deja sus datos en el sitio. No cambia el nombre de un contacto que ya existe. Nunca lanza error.
+export async function marcarSitio(env, { email, nombre, estrategia, monto } = {}) {
+  if (!env.BREVO_CRM_KEY || !correoValido(email)) return { omitido: true };
+  const correo = String(email).trim().toLowerCase();
+  const attrs = { SITIO_FECHA: new Date().toISOString().slice(0, 10) };
+  if (estrategia) attrs.ESTRATEGIA = String(estrategia).slice(0, 80);
+  if (monto) attrs.MONTO = Math.round(monto);
+  try {
+    let existe = true;
+    try { await brevoApi(env, 'GET', '/contacts/' + encodeURIComponent(correo)); } catch (e) { existe = false; }
+    if (!existe) {
+      const p = String(nombre || '').trim().split(/\s+/);
+      if (p[0]) { attrs.NOMBRE = p[0]; attrs.APELLIDOS = p.slice(1).join(' '); }
+    }
+    await brevoApi(env, 'POST', '/contacts', { email: correo, attributes: attrs, listIds: [LISTA_SITIO], updateEnabled: true });
+    return { ok: true, nuevo: !existe };
+  } catch (e) {
+    console.error('brevo sitio', e.message);
+    return { ok: false, error: e.message };
   }
 }

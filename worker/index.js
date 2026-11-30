@@ -16,7 +16,7 @@
 import { informeSemanal } from './informe.js';
 import { eventoMeta, datosWeb } from './meta.js';
 import { whatsappSimulacion, telefonoChile } from './respondio.js';
-import { recibirRespondio, avanzarNegocio } from './crm.js';
+import { recibirRespondio, avanzarNegocio, marcarSitio } from './crm.js';
 import { avisoWhatsapp, esPrueba, DEFAULT_SENDER, EQUIPO, MAX_PDF_BYTES, ORIGENES, TIPOS, ASESORES, asesoresPara, json, esc, clp, brevo, plantilla, boton, bloqueResumen, P, C, WHATSAPP } from './comun.js';
 import { programarSeguimiento, rutaSeguimiento, HORAS_SEGUIMIENTO } from './seguimiento.js';
 import { rutaPanel } from './panel.js';
@@ -160,6 +160,12 @@ async function enviarSimulacion(request, env) {
     if (neg && neg.ok === false) console.error('crm simulacion', neg.error);
   }
 
+  // 5b) Brevo: lista "Sitio · Dejaron sus datos en los simuladores" (saca al contacto de las secuencias de campañas).
+  if (!d.equipo && !esPrueba(email)) {
+    const ms = await marcarSitio(env, { email, nombre, estrategia: tipo, monto });
+    if (ms && ms.ok === false) console.error('brevo sitio simulacion', ms.error);
+  }
+
   // 6) Meta (API de conversiones): el mismo SubmitApplication que envió el navegador, con el mismo ID para no duplicarlo.
   //    Llega aunque la persona tenga bloqueador de anuncios. No se envía en pruebas ni desde los simuladores del equipo.
   const metaId = String(d.metaEventId || '').slice(0, 80);
@@ -181,6 +187,8 @@ async function metaLead(request, env) {
   const email = String(d.email || '').trim().slice(0, 160);
   const eventoId = String(d.eventId || '').slice(0, 80);
   if (d.website || !eventoId || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || esPrueba(email)) return json({ ok: true });
+  const ms = await marcarSitio(env, { email, nombre: String(d.nombre || '').slice(0, 120) });
+  if (ms && ms.ok === false) console.error('brevo sitio lead', ms.error);
   await eventoMeta(env, {
     nombreEvento: 'Lead', eventoId, web: datosWeb(request, d.pageUrl),
     persona: { email, telefono: String(d.telefono || '').replace(/\D/g, '').slice(0, 15), nombre: String(d.nombre || '').slice(0, 120) },
