@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/png" href="favicon.png">
+<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<title>Flujo de activación Pulso</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: mapa del flujo arriba (desliza en celular), tarjetas de todos los correos abajo; cada correo abre en un visor con bandeja y vista escritorio/celular. Marca Pulso: verde bosque + lima, ámbar para insistencia. */
+:root{
+  --bg:#f3f5f1; --surface:#ffffff; --fg:#0E2C28; --muted:#55665d; --line:#d9e2d8;
+  --brand:#0E2C28; --brand2:#123D35; --lima:#C7D95D; --ambar:#E9A13B; --accent:#3f6b22; --guia:#7d9a8c;
+  --f-display:"Space Grotesk","Inter",system-ui,sans-serif; --f-body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0b1d1a; --surface:#10261f; --fg:#e8efe6; --muted:#9db0a5; --line:#24423a; --brand:#071512; --brand2:#163a32; --accent:#c7d95d; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0b1d1a; --surface:#10261f; --fg:#e8efe6; --muted:#9db0a5; --line:#24423a; --brand:#071512; --brand2:#163a32; --accent:#c7d95d; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:16px;line-height:1.55}
+.in{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--f-display);line-height:1.2;margin:0;text-wrap:balance}
+p{margin:0}
+.top{background:var(--brand);color:#e8efe6;margin-top:calc(-1 * env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px);border-bottom:5px solid var(--lima)}
+.top .in{padding-block:2rem 1.8rem;display:grid;gap:.6rem}
+.eyebrow{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--lima)}
+.top h1{font-size:clamp(1.8rem,4.5vw,2.6rem);color:#fff}
+.top p{max-width:70ch;color:#c9d6cf}
+main .in{padding-block:1.8rem 3rem;display:grid;gap:2rem}
+.mapa{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:1rem;overflow-x:auto}
+.mapa svg{display:block;width:100%;min-width:900px;height:auto}
+.ayuda{color:var(--muted);font-size:.9rem;margin-top:.5rem}
+svg text{font-family:var(--f-body)}
+.diah{font-size:12px;font-weight:700;letter-spacing:.06em;fill:var(--guia)}
+.guia{stroke:var(--guia);stroke-opacity:.18;stroke-width:1}
+.ruta{font-size:11.5px;font-weight:700;fill:var(--guia)}
+.t1{font-size:13px;font-weight:700;fill:var(--fg)}
+.t2{font-size:12px;fill:var(--fg)}
+.nota,.ley{font-size:12px;fill:var(--muted)}
+.etq{font-size:11px;font-weight:700;fill:var(--muted)}
+.etq.si{fill:#5d8f2c} .etq.no{fill:#d0861f}
+.fl{stroke:var(--guia);stroke-width:2;fill:none;marker-end:url(#fl)}
+.fl.si{stroke:#5d8f2c;marker-end:url(#fls)} .fl.no{stroke:#d0861f;stroke-dasharray:6 4;marker-end:url(#fln)}
+.vacio{fill:none;stroke:var(--guia);stroke-width:2;stroke-dasharray:5 4}
+.banda{fill:none;stroke:var(--fg);stroke-opacity:.6;stroke-width:2;stroke-dasharray:6 5}
+.nodo{cursor:pointer;outline:none}
+.nodo .fondo{transition:transform .15s,filter .15s;transform-box:fill-box;transform-origin:center}
+.nodo:hover .fondo,.nodo:focus-visible .fondo{filter:brightness(1.07);stroke:var(--fg);stroke-width:3}
+.nodo .ojo{font-size:12px;font-weight:700;opacity:.55}
+.nodo:hover .ojo,.nodo:focus-visible .ojo{opacity:1}
+h2{font-size:1.4rem}
+.sub{color:var(--muted);margin-top:.25rem}
+.tarjetas{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:.8rem;margin-top:1rem}
+.tarjeta{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:.35rem;align-content:start;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:1rem 1.1rem;min-width:0}
+.tarjeta:hover{border-color:var(--guia)}
+.tarjeta:focus-visible{outline:3px solid var(--lima);outline-offset:2px}
+.tarjeta b{font-family:var(--f-display);font-size:1.02rem}
+.tarjeta .cuando{font-size:.85rem;color:var(--muted)}
+.tarjeta .asunto{font-size:.88rem;overflow-wrap:anywhere}
+.chip{display:inline-block;width:max-content;font-size:.72rem;font-weight:700;padding:.15rem .55rem;border-radius:999px}
+.chip.pri{background:var(--lima);color:#0E2C28}
+.chip.ins{background:var(--ambar);color:#2b1a00}
+.chip.nut{background:#123D35;color:#C7D95D}
+/* Cabecera del correo en el visor */
+.correo-cab{background:var(--surface);border-bottom:1px solid var(--line);padding:1rem 1.2rem 1.1rem;display:grid;gap:.35rem}
+.asunto-fila{display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap}
+.etq-asunto{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted)}
+.asunto-grande{font-family:var(--f-body);font-size:1.35rem;line-height:1.3;font-weight:700;overflow-wrap:anywhere}
+.de-linea{font-size:.9rem;overflow-wrap:anywhere}
+.de-linea span{color:var(--muted)}
+.pre-linea{font-size:.9rem;color:var(--muted)}
+.pre-linea::before{content:"Vista previa: ";font-weight:600}
+/* Tope de correos */
+#tope{display:grid;gap:1rem}
+.razones{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}
+@media (max-width:760px){.razones{grid-template-columns:1fr}}
+.razon{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:1.1rem 1.2rem;display:grid;gap:.4rem;align-content:start;min-width:0}
+.razon .num{width:1.8rem;height:1.8rem;border-radius:50%;background:var(--ambar);color:#2b1a00;font-weight:700;display:grid;place-items:center;font-size:.85rem}
+.razon h3{font-size:1.05rem}
+.razon p{color:var(--muted);font-size:.94rem}
+.tabla-env{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.tabla-env table{border-collapse:collapse;width:100%;font-size:.92rem}
+.tabla-env caption{text-align:left;font-family:var(--f-display);font-weight:700;font-size:1.02rem;padding:1rem 1rem .4rem}
+.tabla-env th,.tabla-env td{padding:.6rem 1rem;border-top:1px solid var(--line);text-align:left;vertical-align:top}
+.tabla-env th{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.tabla-env td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
+.cierre-tope{background:var(--fg);color:var(--surface);border-radius:14px;padding:1rem 1.2rem;max-width:none}
+/* Visor */
+dialog{border:0;padding:0;background:var(--surface);color:var(--fg);border-radius:18px;width:min(1040px,calc(100vw - 32px));max-height:calc(100dvh - 32px);box-shadow:0 30px 80px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(6,18,15,.6)}
+.visor{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);max-height:calc(100dvh - 32px)}
+.ficha{padding:1.3rem;border-right:1px solid var(--line);overflow-y:auto;display:grid;gap:1rem;align-content:start}
+.ficha h3{font-size:1.25rem}
+.dato{display:grid;gap:.15rem;font-size:.9rem}
+.dato span:first-child{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted)}
+.bandeja{border:1px solid var(--line);border-radius:12px;padding:.8rem .9rem;background:var(--bg);display:grid;gap:.15rem;font-size:.88rem}
+.bandeja .de{font-weight:700}
+.bandeja .as{font-weight:600}
+.bandeja .pre{color:var(--muted);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.asuntos{display:flex;gap:.4rem;flex-wrap:wrap}
+.asuntos button,.modo button,.nav button,.cerrar{font:inherit;font-size:.85rem;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:999px;padding:.35rem .8rem;cursor:pointer}
+.asuntos button[aria-pressed="true"],.modo button[aria-pressed="true"]{background:var(--fg);color:var(--surface);border-color:var(--fg)}
+button:focus-visible{outline:3px solid var(--lima);outline-offset:2px}
+.nota-c{font-size:.9rem;color:var(--muted)}
+.nav{display:flex;gap:.5rem;flex-wrap:wrap}
+.lado{display:grid;grid-template-rows:auto auto minmax(0,1fr);min-width:0;background:#f4f6f2}
+.barra{display:flex;justify-content:space-between;align-items:center;gap:.6rem;padding:.7rem .9rem;border-bottom:1px solid var(--line);background:var(--surface)}
+.modo{display:flex;gap:.4rem}
+.lienzo{overflow:auto;padding:1rem 0;display:flex;justify-content:center;align-items:flex-start}
+.lienzo iframe{border:0;width:680px;max-width:100%;height:1400px;background:#f4f6f2;display:block}
+.lienzo.cel iframe{width:375px;border:10px solid #1b1b1b;border-radius:28px}
+@media (max-width:760px){
+  dialog{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0;margin:0}
+  .visor{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);height:100dvh;max-height:100dvh;overflow-y:auto}
+  .ficha{border-right:0;border-bottom:1px solid var(--line);padding-top:calc(1rem + env(safe-area-inset-top,0px))}
+  .lado{min-height:80dvh}
+  .lienzo.cel iframe{border-width:6px}
+}
+@media (prefers-reduced-motion:reduce){.nodo .fondo{transition:none}}
+</style>
+
+</head>
+<body>
+<header class="top"><div class="in">
+  <span class="eyebrow">Pulso Inversor · campaña de activación · diciembre 2026</span>
+  <h1>Flujo de activación</h1>
+  <p>Cada 3 días Brevo revisa si la persona abrió o hizo clic. Si abrió, sigue la secuencia principal; si no, recibe un correo de insistencia y, apenas abre, vuelve al correo 2. Haz clic en cualquier correo del mapa para verlo tal como se va a enviar.</p>
+</div></header>
+
+<main><div class="in">
+  <section>
+    <div class="mapa"><svg viewBox="0 0 1150 740" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Mapa del flujo de correos"><defs><marker id="fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#7d9a8c"/></marker><marker id="fls" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5d8f2c"/></marker><marker id="fln" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#d0861f"/></marker></defs><line x1="100" y1="40" x2="100" y2="495" class="guia"/><line x1="290" y1="40" x2="290" y2="495" class="guia"/><line x1="480" y1="40" x2="480" y2="495" class="guia"/><line x1="670" y1="40" x2="670" y2="495" class="guia"/><line x1="860" y1="40" x2="860" y2="495" class="guia"/><line x1="1050" y1="40" x2="1050" y2="495" class="guia"/><text x="100" y="30" text-anchor="middle" class="diah">Día 0</text><text x="290" y="30" text-anchor="middle" class="diah">Día 3</text><text x="480" y="30" text-anchor="middle" class="diah">Día 6</text><text x="670" y="30" text-anchor="middle" class="diah">Día 9</text><text x="860" y="30" text-anchor="middle" class="diah">Día 12</text><text x="1050" y="30" text-anchor="middle" class="diah">Día 15</text><text x="25" y="57" class="ruta">Ruta A · abrió el correo 1</text><text x="215" y="177" class="ruta">Ruta B · no abrió el 1, abrió el 2B</text><text x="405" y="297" class="ruta">Ruta C · abrió recién el 3B</text><text x="595" y="417" class="ruta">Ruta D · no abrió ninguno</text><path d="M175.0 95H211.0" class="fl si"/><text x="193.0" y="88" text-anchor="middle" class="etq si">abrió</text><path d="M365.0 95H401.0" class="fl"/><path d="M555.0 95H591.0" class="fl"/><path d="M745.0 95H781.0" class="fl"/><path d="M100 124.0V215H211.0" class="fl no"/><text x="107" y="173.5" class="etq no">no abrió</text><path d="M365.0 215H401.0" class="fl si"/><text x="383.0" y="208" text-anchor="middle" class="etq si">abrió</text><path d="M555.0 215H591.0" class="fl"/><path d="M745.0 215H781.0" class="fl"/><path d="M935.0 215H971.0" class="fl"/><path d="M290 244.0V335H401.0" class="fl no"/><text x="297" y="293.5" class="etq no">no abrió</text><path d="M555.0 335H591.0" class="fl si"/><text x="573.0" y="328" text-anchor="middle" class="etq si">abrió</text><path d="M745.0 335H781.0" class="fl"/><path d="M935.0 335H971.0" class="fl"/><path d="M480 364.0V455H591.0" class="fl no"/><text x="487" y="413.5" class="etq no">no abrió</text><path d="M745.0 455H781.0" class="fl"/><g class="nodo" tabindex="0" role="button" data-c="01" aria-label="Abrir Correo 1: Tres estrategias"><rect x="25.0" y="66.0" width="150" height="58" rx="10" fill="#0E2C28" class="fondo"/><text x="100" y="90" text-anchor="middle" class="t1" style="fill:#C7D95D">Correo 1</text><text x="100" y="109" text-anchor="middle" class="t2" style="fill:#e8efe6">Tres estrategias</text><text x="163.0" y="81.0" text-anchor="middle" class="ojo" style="fill:#C7D95D">↗</text></g><g class="nodo" tabindex="0" role="button" data-c="02" aria-label="Abrir Correo 2: Renta de Capital"><rect x="215.0" y="66.0" width="150" height="58" rx="10" fill="#C7D95D" class="fondo"/><text x="290" y="90" text-anchor="middle" class="t1" style="fill:#0E2C28">Correo 2</text><text x="290" y="109" text-anchor="middle" class="t2" style="fill:#0E2C28">Renta de Capital</text><text x="353.0" y="81.0" text-anchor="middle" class="ojo" style="fill:#0E2C28">↗</text></g><g class="nodo" tabindex="0" role="button" data-c="03" aria-label="Abrir Correo 3: Producción y Arq."><rect x="405.0" y="66.0" width="150" height="58" rx="10" fill="#C7D95D" class="fondo"/><text x="480" y="90" text-anchor="middle" class="t1" style="fill:#0E2C28">Correo 3</text><text x="480" y="109" text-anchor="middle" class="t2" style="fill:#0E2C28">Producción y Arq.</text><text x="543.0" y="81.0" text-anchor="middle" class="ojo" style="fill:#0E2C28">↗</text></g><g class="nodo" tabindex="0" role="button" data-c="04" aria-label="Abrir Correo 4: Cierre de Iván"><rect x="595.0" y="66.0" width="150" height="58" rx="10" fill="#C7D95D" class="fondo"/><text x="670" y="90" text-anchor="middle" class="t1" style="fill:#0E2C28">Correo 4</text><text x="670" y="109" text-anchor="middle" class="t2" style="fill:#0E2C28">Cierre de Iván</text><text x="733.0" y="81.0" text-anchor="middle" class="ojo" style="fill:#0E2C28">↗</text></g><rect x="785.0" y="66.0" width="150" height="58" rx="10" class="vacio"/><text x="860" y="90" text-anchor="middle" class="t1">Cierre</text><text x="860" y="109" text-anchor="middle" class="t2">Interactuó o Archivo</text><g class="nodo" tabindex="0" role="button" data-c="05" aria-label="Abrir Correo 2B: Dinero parado"><rect x="215.0" y="186.0" width="150" height="58" rx="10" fill="#E9A13B" class="fondo"/><text x="290" y="210" text-anchor="middle" class="t1" style="fill:#2b1a00">Correo 2B</text><text x="290" y="229" text-anchor="middle" class="t2" style="fill:#2b1a00">Dinero parado</text><text x="353.0" y="201.0" text-anchor="middle" class="ojo" style="fill:#2b1a00">↗</text></g><g class="nodo" tabindex="0" role="button" data-c="02" aria-label="Abrir Correo 2: Renta de Capital"><rect x="405.0" y="186.0" width="150" height="58" rx="10" fill="#C7D95D" class="fondo"/><text x="480" y="210" text-anchor="middle" class="t1" style="fill:#0E2C28">Correo 2</text><text x="480" y="229" text-anchor="middle" class="t2" style="fill:#0E2C28">Renta de Capital</text><text x="543.0" y="201.0" text-anchor="middle" class="ojo" style="fill:#0E2C28">↗</text></g><g class="nodo" tabindex="0" role="button" data-c="03" aria-label="Abrir Correo 3: Producción y Arq."><rect x="595.0" y="186.0" width="150" height="58" rx="10" fill="#C7D95D" class="fondo"/><text x="670" y="210" text-anchor="middle" class="t1" style="fill:#0E2C28">Correo 3</text><text x="670" y="229" text-anchor="middle" class="t2" style="fill:#0E2C28">Producción y Arq.</text><text x="733.0" y="201.0" text-anchor="middle" class="ojo" style="fill:#0E2C28">↗</text></g><g class="nodo" tabindex="0" role="button" data-c="04" aria-label="Abrir Correo 4: Cierre de Iván"><rect x="785.0" y="186.0" width="150" height="58" rx="10" fill="#C7D95D" class="fondo"/><text x="860" y="210" text-anchor="middle" class="t1" style="fill:#0E2C28">Correo 4</text><text x="860" y="229" text-anchor="middle" class="t2" style="fill:#0E2C28">Cierre de Iván</text><text x="923.0" y="201.0" text-anchor="middle" class="ojo" style="fill:#0E2C28">↗</text></g><rect x="975.0" y="186.0" width="150" height="58" rx="10" class="vacio"/><text x="1050" y="210" text-anchor="middle" class="t1">Cierre</text><text x="1050" y="229" text-anchor="middle" class="t2">Interactuó o Archivo</text><g class="nodo" tabindex="0" role="button" data-c="06" aria-label="Abrir Correo 3B: Tu crédito invierte"><rect x="405.0" y="306.0" width="150" height="58" rx="10" fill="#E9A13B" class="fondo"/><text x="480" y="330" text-anchor="middle" class="t1" style="fill:#2b1a00">Correo 3B</text><text x="480" y="349" text-anchor="middle" class="t2" style="fill:#2b1a00">Tu crédito invierte</text><text x="543.0" y="321.0" text-anchor="middle" class="ojo" style="fill:#2b1a00">↗</text></g><g class="nodo" tabindex="0" role="button" data-c="02" aria-label="Abrir Correo 2: Renta de Capital"><rect x="595.0" y="306.0" width="150" height="58" rx="10" fill="#C7D95D" class="fondo"/><text x="670" y="330" text-anchor="middle" class="t1" style="fill:#0E2C28">Correo 2</text><text x="670" y="349" text-anchor="middle" class="t2" style="fill:#0E2C28">Renta de Capital</text><text x="733.0" y="321.0" text-anchor="middle" class="ojo" style="fill:#0E2C28">↗</text></g><g class="nodo" tabindex="0" role="button" data-c="04" aria-label="Abrir Correo 4: Cierre de Iván"><rect x="785.0" y="306.0" width="150" height="58" rx="10" fill="#C7D95D" class="fondo"/><text x="860" y="330" text-anchor="middle" class="t1" style="fill:#0E2C28">Correo 4</text><text x="860" y="349" text-anchor="middle" class="t2" style="fill:#0E2C28">Cierre de Iván</text><text x="923.0" y="321.0" text-anchor="middle" class="ojo" style="fill:#0E2C28">↗</text></g><rect x="975.0" y="306.0" width="150" height="58" rx="10" class="vacio"/><text x="1050" y="330" text-anchor="middle" class="t1">Cierre</text><text x="1050" y="349" text-anchor="middle" class="t2">Interactuó o Archivo</text><g class="nodo" tabindex="0" role="button" data-c="04B" aria-label="Abrir Correo 4: asunto B · último"><rect x="595.0" y="426.0" width="150" height="58" rx="10" fill="#C7D95D" class="fondo"/><text x="670" y="450" text-anchor="middle" class="t1" style="fill:#0E2C28">Correo 4</text><text x="670" y="469" text-anchor="middle" class="t2" style="fill:#0E2C28">asunto B · último</text><text x="733.0" y="441.0" text-anchor="middle" class="ojo" style="fill:#0E2C28">↗</text></g><rect x="785.0" y="426.0" width="150" height="58" rx="10" class="vacio"/><text x="860" y="450" text-anchor="middle" class="t1">Cierre</text><text x="860" y="469" text-anchor="middle" class="t2">Archivo si no abre</text><rect x="10" y="510" width="1130" height="46" rx="10" class="banda"/><text x="575" y="538" text-anchor="middle" class="t1">En cualquier punto: simula en el sitio o escribe por WhatsApp → sale de la secuencia · se da de baja o rebota → sale</text><path d="M300 556V594" class="fl si"/><path d="M760 556V594" class="fl si"/><rect x="150.0" y="596.0" width="300" height="58" rx="10" class="vacio"/><text x="300" y="620" text-anchor="middle" class="t1">Simulador de Renta de Capital</text><text x="300" y="639" text-anchor="middle" class="t2">pulsoinversor.cl/simuladores</text><rect x="590.0" y="596.0" width="340" height="58" rx="10" class="vacio"/><text x="760" y="620" text-anchor="middle" class="t1">Simulación asistida</text><text x="760" y="639" text-anchor="middle" class="t2">WhatsApp con Lorenzo · Producción o Arquitectura</text><text x="300" y="676" text-anchor="middle" class="nota">Recibe su simulación y lo contacta un asesor (flujo del sitio)</text><text x="760" y="676" text-anchor="middle" class="nota">Lorenzo precalifica y deriva a Renato o Pamela según edad</text><rect x="10" y="712" width="16" height="16" rx="4" fill="#C7D95D"/><text x="32" y="725" class="ley">Secuencia principal</text><rect x="190" y="712" width="16" height="16" rx="4" fill="#E9A13B"/><text x="212" y="725" class="ley">Insistencia (solo quien no abrió)</text><rect x="470" y="712" width="16" height="16" rx="4" class="vacio"/><text x="492" y="725" class="ley">Cierre: abrió o hizo clic → Interactuó · nada → Archivo</text></svg></div>
+    <p class="ayuda">Haz clic en un correo para abrirlo. En el celular, desliza el mapa hacia el lado o usa la lista de abajo. <a href="#tope" style="color:var(--accent);font-weight:600">¿Por qué el tope de 4 correos?</a></p>
+  </section>
+  <section id="tope">
+    <h2>Por qué no más de 4 correos a quien no abre</h2>
+    <p class="sub">Insistir funciona hasta cierto punto. Pasado ese punto, cada correo extra trae pocas aperturas nuevas y pone en riesgo que todos los correos de Pulso terminen en spam.</p>
+    <div class="razones">
+      <div class="razon">
+        <span class="num">1</span>
+        <h3>Gmail y Outlook miran cómo reacciona la gente</h3>
+        <p>No solo revisan el contenido. Miran si los destinatarios abren, responden, borran sin leer o marcan como spam. Si muchos ignoran a un remitente, concluyen que nadie lo quiere leer y empiezan a mandarlo a Promociones o a Spam.</p>
+      </div>
+      <div class="razon">
+        <span class="num">2</span>
+        <h3>Esta base nunca nos ha leído</h3>
+        <p>Son personas que pidieron financiamiento hace tiempo y no conocen a Pulso. Lo normal es que la mayoría no abra. Quien no abrió 4 correos con 2 asuntos y 2 ángulos distintos, en 9 días, probablemente no lo va a hacer con el quinto: o no le interesa, o ese correo ya no se usa, o ya nos filtra.</p>
+      </div>
+      <div class="razon">
+        <span class="num">3</span>
+        <h3>El castigo cae sobre todo el dominio</h3>
+        <p>La mala reputación no se queda en esta campaña. Afecta a los correos de los que sí abrieron, a la nutrición, a las confirmaciones del formulario y a los correos diarios de contacto@pulsoinversor.cl. Recuperar una reputación dañada toma semanas de envíos chicos y cuidadosos.</p>
+      </div>
+      <div class="razon">
+        <span class="num">4</span>
+        <h3>Las denuncias de spam tienen un límite duro</h3>
+        <p>Gmail pide a los remitentes masivos mantener las denuncias por debajo de 0,3% y recomienda menos de 0,1%. En 8.937 contactos, 0,3% son unas 27 personas que aprietan «Es spam». Cada correo extra a quien no quiere recibirlo suma denuncias. Brevo también revisa rebotes y denuncias, y puede frenar los envíos de la cuenta.</p>
+      </div>
+    </div>
+    <div class="tabla-env"><table>
+      <caption>Lo que hacemos para no quedar en spam</caption>
+      <thead><tr><th>Medida</th><th>Para qué sirve</th></tr></thead>
+      <tbody>
+        <tr><td><b>Tope de 4 correos sin apertura</b> y archivo de quien no abre</td><td>Deja de mandar señales de «nadie lo lee» con quienes nunca van a abrir.</td></tr>
+        <tr><td><b>Envío por olas</b> (1.000 → 3.000 → 4.937)</td><td>Si la primera ola sale mal, se corrige antes de tocar al resto de la base.</td></tr>
+        <tr><td><b>Subdominio de envío propio</b> (ej. novedades.pulsoinversor.cl)</td><td>Si algo sale mal, el daño no llega a contacto@pulsoinversor.cl.</td></tr>
+        <tr><td><b>Baja visible</b> en todos los correos y en el texto del correo 1</td><td>Es mejor que se den de baja a que marquen spam. Una baja no daña la reputación; una denuncia sí.</td></tr>
+        <tr><td><b>Asuntos y ángulos distintos</b> en la insistencia</td><td>Repetir el mismo correo se ve como spam; un correo nuevo con otro asunto, no.</td></tr>
+        <tr><td><b>Base limpia</b>: 45 correos corregidos y 34 excluidos</td><td>Menos rebotes, que son otra señal negativa.</td></tr>
+      </tbody>
+    </table></div>
+    <div class="tabla-env"><table>
+      <caption>Reglas de freno: se miran en Brevo después de cada envío</caption>
+      <thead><tr><th>Indicador</th><th>Sano</th><th>Freno</th></tr></thead>
+      <tbody>
+        <tr><td>Denuncias de spam</td><td class="n">menos de 0,1%</td><td class="n">más de 0,3%: pausar todo</td></tr>
+        <tr><td>Denuncias en 2B y 3B</td><td class="n">menos de 0,1%</td><td class="n">más de 0,2%: apagar la insistencia</td></tr>
+        <tr><td>Rebotes duros</td><td class="n">menos de 2%</td><td class="n">más de 5%: pausar y limpiar</td></tr>
+        <tr><td>Bajas por correo</td><td class="n">menos de 1%</td><td class="n">más de 2%: revisar el asunto</td></tr>
+      </tbody>
+    </table></div>
+    <p class="cierre-tope"><b>En resumen:</b> un quinto o sexto correo a quien nunca abre suma pocas aperturas y bastantes denuncias. Perder la bandeja de entrada para toda la base, y para los correos diarios de Pulso, cuesta más que esas pocas aperturas.</p>
+  </section>
+  <section>
+    <h2>Todos los correos</h2>
+    <p class="sub">Las vistas usan «María» como nombre de ejemplo. Los botones llevan a pulsoinversor.cl (simulador e inversiones), al portafolio del mes o al WhatsApp de Lorenzo. El texto amarillo [[CONFIRMAR…]] del pie se resuelve antes de enviar.</p>
+    <div class="tarjetas"><button type="button" class="tarjeta pri" data-c="01"><span class="chip pri">Secuencia principal</span><b>Correo 1 · Tres estrategias</b><span class="cuando">Día 0</span><span class="asunto">María, haz crecer tu capital con respaldo inmobiliario</span></button><button type="button" class="tarjeta pri" data-c="02"><span class="chip pri">Secuencia principal</span><b>Correo 2 · Renta de Capital</b><span class="cuando">Día 3 (A) · día 6 (B) · día 9 (C)</span><span class="asunto">Renta mensual de hasta 1,2% con respaldo inmobiliario</span></button><button type="button" class="tarjeta pri" data-c="03"><span class="chip pri">Secuencia principal</span><b>Correo 3 · Producción y Arquitectura</b><span class="cuando">Día 6 (A) · día 9 (B)</span><span class="asunto">Invierte con tu capacidad financiera, ¡un modelo único!</span></button><button type="button" class="tarjeta pri" data-c="04"><span class="chip pri">Secuencia principal</span><b>Correo 4 · Cierre de Iván</b><span class="cuando">Día 9 (A) · día 12 (B y C)</span><span class="asunto">María, ¿te sigo escribiendo?</span></button><button type="button" class="tarjeta ins" data-c="05"><span class="chip ins">Insistencia</span><b>Correo 2B · Dinero parado</b><span class="cuando">Día 3</span><span class="asunto">Tu dinero parado pierde valor cada mes</span></button><button type="button" class="tarjeta ins" data-c="06"><span class="chip ins">Insistencia</span><b>Correo 3B · Tu crédito puede invertir</b><span class="cuando">Día 6</span><span class="asunto">Invierte sin tener ahorros: usa tu capacidad de crédito</span></button><button type="button" class="tarjeta pri" data-c="04B"><span class="chip pri">Secuencia principal</span><b>Correo 4 · asunto B</b><span class="cuando">Día 9 (D)</span><span class="asunto">¿Renta, Producción o Arquitectura? Respóndeme con una palabra</span></button></div>
+  </section>
+</div></main>
+
+<dialog id="visor" aria-labelledby="v-titulo">
+  <div class="visor">
+    <div class="ficha">
+      <div style="display:flex;justify-content:space-between;align-items:start;gap:.6rem">
+        <span class="chip" id="v-chip"></span>
+        <button type="button" class="cerrar" id="v-cerrar" aria-label="Cerrar">Cerrar ✕</button>
+      </div>
+      <h3 id="v-titulo"></h3>
+      <div class="dato"><span>Cuándo</span><b id="v-cuando"></b></div>
+      <div class="dato"><span>Quién lo recibe</span><div id="v-quien"></div></div>
+      <p class="nota-c" id="v-nota"></p>
+      <div class="nav">
+        <button type="button" id="v-ant">← Anterior</button>
+        <button type="button" id="v-sig">Siguiente →</button>
+      </div>
+    </div>
+    <div class="lado">
+      <div class="barra">
+        <b style="font-size:.9rem">Vista previa</b>
+        <div class="modo" role="group" aria-label="Tamaño de pantalla">
+          <button type="button" id="m-esc" aria-pressed="true">Escritorio</button>
+          <button type="button" id="m-cel" aria-pressed="false">Celular</button>
+        </div>
+      </div>
+      <div class="correo-cab" aria-live="polite">
+        <div class="asunto-fila">
+          <span class="etq-asunto" id="v-etq">Asunto A</span>
+          <div class="asuntos" id="v-asuntos" role="group" aria-label="Elegir asunto"></div>
+        </div>
+        <h2 class="asunto-grande" id="v-asunto"></h2>
+        <p class="de-linea"><span>De</span> <b id="v-de"></b></p>
+        <p class="pre-linea" id="v-pre"></p>
+      </div>
+      <div class="lienzo" id="lienzo"><iframe id="v-frame" title="Correo" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe></div>
+    </div>
+  </div>
+</dialog>
+
+<script>
+const D = {"c": {"01": {"f": "01.html", "titulo": "Correo 1 · Tres estrategias", "tipo": "pri", "cuando": "Día 0", "quien": "Todos los contactos de la ola", "rem": "Pulso Inversor <contacto@pulsoinversor.cl>", "asuntos": ["María, haz crecer tu capital con respaldo inmobiliario", "3 formas de invertir que el banco no te ofrece"], "pre": "Una renta mensual, invertir con tu crédito o una estrategia a tu medida. Elige la tuya.", "nota": "Presenta Renta, Producción y Arquitectura de Capital, cada una con su botón al sitio. Si lo abre, sigue por la ruta A; si no, recibe el 2B el día 3. Incluye una invitación a ver el portafolio del mes."}, "02": {"f": "02.html", "titulo": "Correo 2 · Renta de Capital", "tipo": "pri", "cuando": "Día 3 (A) · día 6 (B) · día 9 (C)", "quien": "Quien ya abrió algún correo", "rem": "Pulso Inversor <contacto@pulsoinversor.cl>", "asuntos": ["Renta mensual de hasta 1,2% con respaldo inmobiliario", "María, pon tu capital a trabajar desde $5 millones"], "pre": "Pagaré, hipoteca o la propiedad a tu nombre. Mira las operaciones abiertas de este mes.", "nota": "Los tres respaldos con sus montos, tasas y plazos del sitio, y un ejemplo con $20 MM. Botón al simulador. Es la puerta de vuelta a la secuencia principal. Muestra 3 operaciones abiertas del portafolio (Tomé, Puerto Varas y Las Condes): confirmar antes de cada ola que sigan abiertas."}, "03": {"f": "03.html", "titulo": "Correo 3 · Producción y Arquitectura", "tipo": "pri", "cuando": "Día 6 (A) · día 9 (B)", "quien": "Rutas A y B", "rem": "Pulso Inversor <contacto@pulsoinversor.cl>", "asuntos": ["Invierte con tu capacidad financiera, ¡un modelo único!", "María, tu crédito hipotecario puede generarte 5% + UF anual"], "pre": "Sin tener el capital: tu crédito, el arriendo y la valorización trabajan para ti.", "nota": "Producción de Capital en 3 pasos y Arquitectura de Capital en un bloque. Botón a simulación asistida por WhatsApp. La ruta C se lo salta porque el 3B ya le habló de Producción. Incluye 2 casos del portafolio: Lo Barnechea y Villarrica."}, "04": {"f": "04.html", "titulo": "Correo 4 · Cierre de Iván", "tipo": "pri", "cuando": "Día 9 (A) · día 12 (B y C)", "quien": "Rutas A, B y C", "rem": "Iván Barboza · Pulso Inversor <contacto@pulsoinversor.cl>", "asuntos": ["María, ¿te sigo escribiendo?", "¿Renta, Producción o Arquitectura? Respóndeme con una palabra"], "pre": "No quiero llenar tu bandeja. Responde con una palabra y te ayudo; si no, no te escribimos más.", "nota": "Pide responder «Renta», «Producción» o «Arquitectura». Las respuestas llegan a contacto@pulsoinversor.cl y hay que contestarlas el mismo día."}, "04B": {"f": "04.html", "titulo": "Correo 4 · asunto B", "tipo": "pri", "cuando": "Día 9 (D)", "quien": "Ruta D: no abrió ningún correo", "rem": "Iván Barboza · Pulso Inversor <contacto@pulsoinversor.cl>", "asuntos": ["¿Renta, Producción o Arquitectura? Respóndeme con una palabra"], "pre": "No quiero llenar tu bandeja. Responde con una palabra y te ayudo; si no, no te escribimos más.", "nota": "Es el mismo correo 4, con el asunto B como principal. Si tampoco lo abre, se archiva y no se le vuelve a escribir."}, "05": {"f": "05.html", "titulo": "Correo 2B · Dinero parado", "tipo": "ins", "cuando": "Día 3", "quien": "Solo quien no abrió el correo 1", "rem": "Pulso Inversor <contacto@pulsoinversor.cl>", "asuntos": ["Tu dinero parado pierde valor cada mes", "María, hasta 1,2% mensual con respaldo inmobiliario"], "pre": "Pon tu capital a trabajar con un interés mensual fijado por contrato.", "nota": "Reemplaza al correo 2. Ángulo: lo que se pierde con el dinero parado, y Renta de Capital como respuesta, con el ejemplo de $20 MM. Si lo abre, recibe el correo 2 el día 6 (ruta B). Incluye una operación abierta del portafolio (Tomé)."}, "06": {"f": "06.html", "titulo": "Correo 3B · Tu crédito puede invertir", "tipo": "ins", "cuando": "Día 6", "quien": "Solo quien no abrió el 1 ni el 2B", "rem": "Pulso Inversor <contacto@pulsoinversor.cl>", "asuntos": ["Invierte sin tener ahorros: usa tu capacidad de crédito", "María, tu crédito puede construir tu patrimonio"], "pre": "Producción de Capital: un modelo para invertir con tu capacidad financiera.", "nota": "Ángulo: años de arriendo y valorización que se pierden por no usar la capacidad de crédito. Calza con una base que pidió financiamiento. Si lo abre, ruta C; si no, correo 4 con asunto B. Incluye el caso de Villarrica del portafolio."}}, "orden": ["01", "02", "03", "04", "05", "06", "04B"], "tipo": {"pri": "Secuencia principal", "ins": "Insistencia"}};
+const $ = id => document.getElementById(id);
+const dlg = $('visor'), frame = $('v-frame'), lienzo = $('lienzo');
+let actual = null, origen = null;
+
+function ajustarAlto(){
+  try{
+    const doc = frame.contentDocument;
+    if(doc && doc.documentElement){ frame.style.height = (doc.documentElement.scrollHeight + 4) + 'px'; return; }
+  }catch(e){}
+  frame.style.height = '1400px';
+}
+frame.addEventListener('load', ajustarAlto);
+
+function ponerAsunto(i){
+  const c = D.c[actual];
+  $('v-asunto').textContent = c.asuntos[i];
+  $('v-etq').textContent = c.asuntos.length > 1 ? 'Asunto ' + 'AB'[i] : 'Asunto';
+  [...$('v-asuntos').children].forEach((b, j) => b.setAttribute('aria-pressed', String(j === i)));
+}
+
+function abrir(id){
+  const c = D.c[id]; if(!c) return;
+  const cambiaArchivo = !actual || D.c[actual].f !== c.f;
+  actual = id;
+  $('v-chip').className = 'chip ' + c.tipo; $('v-chip').textContent = D.tipo[c.tipo];
+  $('v-titulo').textContent = c.titulo;
+  $('v-cuando').textContent = c.cuando;
+  $('v-quien').textContent = c.quien;
+  $('v-de').textContent = c.rem;
+  $('v-pre').textContent = c.pre;
+  $('v-nota').textContent = c.nota;
+  const g = $('v-asuntos'); g.replaceChildren();
+  if(c.asuntos.length > 1){
+    c.asuntos.forEach((a, i) => {
+      const b = document.createElement('button'); b.type = 'button';
+      b.textContent = 'Asunto ' + 'AB'[i]; b.addEventListener('click', () => ponerAsunto(i)); g.append(b);
+    });
+  }
+  ponerAsunto(0);
+  const k = D.orden.indexOf(id);
+  $('v-ant').disabled = k <= 0; $('v-sig').disabled = k >= D.orden.length - 1;
+  if(cambiaArchivo || !frame.getAttribute('src')){ frame.style.height = '1400px'; frame.src = 'correos/' + c.f; }
+  if(!dlg.open){ dlg.showModal(); }
+}
+
+function modo(cel){
+  lienzo.classList.toggle('cel', cel);
+  $('m-cel').setAttribute('aria-pressed', String(cel));
+  $('m-esc').setAttribute('aria-pressed', String(!cel));
+  setTimeout(ajustarAlto, 60);
+}
+$('m-esc').addEventListener('click', () => modo(false));
+$('m-cel').addEventListener('click', () => modo(true));
+$('v-cerrar').addEventListener('click', () => dlg.close());
+$('v-ant').addEventListener('click', () => { const k = D.orden.indexOf(actual); if(k > 0) abrir(D.orden[k-1]); });
+$('v-sig').addEventListener('click', () => { const k = D.orden.indexOf(actual); if(k < D.orden.length-1) abrir(D.orden[k+1]); });
+dlg.addEventListener('click', e => { if(e.target === dlg) dlg.close(); });
+dlg.addEventListener('close', () => { if(origen && origen.focus) origen.focus(); });
+
+document.querySelectorAll('[data-c]').forEach(el => {
+  const ir = () => { origen = el; abrir(el.dataset.c); };
+  el.addEventListener('click', ir);
+  if(el.tagName.toLowerCase() === 'g') el.addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); ir(); } });
+});
+</script>
+
+</body>
+</html>

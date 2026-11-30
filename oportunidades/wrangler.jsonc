@@ -1,0 +1,11 @@
+// oportunidades.pulsoinversor.cl · mapa interactivo de la campaña de activación (correos con los 3 modelos y el portafolio).
+// Sitio estático, sin indexar. Publicar con la cuenta de Cloudflare de Pulso:
+//   cd oportunidades && XDG_CONFIG_HOME=~/.config/pulso-wrangler npx wrangler deploy
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "pulso-oportunidades",
+  "compatibility_date": "2025-09-01",
+  "workers_dev": false,
+  "routes": [{ "pattern": "oportunidades.pulsoinversor.cl", "custom_domain": true }],
+  "assets": { "directory": "./public", "not_found_handling": "404-page" }
+}
