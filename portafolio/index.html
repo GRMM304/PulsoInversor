@@ -318,52 +318,51 @@ body.idle .ui{opacity:0}
 <script>
 // Datos del portafolio (noviembre 2026).
 const D = id => 'https://drive.google.com/file/d/' + id + '/view';
-// Plazos y duraciones: los valores del portafolio se fijaron en octubre de 2026. Cada mes que pasa se descuenta
-// un mes, según la fecha de quien mira la presentación (octubre = 0, noviembre = 1, diciembre = 2...).
-const BASE = { anio: 2026, mes: 10 };
-const HOY = new Date();
-const TRANSCURRIDOS = Math.max(0, (HOY.getFullYear() - BASE.anio) * 12 + (HOY.getMonth() + 1 - BASE.mes));
-const M = n => { const r = n - TRANSCURRIDOS; return r > 1 ? r + ' meses' : r === 1 ? '1 mes' : 'Finalizado'; };
+// Garantías reales: la duración es lo que falta (meses completos) hasta la fecha de término de cada operación,
+// según la fecha de quien mira. Los plazos de Proyectos para compra son fijos: esos proyectos aún no empiezan.
+const MF = fin => { const [a, m, d] = fin.split('-').map(Number), h = new Date();
+  let n = (a - h.getFullYear()) * 12 + (m - 1 - h.getMonth()); if (d < h.getDate()) n--;
+  return n > 1 ? n + ' meses' : n === 1 ? '1 mes' : 'Finalizado'; };
 const PORTAFOLIO = [
   { n:'01', nombre:'Garantías reales', c:'var(--c1)', oscuro:true, laminas:[[
-    { t:'El Retiro', l:'Loncoche', img:'el-retiro', chip:['Duración',M(12)],
+    { t:'El Retiro', l:'Loncoche', img:'el-retiro', chip:['Duración',MF('2027-07-29')],
       d:'Estratégico terreno agrícola en Loncoche con buena conectividad frente a la Ruta 5 Sur. Destaca por sus fértiles suelos planos junto al río Cruces, un entorno tranquilo, sólida infraestructura productiva con energía trifásica y una cómoda casa patronal renovada.',
       s:[['Tasación activo','14.643 UF'],['Monto de inversión','5.491,2 UF'],['Interés mensual','0,7% + UF'],['Cobertura de capital','62,5%']],
-      tas:D('12TVZHg6r3yAcO3hM54-V4EUdAV6rJXjC'), ficha:D('1jGaT97HhnP_auK28HTVV63A-4kKtuILL') },
-    { t:'Bombero Ramón C.', l:'Recoleta', img:'bombero-ramon-cruz', chip:['Duración',M(9)],
+      tas:D('12TVZHg6r3yAcO3hM54-V4EUdAV6rJXjC'), ficha:'fichas/el-retiro' },
+    { t:'Bombero Ramón C.', l:'Recoleta', img:'bombero-ramon-cruz', chip:['Duración',MF('2027-06-04')],
       d:'Galpón nuevo (año 2025) que optimiza su espacio con una amplia zona de bodega y un módulo administrativo interno; cuenta con pavimentos de radier, cierros perimetrales de ladrillo con portón frontal y un área para maniobra de camiones.',
       s:[['Tasación activo','6.664 UF'],['Monto de inversión','4.171,6 UF'],['Interés mensual','1,0% + UF'],['Cobertura de capital','37,4%']],
-      tas:D('1nuYqVbvkWn_6ShXsmm0fa2Wd80Sxwr1F'), ficha:D('1D8sbHcTkfuJOffoj0PkkXage04KCI9sr') },
+      tas:D('1nuYqVbvkWn_6ShXsmm0fa2Wd80Sxwr1F'), ficha:'fichas/bombero-ramon-cornejo' },
   ]]},
   { n:'02', nombre:'Proyectos para compra', c:'var(--c2)', laminas:[[
     { t:'Cardenal Newman', l:'Las Condes', img:'cardenal-newman', chip:['Fecha de inicio','31 / 10 / 26'],
       d:'El inmueble de uso habitacional se emplaza en un sector urbano y residencial, colindante a una propiedad de Aguas Cordillera. Su entorno cuenta con urbanización completa y buena conectividad a servicios y vías principales.',
-      s:[['Tasación activo','49.330 UF'],['Monto de inversión','21.540 UF'],['Interés mensual','0,7% + UF'],['Plazo',M(24)]],
+      s:[['Tasación activo','49.330 UF'],['Monto de inversión','21.540 UF'],['Interés mensual','0,7% + UF'],['Plazo','24 meses']],
       tas:D('1jocZLxDIfdNdXV7HZ-xCF587YRZH8aap'), ficha:D('1RBV3996_0QtBlTtAtzqR9-wOQpX5wdxc') },
     { t:'Pingueral', l:'Tomé', img:'pingueral', chip:['Fecha de inicio','31 / 12 / 26'],
       d:'Propiedad de 2 niveles ubicada en un entorno residencial y turístico. Cuenta con amplios espacios interiores, salas de estar, terrazas, quincho y piscina, además de dependencias de servicio. Presenta buenas terminaciones y buen estado de conservación.',
-      s:[['Tasación activo','24.807 UF'],['Monto de inversión','13.644 UF'],['Interés mensual','0,8% + UF'],['Plazo',M(21)]],
+      s:[['Tasación activo','24.807 UF'],['Monto de inversión','13.644 UF'],['Interés mensual','0,8% + UF'],['Plazo','21 meses']],
       tas:D('1uecDlHDPG3B60dzyPEt610-qSrntR-Wf'), ficha:D('1H4krfF6WKnBCAjqbQDsl8pFezP6oXg5a') },
     { t:'21 de mayo', l:'La Cisterna', img:'21-de-mayo', chip:['Fecha de inicio','30 / 11 / 26'],
       d:'Casa de 2 pisos ubicada en La Cisterna, en un sector residencial consolidado y con buena conectividad. Cuenta con espacios amplios y funcionales, además de quincho, piscina, estacionamiento y áreas exteriores.',
-      s:[['Tasación activo','7.761 UF'],['Monto de inversión','3.389 UF'],['Interés mensual','0,9% + UF'],['Plazo',M(21)]],
+      s:[['Tasación activo','7.761 UF'],['Monto de inversión','3.389 UF'],['Interés mensual','0,9% + UF'],['Plazo','21 meses']],
       tas:D('1QycNEp7Nc2a-DNlxEhE5gjFmOyIha0HD'), ficha:D('1k4TiIKV-UskRuPgB5zqKqjTzeLaTH1jO') },
     { t:'La Laja', l:'Puerto Varas', img:'la-laja', chip:['Fecha de inicio','30 / 11 / 26'],
       d:'Casa de 526 m² en un terreno de 5.000 m², ubicada en un condominio de parcelas con entorno residencial consolidado y de baja densidad. Cuenta con 7 dormitorios, 7 baños, 4 estacionamientos y bodega, con buena accesibilidad a servicios.',
-      s:[['Tasación activo','19.792 UF'],['Monto de inversión','12.370 UF'],['Interés mensual','0,8% + UF'],['Plazo',M(15)]],
+      s:[['Tasación activo','19.792 UF'],['Monto de inversión','12.370 UF'],['Interés mensual','0,8% + UF'],['Plazo','15 meses']],
       tas:D('1_NfYkDpT7vgdW1CSlgnyxCANkxqC4Kfl'), ficha:D('1oSYGDFfAw5lhmvweDuDeShKyzdM0gQV8') },
   ],[
     { t:'Castellón', l:'La Florida', img:'castellon', chip:['Fecha de inicio','31 / 10 / 26'],
       d:'Casa en La Florida, ubicada en Pasaje 26 6740. Cuenta con 2 dormitorios y 1 baño, con 36 m² construidos sobre un terreno de 180 m². Una alternativa residencial que destaca por su superficie de terreno.',
-      s:[['Tasación activo','2.516 UF'],['Monto de inversión','1.116 UF'],['Interés mensual','1,0% + UF'],['Plazo',M(15)]],
+      s:[['Tasación activo','2.516 UF'],['Monto de inversión','1.116 UF'],['Interés mensual','1,0% + UF'],['Plazo','15 meses']],
       tas:D('1DDho_t4_IYuGjZ-N8daA--i8F2HjeQvC'), ficha:D('1vox3MIVWTvuAkC7Topj8MkZatrIHsb1X') },
     { t:'García H. Mendoza', l:'La Florida', img:'garcia-hurtado-mendoza', chip:['Fecha de inicio','31 / 10 / 26'],
       d:'Casa de 78 m² construidos en 140 m² de terreno, en un sector residencial de La Florida, cercana a colegios, plazas y comercio, con acceso a transporte público y Metro Rojas Magallanes.',
-      s:[['Tasación activo','4.843 UF'],['Monto de inversión','2.240 UF'],['Interés mensual','0,9% + UF'],['Plazo',M(21)]],
+      s:[['Tasación activo','4.843 UF'],['Monto de inversión','2.240 UF'],['Interés mensual','0,9% + UF'],['Plazo','21 meses']],
       ficha:D('1aHx3ZSs1b6QZqOD4oQvVNMLZhJzGcnH-') },
     { t:'Larapinta', l:'Lampa', img:'larapinta', chip:['Fecha de inicio','31 / 10 / 26'],
       d:'Casa de dos pisos en Larapinta, con 3 dormitorios, 2 baños, estudio y quincho, cerca de comercio y colegios. Cuenta con 226 m² de terreno y espacios interiores funcionales.',
-      s:[['Tasación activo','4.762 UF'],['Monto de inversión','2.308 UF'],['Interés mensual','0,9% + UF'],['Plazo',M(15)]],
+      s:[['Tasación activo','4.762 UF'],['Monto de inversión','2.308 UF'],['Interés mensual','0,9% + UF'],['Plazo','15 meses']],
       tas:D('1DHeEhXiq5srNTKJWgYP8IzCSjmnZAxhP'), ficha:D('1nwUDtdJlWOaTmmV09139erlTGNKccnMy') },
   ]]},
   { n:'03', nombre:'Hipoteca Inteligente', c:'var(--c3)', laminas:[[

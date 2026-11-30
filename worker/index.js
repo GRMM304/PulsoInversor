@@ -218,10 +218,15 @@ export default {
         const r = await env.ASSETS.fetch(new Request(new URL('/portafolio/', url)));
         return new Response(r.body, { status: r.status, headers: { ...cab, 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' } });
       }
-      if (/^\/img\/[a-z0-9-]+\.(jpg|webp)$/.test(url.pathname)) {
+      if (/^\/img\/([a-z0-9-]+\/)?[a-z0-9-]+\.(jpg|webp)$/.test(url.pathname)) {
         const r = await env.ASSETS.fetch(new Request(new URL('/portafolio' + url.pathname, url)));
         const h = new Headers(r.headers); h.set('x-robots-tag', cab['x-robots-tag']); h.set('cache-control', 'public, max-age=86400');
         return new Response(r.body, { status: r.status, headers: h });
+      }
+      // Fichas web que se recalculan según la fecha (Garantías reales): /fichas/<propiedad>.
+      if (/^\/fichas\/[a-z0-9-]+$/.test(url.pathname)) {
+        const r = await env.ASSETS.fetch(new Request(new URL('/portafolio/ficha', url)));
+        return new Response(r.body, { status: r.status, headers: { ...cab, 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' } });
       }
       // Fichas en PDF de las propiedades (se abren en el navegador).
       if (/^\/fichas\/[a-z0-9-]+\.pdf$/.test(url.pathname)) {

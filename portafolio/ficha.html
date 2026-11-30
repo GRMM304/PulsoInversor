@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Ficha de inversión</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23224c3f'/%3E%3Cpath d='M8 24V8h9a6 6 0 010 12h-5' fill='none' stroke='%23b2ca00' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--green:#224c3f;--deep:#143229;--ink:#1d2b26;--muted:#5b6d66;--lime:#9fb12a;--lime-2:#c6d65a;--soft:#ececec;--line:#dfe3dc}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:Inter,Arial,Helvetica,sans-serif;color:var(--ink);background:var(--deep);-webkit-font-smoothing:antialiased}
+img{display:block}
+
+/* Barra de acciones (no sale en el PDF) */
+.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;background:rgba(20,50,41,.92);backdrop-filter:blur(8px)}
+.bar img{height:34px;width:auto}
+.bar .acts{display:flex;gap:8px}
+.bar a,.bar button{all:unset;cursor:pointer;font-size:14px;font-weight:700;padding:10px 16px;border-radius:999px;color:#fff;border:1.5px solid rgba(255,255,255,.35)}
+.bar button{background:linear-gradient(90deg,#f4bf3a,#cfd651);color:#1d2b26;border-color:transparent}
+.bar button[disabled]{opacity:.6;cursor:progress}
+.bar a:focus-visible,.bar button:focus-visible{outline:2px solid var(--lime-2);outline-offset:2px}
+
+/* Hojas A4 (794 x 1123 px) */
+.viewport{padding:24px 16px 40px;overflow:hidden}
+.doc{width:794px;margin:0 auto;transform-origin:top left}
+.page{width:794px;height:1123px;background:#fff;position:relative;overflow:hidden;margin-bottom:24px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.exporting .page{margin:0;box-shadow:none}
+.head{position:absolute;left:0;right:40px;top:26px;display:flex;align-items:center;gap:18px}
+.head .rule{flex:1;height:2px;background:linear-gradient(90deg,var(--lime-2),var(--green))}
+.head img{height:30px;width:auto}
+.foot{position:absolute;left:40px;right:0;bottom:24px;display:flex;align-items:center;gap:18px}
+.foot img{height:30px;width:auto}
+.foot .rule{flex:1;height:2px;background:linear-gradient(90deg,var(--green),var(--lime-2))}
+.in{position:absolute;left:48px;right:48px;top:78px}
+
+h1{margin:0;font-size:34px;font-weight:900;letter-spacing:-.01em;text-transform:uppercase}
+.k{font-size:13px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--lime)}
+.photos{display:grid;grid-template-columns:1.12fr 1fr;grid-template-rows:162px 162px;gap:10px;margin-top:18px}
+.photos img{width:100%;height:100%;object-fit:cover}
+.photos .main{grid-row:1/3}
+.mid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:22px}
+.feats{display:flex;gap:10px}
+.feat{width:82px;height:82px;border-radius:12px;background:linear-gradient(160deg,#2f6a55,#143229);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:10.5px;font-weight:800;text-align:center;line-height:1.15}
+.feat svg{width:30px;height:30px}
+.desc{margin:14px 0 0;font-size:14px;line-height:1.55;color:#33443d;text-align:justify}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--soft);border-radius:14px;padding:14px 10px;text-align:center;display:flex;flex-direction:column;justify-content:center;min-height:94px}
+.stat small{font-size:12px;color:#4d5a55;font-weight:600}
+.stat strong{font-size:25px;font-weight:700;margin-top:6px;color:#2f3a36}
+.stat.rate strong{margin:0;line-height:1.2}
+.opp{margin-top:26px;border:1px solid var(--line);border-radius:22px;padding:28px 30px;display:grid;grid-template-columns:1fr 1fr;gap:24px;box-shadow:0 8px 24px rgba(0,0,0,.06)}
+.opp h2{margin:0;font-size:19px;font-weight:800;color:var(--green);text-transform:uppercase}
+.opp .big{font-size:64px;font-weight:900;color:var(--lime);line-height:1;margin-top:14px;letter-spacing:-.02em}
+.opp .sub{font-size:19px;line-height:1.4;color:#33443d;margin-top:12px}
+.cond{list-style:none;margin:14px 0 0;padding:0}
+.cond li{display:grid;grid-template-columns:32px 1fr;gap:10px;margin-top:14px}
+.cond svg{width:32px;height:32px;color:var(--lime)}
+.cond b{display:block;font-size:14px;color:var(--green)}
+.cond span{font-size:13px;line-height:1.45;color:#33443d}
+
+h2.t{margin:0;font-size:22px;font-weight:900;text-transform:uppercase;color:#333}
+.tas{margin-top:12px;width:100%;height:190px;object-fit:contain;object-position:left center}
+.model{display:grid;grid-template-columns:1.25fr 1fr;gap:20px;margin-top:18px;align-items:center}
+.model h2{margin:0;font-size:20px;font-weight:300;text-transform:uppercase;color:#333}
+.model h2 b{display:block;font-weight:900;color:var(--green)}
+.rows{margin-top:18px;display:grid;gap:10px}
+.row{display:grid;grid-template-columns:1fr 28px 1fr;align-items:center;gap:8px}
+.row span{background:var(--soft);border-radius:10px;padding:9px 10px;text-align:center;font-size:14px;font-weight:600;color:#3a4742}
+.row svg{width:26px;height:26px;color:var(--green)}
+.row .hl{background:linear-gradient(90deg,#8aa21f,#1d3d31);color:#fff}
+.pie{position:relative;width:270px;margin:0 auto}
+.pie svg{width:190px;height:190px;display:block;margin:10px auto 0}
+.pie .lbl{font-size:13px;text-align:center;color:#33443d;line-height:1.35}
+.pie .lbl b{display:block;font-weight:600}
+.cycle{margin-top:24px;border:1px solid var(--line);border-radius:22px;padding:26px 24px 20px;position:relative}
+.cycle .tag{position:absolute;top:-14px;left:50%;transform:translateX(-50%);background:#fff;padding:4px 18px;border:1px solid var(--line);border-radius:10px;font-size:14px;color:#333;white-space:nowrap}
+.cycle .tag b{color:var(--green)}
+.steps{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.step{border:1px solid var(--line);border-radius:16px;padding:16px 18px;text-align:center}
+.step .pill{display:inline-block;background:#e6edc6;color:var(--green);font-size:10px;font-weight:800;letter-spacing:.18em;padding:4px 10px;border-radius:999px}
+.step h3{margin:8px 0 0;font-size:24px;font-weight:900;color:var(--green)}
+.flow{display:grid;grid-template-columns:70px 1fr 70px;align-items:center;gap:6px;margin-top:12px;font-size:9.5px;font-weight:800;color:#33443d}
+.flow .who{display:flex;flex-direction:column;align-items:center;gap:4px}
+.flow .who svg{width:34px;height:34px;color:var(--green)}
+.flow .who span{background:#e6edc6;border-radius:4px;padding:2px 4px}
+.arrows{display:grid;gap:6px}
+.arr{height:7px;border-radius:4px;position:relative}
+.arr.r{background:var(--lime-2)}.arr.l{background:#f2c23a}
+.arr i{position:absolute;top:-14px;left:0;right:0;text-align:center;font-style:normal;font-size:9px;font-weight:700}
+.arr.l i{top:10px}
+.step p{margin:10px 0 0;font-size:12px;line-height:1.45;color:#33443d}
+.plazos{text-align:center;margin-top:12px;font-size:12px;color:#33443d}
+.plazos b{font-size:9px;letter-spacing:.2em;color:var(--lime)}
+.cycle .note{margin:12px 0 0;font-size:12.5px;line-height:1.5;color:#33443d}
+.calc{margin-top:14px;font-size:11px;line-height:1.45;color:var(--muted);font-style:italic}
+
+@media print{
+  @page{size:A4;margin:0}
+  body{background:#fff}
+  .bar{display:none}
+  .viewport{padding:0}
+  .doc{transform:none!important;margin:0}
+  .page{margin:0;box-shadow:none;break-after:page}
+}
+</style>
+</head>
+<body>
+<div class="bar">
+  <img src="/img/logo-pulso-blanco.webp" alt="Pulso Inversor">
+  <div class="acts"><a href="/" id="volver">Presentación</a><button id="descargar">Descargar PDF</button></div>
+</div>
+<div class="viewport" id="vp"><div class="doc" id="doc"></div></div>
+
+<script>
+// Fichas de Garantías reales. El plazo restante, el periodo de inversión, la rentabilidad y el valor del contrato
+// se calculan según la fecha de hoy y la fecha de término de cada operación (meses completos que faltan).
+const FICHAS = {
+  'el-retiro': {
+    titulo: 'El Retiro', comuna: 'Loncoche', lamina: 5, img: 'el-retiro',
+    feats: [['area', '11,6 hectáreas']],
+    desc: 'Estratégico terreno agrícola en Loncoche con buena conectividad frente a la Ruta 5 Sur. Destaca por sus fértiles suelos planos junto al río Cruces, un entorno tranquilo, sólida infraestructura productiva con energía trifásica y una cómoda casa patronal renovada.',
+    tasa: 0.7, fin: '2027-07-29', finEtiqueta: 'Fecha de término', inversion: 5862.8, tasacion: 14643,
+  },
+  'bombero-ramon-cornejo': {
+    titulo: 'Bombero Ramón Cornejo Núñez', comuna: 'Recoleta', lamina: 5, img: 'bombero',
+    feats: [['cocina', '1 Cocina'], ['bano', '2 Baños'], ['area', '533 m²']],
+    desc: 'Galpón nuevo (año 2025) que optimiza su espacio con una amplia zona de bodega y un módulo administrativo interno; cuenta con pavimentos de radier, cierros perimetrales de ladrillo con portón frontal y un área para maniobra de camiones.',
+    tasa: 1.0, fin: '2027-06-04', finEtiqueta: 'Fecha de cierre', inversion: 4330.5, tasacion: 6664,
+  },
+};
+
+const slug = new URLSearchParams(location.search).get('p') || location.pathname.split('/').filter(Boolean).pop();
+const F = FICHAS[slug];
+const doc = document.getElementById('doc');
+
+// Meses completos entre hoy y la fecha de término.
+function mesesRestantes(finISO, hoy = new Date()) {
+  const [a, m, d] = finISO.split('-').map(Number);
+  let n = (a - hoy.getFullYear()) * 12 + (m - 1 - hoy.getMonth());
+  if (d < hoy.getDate()) n--;
+  return Math.max(0, n);
+}
+const uf = (n, dec = 1) => n.toLocaleString('es-CL', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+const ent = n => n.toLocaleString('es-CL', { maximumFractionDigits: 0 });
+const pct = n => n.toLocaleString('es-CL', { maximumFractionDigits: 1 });
+const meses = n => n === 1 ? '1 mes' : n + ' meses';
+
+const ICON = {
+  area: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 28V4l24 24z"/><path d="M10 22v-6l6 6z"/><path d="M4 10h3M4 16h3M4 22h3M10 28v-3M16 28v-3M22 28v-3"/></svg>',
+  cocina: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 14h20v10a4 4 0 01-4 4H10a4 4 0 01-4-4z"/><path d="M3 14h26M11 9c0-2 2-2 2-4M16 9c0-2 2-2 2-4M21 9c0-2 2-2 2-4"/></svg>',
+  bano: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M9 4h14v8H9zM6 12h20l-2 9a6 6 0 01-6 5h-4a6 6 0 01-6-5z"/><path d="M12 26l-1 3h10l-1-3"/></svg>',
+};
+const CHECK = '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2"><circle cx="16" cy="16" r="14"/><path d="M10 16l4 4 8-8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const FLECHA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M14 6l6 6-6 6"/></svg>';
+const PERSONA = '<svg viewBox="0 0 40 40" fill="currentColor"><circle cx="20" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="3"/><path d="M6 38c0-8 6-14 14-14s14 6 14 14z"/><path d="M18 24l2 8 2-8" fill="#fff"/></svg>';
+const PROPIETARIO = '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="15" cy="11" r="7"/><path d="M3 36c0-7 5-12 12-12 3 0 5 1 7 2"/><path d="M24 30l7-6 7 6v8H24z"/><path d="M29 38v-4h4v4"/></svg>';
+
+if (!F) {
+  doc.innerHTML = '<div class="page"><div class="in"><h1>Ficha no encontrada</h1></div></div>';
+} else {
+  document.title = 'Ficha ' + F.titulo + ' | Pulso Inversor';
+  document.getElementById('volver').href = '/#' + F.lamina;
+  const hoy = new Date();
+  const m = mesesRestantes(F.fin, hoy);
+  const rent = F.inversion * F.tasa / 100 * m;
+  const contrato = F.inversion + rent;
+  const real = F.inversion / F.tasacion * 100;
+  const [fa, fm, fd] = F.fin.split('-');
+  const finTxt = fd + '/' + fm + '/' + fa.slice(2);
+  const hoyTxt = hoy.toLocaleDateString('es-CL', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const tasa = pct(F.tasa).replace(/^(\d+)$/, '$1,0');
+  // Gráfico de torta: inversión real vs respaldo.
+  const ang = real / 100 * 2 * Math.PI, R = 100, cx = 110, cy = 110;
+  const x = cx + R * Math.sin(ang), y = cy - R * Math.cos(ang);
+  const torta = `<svg viewBox="0 0 220 220" aria-hidden="true"><circle cx="${cx}" cy="${cy}" r="${R}" fill="#c6d65a"/><path d="M${cx} ${cy}L${cx} ${cy - R}A${R} ${R} 0 ${real > 50 ? 1 : 0} 1 ${x.toFixed(2)} ${y.toFixed(2)}z" fill="#8fa52a"/></svg>`;
+  const head = '<div class="head"><div class="rule"></div><img src="/img/logo-pulso-verde.webp" alt="Pulso Inversor"></div>';
+  const foot = '<div class="foot"><img src="/img/logo-gmm-verde.webp" alt="Grupo Matchmaking"><div class="rule"></div></div>';
+
+  doc.innerHTML = `
+  <section class="page">${head}
+    <div class="in">
+      <div class="k">${F.comuna} · Garantías reales</div>
+      <h1>${F.titulo}</h1>
+      <div class="photos"><img class="main" src="/img/fichas/${F.img}-1.jpg" alt=""><img src="/img/fichas/${F.img}-2.jpg" alt=""><img src="/img/fichas/${F.img}-3.jpg" alt=""></div>
+      <div class="mid">
+        <div><div class="feats">${F.feats.map(([i, t]) => `<div class="feat">${ICON[i]}${t}</div>`).join('')}</div><p class="desc">${F.desc}</p></div>
+        <div class="stats">
+          <div class="stat rate"><strong>UF + ${tasa}%<br>Mensual</strong></div>
+          <div class="stat"><small>Plazo inversión</small><strong>${m ? meses(m) : 'Finalizado'}</strong></div>
+          <div class="stat"><small>${F.finEtiqueta}</small><strong>${finTxt}</strong></div>
+          <div class="stat"><small>Valor inversión</small><strong>${uf(F.inversion)} UF</strong></div>
+        </div>
+      </div>
+      <div class="opp">
+        <div><h2>Oportunidad de inversión</h2><div class="big">${tasa}%+UF</div><div class="sub">Interés mensual, periodo de inversión: a ${meses(m)}</div></div>
+        <div><h2>Condiciones</h2><ul class="cond">
+          <li>${CHECK}<div><b>Garantía directa</b><span>La propiedad queda a nombre del inversionista.</span></div></li>
+          <li>${CHECK}<div><b>Salida asegurada</b><span>Se liquida la inversión en el plazo pactado, sin extensiones.</span></div></li>
+          <li>${CHECK}<div><b>Administración y mantención</b><span>Sin preocupación de administración del inmueble y litigios judiciales.</span></div></li>
+        </ul></div>
+      </div>
+    </div>${foot}
+  </section>
+  <section class="page">${head}
+    <div class="in">
+      <h2 class="t">Extracto de tasación adjunta</h2>
+      <img class="tas" src="/img/fichas/${F.img}-tasacion.jpg" alt="Extracto de la tasación">
+      <div class="model">
+        <div><h2>Modelo de inversión<b>Leaseback inmobiliario renta fija</b></h2>
+          <div class="rows">
+            <div class="row"><span>Tasación activo</span>${FLECHA}<span>${ent(F.tasacion)} UF</span></div>
+            <div class="row"><span>Valor contrato CV</span>${FLECHA}<span>${uf(contrato)} UF</span></div>
+            <div class="row"><span>Inversión real</span>${FLECHA}<span>${uf(F.inversion)} UF</span></div>
+            <div class="row"><span>Rentabilidad proyecto</span>${FLECHA}<span class="hl">${uf(rent)} UF / ${pct(F.tasa * m)}%</span></div>
+          </div>
+        </div>
+        <div class="pie">${torta}
+          <div style="display:flex;justify-content:space-between;margin-top:10px">
+            <div class="lbl"><b>Inversión real</b>${Math.round(real)}%</div>
+            <div class="lbl"><b>Respaldo inversión</b>${100 - Math.round(real)}%</div>
+          </div>
+        </div>
+      </div>
+      <div class="cycle"><div class="tag">Ciclo <b>LEASEBACK INMOBILIARIO</b></div>
+        <div class="steps">
+          <div class="step"><span class="pill">COMPRAVENTA 1</span><h3>ACTIVACIÓN</h3>
+            <div class="flow"><div class="who">${PERSONA}<span>INVERSIONISTA</span></div><div class="arrows"><div class="arr r"><i>CAPITAL</i></div><div class="arr l"><i>PROPIEDAD</i></div></div><div class="who">${PROPIETARIO}<span>PROPIETARIO</span></div></div>
+            <p>El inversionista aporta el capital y adquiere temporalmente la propiedad mediante una compraventa formalizada e inscrita.</p></div>
+          <div class="step"><span class="pill">COMPRAVENTA 2</span><h3>RECOMPRA</h3>
+            <div class="flow"><div class="who">${PERSONA}<span>INVERSIONISTA</span></div><div class="arrows"><div class="arr r"><i>PROPIEDAD</i></div><div class="arr l"><i>CAPITAL + INTERÉS</i></div></div><div class="who">${PROPIETARIO}<span>PROPIETARIO</span></div></div>
+            <p>Al finalizar el plazo, el propietario recompra el inmueble y el inversionista recibe su capital más el interés acordado.</p></div>
+        </div>
+        <div class="plazos"><b>PLAZOS</b><br>15 · 21 · 27 meses</div>
+        <p class="note">El <b>Leaseback Inmobiliario</b> te permite obtener liquidez cediendo temporalmente tu propiedad. Durante el plazo del contrato, tú conservas el uso del inmueble pagando un arriendo mensual, hasta llegar al momento de la recompra.</p>
+      </div>
+      <p class="calc">Valores calculados al ${hoyTxt}: ${meses(m)} completos hasta la ${F.finEtiqueta.toLowerCase()} (${finTxt}). La rentabilidad es ${tasa}% mensual sobre la inversión real por los meses que faltan; el valor del contrato es la inversión real más esa rentabilidad.</p>
+    </div>${foot}
+  </section>`;
+}
+
+// En pantallas angostas la hoja se achica para caber completa.
+function ajustar() {
+  const k = Math.min(1, (document.getElementById('vp').clientWidth - 32) / 794);
+  doc.style.transform = k < 1 ? `scale(${k})` : '';
+  doc.style.marginBottom = k < 1 ? `${-(1 - k) * doc.offsetHeight}px` : '';
+  doc.style.marginLeft = k < 1 ? '0' : '';
+}
+addEventListener('resize', ajustar); ajustar();
+
+// Descarga: genera un PDF A4 de dos páginas; si la librería no carga, abre la impresión del navegador.
+document.getElementById('descargar').onclick = async () => {
+  const b = document.getElementById('descargar');
+  if (!window.html2pdf) return print();
+  b.disabled = true; b.textContent = 'Generando…';
+  const t = doc.style.transform, mb = doc.style.marginBottom;
+  doc.style.transform = ''; doc.style.marginBottom = ''; doc.classList.add('exporting');
+  try {
+    await html2pdf().set({
+      margin: 0, filename: 'Ficha ' + (F ? F.titulo : 'Pulso') + '.pdf',
+      image: { type: 'jpeg', quality: 0.95 },
+      html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
+      jsPDF: { unit: 'px', format: [794, 1123], orientation: 'portrait', hotfixes: ['px_scaling'] },
+      pagebreak: { mode: 'css' },
+    }).from(doc).save();
+  } catch (e) { print(); }
+  doc.classList.remove('exporting'); doc.style.transform = t; doc.style.marginBottom = mb;
+  b.disabled = false; b.textContent = 'Descargar PDF';
+};
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
+</body>
+</html>
