@@ -214,6 +214,7 @@ export function etapaDesdeRespond(lifecycle, asesor) {
   const l = norm(lifecycle);
   // Etapas avanzadas que el asesor marca en respond.io: el negocio avanza y conversiones.js lo informa a Meta.
   if (/invirti|inversionista|cliente|ganad|cerrad/.test(l)) return 'Invirtió';
+  if (/propuesta|evaluando/.test(l)) return 'Evaluando operación';
   if (/reunion.*realiz|realizad/.test(l)) return 'Reunión realizada';
   if (/reunion.*agend|agendad/.test(l)) return 'Reunión agendada';
   if (/derivado/.test(l) || /renato|pamela/i.test(asesor || '')) return 'Derivado a asesor';

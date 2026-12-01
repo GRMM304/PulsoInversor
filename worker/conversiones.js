@@ -1,17 +1,21 @@
 // CRM de Brevo → API de conversiones de Meta (eventos "offline").
 // Cada 30 minutos revisa el embudo "Pulso Inversor" y avisa a Meta, una sola vez por negocio:
 //   - Invirtió          → Purchase, con el monto del negocio en CLP si está cargado.
-//   - Reunión realizada → CompleteRegistration, solo si la reunión no vino de la agenda de Brevo
-//                         (esas ya las envía seguimiento.js; el contacto tiene REUNIONES_REALIZADAS > 0).
+//   - Reunión realizada / Evaluando operación → CompleteRegistration (una vez), si no vino de la agenda de Brevo.
+//   - Reunión agendada  → Schedule, si no vino de la agenda de Brevo (esas las envía reuniones.js).
 // Meta solo acepta eventos de hasta 7 días: los cambios de etapa más antiguos se marcan como "antiguo" y no se envían.
 // Registro en D1 (tabla meta_crm) para no repetir. Nunca lanza error.
 import { brevoApi, embudo, correoValido } from './crm.js';
 import { eventoMeta } from './meta.js';
 
 const SIETE_DIAS = 7 * 24 * 3600e3;
+// El origen de todo es respond.io (etapa del contacto → negocio en Brevo → aquí). "Evaluando operación"
+// (Propuesta enviada en respond.io) implica que hubo reunión: cuenta como reunión realizada si no se informó antes.
 const REGLAS = {
   'Invirtió': { evento: 'Purchase', prefijo: 'negocio-invirtio-' },
+  'Evaluando operación': { evento: 'CompleteRegistration', prefijo: 'negocio-realizada-' },
   'Reunión realizada': { evento: 'CompleteRegistration', prefijo: 'negocio-realizada-' },
+  'Reunión agendada': { evento: 'Schedule', prefijo: 'negocio-agendada-' },
 };
 
 async function negociosDelEmbudo(env, pipeline) {
@@ -53,7 +57,9 @@ export async function conversionesCrm(env, { forzar = false, simular = false } =
         nombre: [a.NOMBRE || a.FIRSTNAME, a.APELLIDOS || a.LASTNAME].filter(Boolean).join(' '),
       };
       if (!persona.email && !persona.telefono) { resumen.sinContacto++; await marcar('sin contacto'); continue; }
-      if (etapa === 'Reunión realizada' && Number(a.REUNIONES_REALIZADAS || 0) > 0) { resumen.deAgenda++; await marcar('de agenda'); continue; }
+      // Reuniones que vinieron de la agenda de Brevo: ya las informaron reuniones.js (Schedule) y seguimiento.js (realizada).
+      if (regla.evento === 'CompleteRegistration' && Number(a.REUNIONES_REALIZADAS || 0) > 0) { resumen.deAgenda++; await marcar('de agenda'); continue; }
+      if (regla.evento === 'Schedule' && a.REUNION_FECHA) { resumen.deAgenda++; await marcar('de agenda'); continue; }
       const monto = Number(d.attributes.amount || 0);
       const datos = { content_name: 'CRM · ' + etapa };
       if (regla.evento === 'Purchase') { datos.currency = 'CLP'; datos.value = monto > 0 ? Math.round(monto) : 0; }
