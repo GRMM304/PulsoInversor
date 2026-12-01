@@ -1581,14 +1581,12 @@ _comp_banco = f"""<aside class="rx-card lp-comp" data-reveal><span class="rx-car
 LEGAL_LP = 'Operaciones bajo contratos civiles firmados ante notario. Toda inversión tiene riesgos. Revisa los documentos con tu abogado antes de firmar.'
 _ICONO_WA = '<svg class="lpg-wa" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.6a2.8 2.8 0 0 0 1.8-1.3 2.3 2.3 0 0 0 .2-1.3c-.1-.1-.2-.2-.5-.3Z"/></svg>'
 VC_DIFERIDO = """
-<script>(function(){var m=document.querySelector('[data-vc]');if(!m)return;var n=m.getAttribute('data-vc'),ok=false;
-function f(){if(ok)return;ok=true;if(window.fbq)fbq('track','ViewContent',{content_name:n,content_category:'Landing'});if(window.pulsoMedir)pulsoMedir('interes',{tema:'Landing '+n});}
-setTimeout(f,15000);addEventListener('scroll',function(){if(scrollY+innerHeight>=document.documentElement.scrollHeight*0.5)f();},{passive:true});
-var b=document.querySelector('.lpg-barra'),c=document.querySelector('.lpg-cta');
-if(b&&c&&'IntersectionObserver' in window){new IntersectionObserver(function(e){b.classList.toggle('show',!e[0].isIntersecting);}).observe(c);}})();</script>"""
+<script>(function(){var b=document.querySelector('.lpg-barra'),c=document.querySelector('.lpg-cta');
+if(b&&c&&'IntersectionObserver' in window){new IntersectionObserver(function(e){b.classList.toggle('show',!e[0].isIntersecting);}).observe(c);}})();</script>
+<script src="assets/js/landing.js" defer></script>"""
 
 def lp_barra(wa):
-    return f'<a class="lpg-barra" href="{wa}" target="_blank" rel="noopener">{_ICONO_WA}<span>Habla con Lorenzo por WhatsApp</span></a>'
+    return f'<a class="lpg-barra" href="{wa}" target="_blank" rel="noopener" data-origen="barra">{_ICONO_WA}<span>Habla con Lorenzo por WhatsApp</span></a>'
 
 def lp_gonzalo(slug, titulo, desc, kicker, h1, bajada, wa_texto, nombre_vc, chips,
                quien='Gonzalo, kinesiólogo, invierte con Pulso Inversor', medio='testimonio-gonzalo',
@@ -1601,7 +1599,7 @@ def lp_gonzalo(slug, titulo, desc, kicker, h1, bajada, wa_texto, nombre_vc, chip
     <div class="lpg-quien"><img src="assets/media/{medio}{"-avatar" if medio != "testimonio-gonzalo" else ""}.jpg" alt="{alt}" width="72" height="72" fetchpriority="high"><span><strong>{kicker}</strong>{quien}</span></div>
     <h1>{h1}</h1>
     <p class="lpg-bajada">{bajada}</p>
-    <a class="btn btn-primary btn-xl lpg-cta" href="{wa}" target="_blank" rel="noopener">{_ICONO_WA} Habla con Lorenzo por WhatsApp</a>
+    <a class="btn btn-primary btn-xl lpg-cta" href="{wa}" target="_blank" rel="noopener" data-origen="hero">{_ICONO_WA} Habla con Lorenzo por WhatsApp</a>
     <p class="lpg-nota">Te responde de inmediato. Sin compromiso: no te pedimos decidir en la conversación.</p>
     <ul class="lpg-confianza">{ch}</ul>
   </div>
@@ -1622,7 +1620,7 @@ def lp_gonzalo(slug, titulo, desc, kicker, h1, bajada, wa_texto, nombre_vc, chip
         ('Conversas con un asesor', 'Con nombre y apellido. Revisa tu situación y te dice con honestidad si esto es para ti hoy.'),
         ('Revisas una operación real', 'La propiedad, su tasación y los documentos. Te los llevas y los revisas con tu abogado.'),
         ('Firmas ante notario, solo si decides avanzar', 'Después recibes tus pagos en las fechas pactadas y un reporte cada trimestre.')])}
-<p style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:30px"><a class="btn btn-primary btn-xl" href="{wa}" target="_blank" rel="noopener">Habla con Lorenzo por WhatsApp</a> <a class="btn btn-outline btn-xl" href="simuladores.html">Simular con mis números</a></p>
+<p style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:30px"><a class="btn btn-primary btn-xl" href="{wa}" target="_blank" rel="noopener" data-origen="pasos">Habla con Lorenzo por WhatsApp</a> <a class="btn btn-outline btn-xl" href="simuladores.html" data-origen="pasos">Simular con mis números</a></p>
 <p class="small" style="text-align:center;margin-top:14px">{LEGAL_LP} <a href="verifica-a-pulso.html">Verifica a Pulso Inversor</a>.</p>
 </div></section>'''
     page(slug, titulo, desc, body, scripts=VC_DIFERIDO, landing=wa)

@@ -311,8 +311,10 @@
 // Píxel de Meta: cada clic en un enlace a WhatsApp cuenta como "Contact".
 document.addEventListener('click', function (e) {
   var a = e.target.closest && e.target.closest('a[href*="wa.me"]');
-  if (a && window.fbq) fbq('track', 'Contact', { content_name: 'WhatsApp', content_category: location.pathname });
-  if (a && window.pulsoMedir) pulsoMedir('contacto_whatsapp', { origen: (a.textContent || '').trim().slice(0, 80) });
+  var origen = a && (a.getAttribute('data-origen') || (a.textContent || '').trim().slice(0, 80));
+  var lp = document.querySelector('[data-vc]');
+  if (a && window.fbq) fbq('track', 'Contact', { content_name: 'WhatsApp' + (a.getAttribute('data-origen') ? ' · ' + origen : ''), content_category: location.hostname + location.pathname });
+  if (a && window.pulsoMedir) pulsoMedir('contacto_whatsapp', lp ? { origen: origen, landing: lp.getAttribute('data-vc') } : { origen: origen });
   // Clic en la agenda de Brevo (botón "Agendar una reunión" del menú) cuenta como "Schedule".
   var ag = e.target.closest && e.target.closest('a[href*="meet.brevo.com"]');
   if (ag && window.fbq) fbq('track', 'Schedule', { content_name: 'Agenda Brevo', content_category: location.pathname });
