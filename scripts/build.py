@@ -1585,6 +1585,28 @@ VC_DIFERIDO = """
 if(b&&c&&'IntersectionObserver' in window){new IntersectionObserver(function(e){b.classList.toggle('show',!e[0].isIntersecting);}).observe(c);}})();</script>
 <script src="assets/js/landing.js" defer></script>"""
 
+
+# Opiniones de Google (perfil de Pulso Inversor, revisadas el 1-dic-2026: 4,9 con 9 opiniones).
+# Solo opiniones de inversionistas con comentario y sin promesas de rentabilidad ni la palabra "asegurar":
+# se excluyen las del equipo y de agencias. Se citan textuales, con nombre e inicial del apellido.
+GOOGLE_PERFIL = 'https://g.page/r/CV1wmi0Qf_B7EAE'
+GOOGLE_NOTA, GOOGLE_TOTAL = '4,9', 9
+RESENAS_LP = [
+    ('Juan S.', 'Noviembre de 2026', 'Desde que acepté invertir en Pulso Inversor puedo decir que estoy muy feliz y satisfecho al tomar dicha decisión, ya que ha transcurrido mas de 1 año de ello y el resultado ha sido más que provechoso y ventajoso para mis expectativas personales y financiera. Los ejecutivos y asesores son claros, precisos y contestes en resolver mis dudas…'),
+    ('Felipe T.', 'Noviembre de 2026', 'He tenido una muy buena experiencia con Pulso Inversor. Me reuní con ellos para analizar y evaluar la mejor opción según mi perfil y mis intereses de inversión. Fui escuchado y me han asistido de manera muy profesional y responsable. Los recomiendo ciento por ciento.'),
+]
+_ESTRELLAS = '<span class="lpg-estrellas" aria-hidden="true">★★★★★</span>'
+
+def lp_resenas():
+    items = ''.join(f'''<figure class="lpg-resena">{_ESTRELLAS}<blockquote>{t}</blockquote>
+<figcaption><strong>{n}</strong> · Opinión en Google · {cuando}</figcaption></figure>''' for n, cuando, t in RESENAS_LP)
+    return f'''<section class="section lpg-resenas-sec"><div class="container" style="max-width:980px">
+<div class="title center"><span class="eyebrow">Opiniones en Google</span><h2>{GOOGLE_NOTA} de 5 en Google</h2>
+<p class="lead">{GOOGLE_TOTAL} opiniones de personas que conocen Pulso Inversor. Estas son algunas, tal como las escribieron.</p></div>
+<div class="lpg-resenas">{items}</div>
+<p style="text-align:center;margin-top:22px"><a class="btn btn-outline" href="{GOOGLE_PERFIL}" target="_blank" rel="noopener" data-medir="resenas_google">Ver todas las opiniones en Google</a></p>
+</div></section>'''
+
 def lp_barra(wa):
     return f'<a class="lpg-barra" href="{wa}" target="_blank" rel="noopener" data-origen="barra">{_ICONO_WA}<span>Habla con Lorenzo por WhatsApp</span></a>'
 
@@ -1602,6 +1624,7 @@ def lp_gonzalo(slug, titulo, desc, kicker, h1, bajada, wa_texto, nombre_vc, chip
     <a class="btn btn-primary btn-xl lpg-cta" href="{wa}" target="_blank" rel="noopener" data-origen="hero">{_ICONO_WA} Habla con Lorenzo por WhatsApp</a>
     <p class="lpg-nota">Te responde de inmediato. Sin compromiso: no te pedimos decidir en la conversación.</p>
     <ul class="lpg-confianza">{ch}</ul>
+    <a class="lpg-google" href="{GOOGLE_PERFIL}" target="_blank" rel="noopener" data-medir="resenas_google">{_ESTRELLAS} <strong>{GOOGLE_NOTA}</strong> en Google · {GOOGLE_TOTAL} opiniones</a>
   </div>
   <figure class="lpg-video{" lpg-vertical" if medio != "testimonio-gonzalo" else ""}"><video controls playsinline preload="none" poster="assets/media/{medio}.jpg"><source src="assets/media/{medio}.mp4" type="video/mp4"></video>
   <figcaption>{video_txt}</figcaption></figure>
@@ -1614,6 +1637,7 @@ def lp_gonzalo(slug, titulo, desc, kicker, h1, bajada, wa_texto, nombre_vc, chip
 <div class="card"><div class="card-icon">{icon('documento')}</div><h3>¿Qué queda a mi favor?</h3><p>Según el monto: un pagaré (desde $5 millones), una hipoteca inscrita (desde $25 millones) o la propiedad a tu nombre (desde $100 millones).</p></div>
 <div class="card"><div class="card-icon">{icon('reloj')}</div><h3>¿Cómo recupero mi dinero?</h3><p>Con un calendario de pagos por escrito, antes de firmar. Plazos de 12 a 27 meses, según la alternativa.</p></div>
 </div></div></section>
+{lp_resenas()}
 <section class="section section-soft"><div class="container" style="max-width:860px">
 <div class="title center"><span class="eyebrow">Cómo empezar</span><h2>Así de simple, y sin apuro</h2></div>
 {pasos([('Nos escribes por WhatsApp', 'Te responde Lorenzo, el asistente de Pulso Inversor, para entender lo que buscas.'),

@@ -5,7 +5,7 @@
    Google Analytics 4 (pulsoMedir): todo el detalle, con el parámetro "landing" para separar cada página.
      landing_interes, scroll_profundidad (25/50/75/100), tiempo_en_pagina (30/60/120 s),
      video_inicio, video_progreso (25/50/75), video_completo, barra_whatsapp_visible,
-     clic_simulador, clic_verifica, contacto_whatsapp (main.js, con "origen" = hero/barra/pasos). */
+     clic_simulador, clic_verifica, clic_resenas_google, contacto_whatsapp (main.js, con "origen" = hero/barra/pasos). */
 (function () {
   var marca = document.querySelector('[data-vc]');
   if (!marca) return;
@@ -60,5 +60,6 @@
     var href = a.getAttribute('href') || '';
     if (/simuladores/.test(href)) medir('clic_simulador', { origen: a.getAttribute('data-origen') || 'texto' });
     else if (/verifica-a-pulso/.test(href)) medir('clic_verifica');
+    else if (a.getAttribute('data-medir') === 'resenas_google') medir('clic_resenas_google', { origen: a.classList.contains('lpg-google') ? 'hero' : 'seccion' });
   });
 })();

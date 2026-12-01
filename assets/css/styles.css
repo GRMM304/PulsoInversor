@@ -2498,3 +2498,14 @@ iframe[title="Webchat Widget"]{z-index:2147483000!important}
   body:has(.lpg-barra) .to-top{bottom:84px}
 }
 .lpg-video.lpg-vertical video{aspect-ratio:9/16;max-height:82vh;width:auto;max-width:100%;margin:0 auto}
+/* Opiniones de Google en las landings */
+.lpg-estrellas{color:#FBBC04;letter-spacing:1px}
+.lpg-google{display:inline-flex;align-items:center;gap:6px;margin-top:14px;font-size:14px;color:rgba(255,255,255,.86);text-decoration:none}
+.lpg-google strong{color:#fff}
+.lpg-resenas{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.lpg-resena{margin:0;background:#fff;border:1px solid var(--gray-200);border-radius:var(--radius-lg);padding:22px 24px;box-shadow:var(--shadow-soft)}
+.lpg-resena .lpg-estrellas{font-size:18px}
+.lpg-resena blockquote{margin:10px 0 14px;font-size:16px;line-height:1.55;color:var(--gray-900)}
+.lpg-resena figcaption{font-size:13px;color:var(--gray-500)}
+.lpg-resena figcaption strong{color:var(--green-900)}
+@media (max-width:760px){.lpg-resenas{grid-template-columns:1fr}.lpg-google{margin-top:10px;font-size:13px}}
