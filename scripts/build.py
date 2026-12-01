@@ -156,8 +156,9 @@ def _titulos(html):
     html = _re.sub(r'(<div class="r2-head"><span>[^<]*</span><strong>)(.*?)(</strong>)', lambda m: m.group(1) + _sin_punto(m.group(2)) + m.group(3), html)
     return html
 
-def page(slug, title, desc, body, scripts=''):
+def page(slug, title, desc, body, scripts='', landing=None):
     body = _titulos(body)
+    lz = '' if landing else '<script src="assets/js/lorenzo.js" defer></script>'
     full, desc = seo.titulo_y_desc(slug, title, desc)  # títulos y descripciones para Google: scripts/seo.py
     html = f'''<!doctype html>
 <html lang="es">
@@ -206,11 +207,11 @@ src="https://www.facebook.com/tr?id=4384764601785320&ev=PageView&noscript=1"
 <main id="contenido">
 {body}
 </main>
-{tabbar(slug)}
+{lp_barra(landing) if landing else tabbar(slug)}
 <button class="to-top" type="button" aria-label="Volver arriba"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 {footer()}
 <script src="assets/js/main.js"></script>{scripts}
-<script src="assets/js/lorenzo.js" defer></script>
+{lz}
 </body>
 </html>
 '''
@@ -354,6 +355,7 @@ def testimonio(nombre, cargo, ini, parrafos):
       <figcaption><span class="testimonio-avatar" aria-hidden="true">{ini}</span><span><strong>{nombre}</strong><small>{cargo}</small></span></figcaption>
     </figure>'''
 
+WA_INICIO = whatsapp('Hola, quiero saber cómo invertir con Pulso Inversor.')
 page('index.html', 'Inicio',
      'Explora alternativas de inversión vinculadas al mercado inmobiliario y encuentra un punto de partida para tus objetivos. Agenda una conversación con un asesor.', f'''
 <section class="hero">
@@ -368,6 +370,7 @@ page('index.html', 'Inicio',
       <input id="agenda-nombre" name="nombre" type="text" autocomplete="given-name" placeholder="Escribe tu nombre" required>
       <button class="btn btn-primary" type="submit">Empecemos por ti <span aria-hidden="true">→</span></button>
     </form>
+    <p class="hero-alt">o <a href="{WA_INICIO}" target="_blank" rel="noopener">escríbele directo a Lorenzo por WhatsApp</a></p>
   </div>
   {P("CIFRAS retiradas a pedido de la usuaria (2026-11-16): cartera aprox. $4.000 millones; rentabilidades desde 0,8%.")}
   <div class="hero-team">
@@ -1569,15 +1572,41 @@ _comp_banco = f"""<aside class="rx-card lp-comp" data-reveal><span class="rx-car
 <div class="lp-fila lp-pulso"><div><strong>Renta de Capital con pagaré</strong><small>1,0% mensual</small></div><b>$1.200.000</b></div>
 <div class="lp-barras" aria-hidden="true"><span style="width:40%"></span><span style="width:100%"></span></div>
 <p class="rx-card-note">Intereses del período, antes de impuestos. Ejemplo referencial: no es una oferta ni asegura resultados; las condiciones finales quedan en el contrato. Toda inversión tiene riesgos.</p></aside>"""
-page('tu-dinero-en-el-banco.html', 'Tu dinero en el banco puede trabajar más',
-     'Si tienes ahorros en el banco, conoce cómo invertir desde $5 millones con una propiedad que respalda tu dinero y documentos que revisas antes de firmar.',
-     rx_hero('¿Tienes tu dinero en el banco?',
-             'Tu dinero puede trabajar más. <span class="accent">Con un respaldo que puedes revisar.</span>',
-             'En Pulso Inversor tu dinero financia una operación concreta, respaldada por una propiedad. Antes de firmar ves la propiedad, su tasación y el documento que queda a tu favor, y lo revisas con calma.',
-             'Conversar por WhatsApp', 'Tu dinero en el banco', '¿Qué respalda mi dinero?', '#ejemplo',
-             ['Desde $5 millones', 'Pagaré, hipoteca o propiedad a tu nombre', 'Firma ante notario', 'No te pedimos decidir en la reunión'],
-             _comp_banco, agenda=WA_BANCO).replace('<div class="breadcrumb"><a href="index.html">Inicio</a> / Recursos</div>', '')
-     + f'''<section class="section" id="ejemplo"><div class="container" style="max-width:980px">
+# ---------------- Landings de los anuncios con el video de Gonzalo ----------------
+# Una página por gancho del anuncio, para que la persona encuentre lo mismo que vio en Meta.
+# Primera pantalla del celular: Gonzalo, la frase del anuncio, una cifra, un solo botón a WhatsApp con Lorenzo
+# y pruebas de confianza. Abajo, una barra fija de WhatsApp que aparece cuando el botón principal sale de la pantalla.
+# Sin el chat de Lorenzo, para que haya una sola acción. ViewContent no se envía al cargar: solo si la persona
+# baja la mitad de la página o se queda 15 segundos (así el evento sí indica interés).
+LEGAL_LP = 'Operaciones bajo contratos civiles firmados ante notario. Toda inversión tiene riesgos. Revisa los documentos con tu abogado antes de firmar.'
+_ICONO_WA = '<svg class="lpg-wa" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.6a2.8 2.8 0 0 0 1.8-1.3 2.3 2.3 0 0 0 .2-1.3c-.1-.1-.2-.2-.5-.3Z"/></svg>'
+VC_DIFERIDO = """
+<script>(function(){var m=document.querySelector('[data-vc]');if(!m)return;var n=m.getAttribute('data-vc'),ok=false;
+function f(){if(ok)return;ok=true;if(window.fbq)fbq('track','ViewContent',{content_name:n,content_category:'Landing'});if(window.pulsoMedir)pulsoMedir('interes',{tema:'Landing '+n});}
+setTimeout(f,15000);addEventListener('scroll',function(){if(scrollY+innerHeight>=document.documentElement.scrollHeight*0.5)f();},{passive:true});
+var b=document.querySelector('.lpg-barra'),c=document.querySelector('.lpg-cta');
+if(b&&c&&'IntersectionObserver' in window){new IntersectionObserver(function(e){b.classList.toggle('show',!e[0].isIntersecting);}).observe(c);}})();</script>"""
+
+def lp_barra(wa):
+    return f'<a class="lpg-barra" href="{wa}" target="_blank" rel="noopener">{_ICONO_WA}<span>Habla con Lorenzo por WhatsApp</span></a>'
+
+def lp_gonzalo(slug, titulo, desc, kicker, h1, bajada, wa_texto, nombre_vc, chips):
+    wa = whatsapp(wa_texto)
+    ch = ''.join(f'<li>{_CHECK}<span>{c}</span></li>' for c in chips)
+    body = f'''<div data-vc="{nombre_vc}" hidden></div>
+<section class="lpg-hero"><div class="container lpg-grid">
+  <div class="lpg-copy">
+    <div class="lpg-quien"><img src="assets/media/testimonio-gonzalo.jpg" alt="Gonzalo" width="72" height="72" fetchpriority="high"><span><strong>{kicker}</strong>Gonzalo, kinesiólogo, invierte con Pulso Inversor</span></div>
+    <h1>{h1}</h1>
+    <p class="lpg-bajada">{bajada}</p>
+    <a class="btn btn-primary btn-xl lpg-cta" href="{wa}" target="_blank" rel="noopener">{_ICONO_WA} Habla con Lorenzo por WhatsApp</a>
+    <p class="lpg-nota">Te responde de inmediato. Sin compromiso: no te pedimos decidir en la conversación.</p>
+    <ul class="lpg-confianza">{ch}</ul>
+  </div>
+  <figure class="lpg-video"><video controls playsinline preload="none" poster="assets/media/testimonio-gonzalo.jpg"><source src="assets/media/testimonio-gonzalo.mp4" type="video/mp4"></video>
+  <figcaption>Mira la historia completa de Gonzalo (1 minuto).</figcaption></figure>
+</div></section>
+<section class="section" id="ejemplo"><div class="container" style="max-width:980px">
 <div class="title center"><span class="eyebrow">Qué respalda tu dinero</span><h2>Antes de invertir, deberías poder responder tres preguntas</h2>
 <p class="lead">Si alguien te ofrece invertir y no te las responde con documentos, no firmes. Tampoco con nosotros.</p></div>
 <div class="lp-tres">
@@ -1591,9 +1620,33 @@ page('tu-dinero-en-el-banco.html', 'Tu dinero en el banco puede trabajar más',
         ('Conversas con un asesor', 'Con nombre y apellido. Revisa tu situación y te dice con honestidad si esto es para ti hoy.'),
         ('Revisas una operación real', 'La propiedad, su tasación y los documentos. Te los llevas y los revisas con tu abogado.'),
         ('Firmas ante notario, solo si decides avanzar', 'Después recibes tus pagos en las fechas pactadas y un reporte cada trimestre.')])}
-<p style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:30px"><a class="btn btn-primary btn-xl" href="{WA_BANCO}" target="_blank" rel="noopener">Conversar por WhatsApp</a> <a class="btn btn-outline btn-xl" href="simuladores.html">Simular con mis números</a></p>
-<p class="small" style="text-align:center;margin-top:14px">Operaciones bajo contratos civiles, no reguladas por la CMF. Toda inversión tiene riesgos. Revisa los documentos con tu abogado antes de firmar. <a href="verifica-a-pulso.html">Verifica a Pulso Inversor</a>.</p>
-</div></section>''')
+<p style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:30px"><a class="btn btn-primary btn-xl" href="{wa}" target="_blank" rel="noopener">Habla con Lorenzo por WhatsApp</a> <a class="btn btn-outline btn-xl" href="simuladores.html">Simular con mis números</a></p>
+<p class="small" style="text-align:center;margin-top:14px">{LEGAL_LP} <a href="verifica-a-pulso.html">Verifica a Pulso Inversor</a>.</p>
+</div></section>'''
+    page(slug, titulo, desc, body, scripts=VC_DIFERIDO, landing=wa)
+
+_CHIPS_LP = ['Desde $5 millones', 'Una propiedad real detrás de tu dinero', 'Firma ante notario']
+lp_gonzalo('tu-dinero-en-el-banco.html', 'Tu dinero en el banco puede trabajar más',
+           'Si tienes ahorros en el banco, conoce cómo invertir desde $5 millones con una propiedad que respalda tu dinero y documentos que revisas antes de firmar.',
+           'Tenía su dinero quieto en el banco',
+           'Tu dinero en el banco puede <span class="accent">trabajar más</span>',
+           'Invierte desde $5 millones en una operación respaldada por una propiedad real. Antes de firmar ves la propiedad, su tasación y el documento que queda a tu favor.',
+           'Hola, vi el video de Gonzalo sobre el dinero en el banco y quiero saber cómo invertir con Pulso Inversor.',
+           'Tu dinero en el banco', _CHIPS_LP)
+lp_gonzalo('tus-ahorros.html', 'Si te da miedo invertir tus ahorros',
+           'Gonzalo tenía miedo de invertir sus ahorros en algo que no entendía. Conoce cómo invertir desde $5 millones con una propiedad real que respalda tu dinero.',
+           'Le daba miedo invertir sus ahorros',
+           '¿Tienes ahorros y te da miedo invertirlos? <span class="accent">Gonzalo estaba igual.</span>',
+           'Le explicamos todo con calma, uno a uno, y su inversión quedó respaldada por una propiedad real. Puedes empezar desde $5 millones.',
+           'Hola, vi el video de Gonzalo sobre los ahorros y quiero saber cómo invertir con Pulso Inversor.',
+           'Tus ahorros', _CHIPS_LP)
+lp_gonzalo('hipoteca-a-tu-favor.html', 'Una hipoteca a tu favor',
+           'Gonzalo no sabía qué era una hipoteca y hoy tiene una a su favor. Conoce cómo invertir con una hipoteca inscrita en el Conservador, desde $25 millones.',
+           'Hoy tiene una hipoteca a su favor',
+           'Hace un año no sabía qué era una hipoteca. <span class="accent">Hoy tiene una a su favor.</span>',
+           'Con Pulso Inversor tu dinero financia una operación concreta y queda respaldado por una hipoteca inscrita en el Conservador, desde $25 millones. Lorenzo te explica cómo funciona.',
+           'Hola, vi el video de Gonzalo sobre la hipoteca a su favor y quiero saber cómo invertir con Pulso Inversor.',
+           'Hipoteca a tu favor', ['Hipoteca inscrita en el Conservador', 'Desde $25 millones', 'Firma ante notario'])
 
 # ---------------- Enlaces del perfil de Instagram (/instagram) ----------------
 # Página simple para el enlace de la biografía de @pulsoinversorcl: sin menú, pie ni chat, pensada para celular.

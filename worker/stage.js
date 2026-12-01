@@ -1,0 +1,41 @@
+// Ambiente de pruebas: stage.pulsoinversor.cl (Worker `pulsoinversor-stage`, rama `stage`).
+// Sirve el mismo sitio estático que producción, pero sin tocar nada real:
+// - No se indexa en Google (X-Robots-Tag) y muestra una etiqueta "STAGE".
+// - Apaga Google Analytics y el píxel de Meta: las visitas de prueba no ensucian los informes ni los públicos.
+// - No tiene base de datos ni secretos: /api responde "ok" sin guardar ni enviar correos, y /panel, /asesores
+//   y /seguimiento no existen aquí.
+// Publicar: XDG_CONFIG_HOME=~/.config/pulso-wrangler npx wrangler@4.40.0 deploy -c wrangler.stage.jsonc
+const SIN_SERVIDOR = /^\/(panel|asesores|seguimiento)(\/|$)/;
+
+const STUB = `<script>/* stage: sin Analytics ni píxel */window.fbq=function(){console.info('[stage] Meta',[].slice.call(arguments));};window.fbq.loaded=true;window._fbq=window.fbq;</script>`;
+const ETIQUETA = `<div style="position:fixed;top:8px;left:8px;z-index:9999;background:#c0392b;color:#fff;font:700 11px/1 Inter,Arial,sans-serif;letter-spacing:.08em;padding:6px 9px;border-radius:6px;pointer-events:none">STAGE</div>`;
+
+class Cabeza { element(e) { e.prepend(STUB, { html: true }); } }
+class Cuerpo { element(e) { e.append(ETIQUETA, { html: true }); } }
+class Quitar { element(e) { e.remove(); } }
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (url.pathname.startsWith('/api/')) {
+      return Response.json({ ok: true, stage: true }, { headers: { 'X-Robots-Tag': 'noindex, nofollow' } });
+    }
+    if (SIN_SERVIDOR.test(url.pathname)) {
+      return new Response('No disponible en stage', { status: 404, headers: { 'X-Robots-Tag': 'noindex, nofollow' } });
+    }
+    if (url.pathname === '/robots.txt') {
+      return new Response('User-agent: *\nDisallow: /\n', { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+    }
+    const res = await env.ASSETS.fetch(request);
+    const r = new Response(res.body, res);
+    r.headers.set('X-Robots-Tag', 'noindex, nofollow');
+    r.headers.set('Cache-Control', 'no-store');
+    if (!(r.headers.get('Content-Type') || '').includes('text/html')) return r;
+    return new HTMLRewriter()
+      .on('head', new Cabeza())
+      .on('body', new Cuerpo())
+      .on('script[src*="googletagmanager.com"]', new Quitar())
+      .on('noscript', new Quitar())
+      .transform(r);
+  },
+};

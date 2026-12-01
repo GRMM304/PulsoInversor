@@ -2456,3 +2456,44 @@ iframe[title="Webchat Widget"]{z-index:2147483000!important}
 .cb-row.is-pulso .cb-total{font-size:20px}
 .ic-asesor{margin:18px 0 0;padding:14px 18px;border-radius:var(--radius-lg);background:#eef1e6;color:var(--green-900);font-size:15px;line-height:1.5}
 .ic-asesor a{color:var(--green-900);font-weight:700;text-decoration:underline}
+
+/* Inicio: enlace directo a WhatsApp bajo el formulario del nombre */
+.hero p.hero-alt{margin:14px 0 0 22px;font-size:15px;color:rgba(255,255,255,.82)}
+.hero p.hero-alt a{color:var(--lime);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+@media (max-width:760px){.hero p.hero-alt{margin:14px 0 0;text-align:center}}
+
+/* Landings de los anuncios de Gonzalo: una sola acción en la primera pantalla del celular */
+.lpg-hero{background:radial-gradient(circle at 12% 8%,rgba(199,217,93,.18),transparent 32%),linear-gradient(135deg,var(--green-900),var(--dark));color:#fff;padding:56px 0 64px}
+.lpg-grid{display:grid;grid-template-columns:1.1fr minmax(300px,.9fr);gap:56px;align-items:center}
+.lpg-quien{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.lpg-quien img{width:60px;height:60px;border-radius:50%;object-fit:cover;border:2px solid var(--lime)}
+.lpg-quien span{font-size:14px;line-height:1.35;color:rgba(255,255,255,.78)}
+.lpg-quien strong{display:block;color:var(--lime);font-size:15px}
+.lpg-hero h1{font-size:clamp(30px,4.8vw,58px);line-height:1.06;margin-bottom:16px}
+.lpg-hero h1 .accent{color:var(--lime)}
+.lpg-bajada{font-size:clamp(17px,1.8vw,20px);color:rgba(255,255,255,.84);max-width:600px;margin-bottom:24px}
+.lpg-wa{width:24px;height:24px;flex:none}
+.lpg-cta{width:100%;max-width:520px}
+.lpg-nota{font-size:14px;color:rgba(255,255,255,.66);margin:12px 0 18px}
+.lpg-confianza{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px 18px}
+.lpg-confianza li{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:#fff}
+.lpg-confianza svg{width:16px;height:16px;color:var(--lime)}
+.lpg-video{margin:0}
+.lpg-video video{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:var(--radius-xl);box-shadow:var(--shadow);background:#000}
+.lpg-video figcaption{font-size:14px;color:rgba(255,255,255,.7);margin-top:10px;text-align:center}
+.lpg-barra{display:none}
+@media (max-width:760px){
+  .lpg-hero{padding:22px 0 40px}
+  .lpg-grid{grid-template-columns:1fr;gap:30px}
+  .lpg-quien{margin-bottom:12px}
+  .lpg-quien img{width:52px;height:52px}
+  .lpg-hero h1{font-size:30px;margin-bottom:12px}
+  .lpg-bajada{font-size:16px;margin-bottom:18px}
+  .lpg-cta.btn-xl{min-height:58px;font-size:17px;padding:14px 18px}
+  .lpg-nota{font-size:13px;margin:10px 0 14px;text-align:center}
+  .lpg-confianza{gap:6px 14px}
+  .lpg-confianza li{font-size:13px}
+  .lpg-barra{display:flex;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:60;align-items:center;justify-content:center;gap:10px;min-height:56px;border-radius:999px;background:#25D366;color:#0b2b1a;font-weight:800;font-size:16px;box-shadow:0 14px 34px rgba(0,0,0,.28);transform:translateY(140%);transition:transform .25s ease}
+  .lpg-barra.show{transform:none}
+  body:has(.lpg-barra) .to-top{bottom:84px}
+}

@@ -1,0 +1,20 @@
+// Ambiente de pruebas stage.pulsoinversor.cl (rama `stage`). No reemplaza a wrangler.jsonc (producción).
+// Sin rutas de www, sin cron, sin D1 ni KV: ver worker/stage.js.
+// Publicar: XDG_CONFIG_HOME=~/.config/pulso-wrangler npx wrangler@4.40.0 deploy -c wrangler.stage.jsonc
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "pulsoinversor-stage",
+  "main": "worker/stage.js",
+  "compatibility_date": "2025-09-01",
+  "workers_dev": false,
+  "routes": [
+    { "pattern": "stage.pulsoinversor.cl", "custom_domain": true }
+  ],
+  "assets": {
+    "directory": "./",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page",
+    "run_worker_first": true
+  }
+}
