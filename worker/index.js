@@ -244,6 +244,21 @@ export default {
       }
       return new Response('No encontrado', { status: 404, headers: { ...cab, 'content-type': 'text/plain; charset=utf-8' } });
     }
+    // Presentación privada "Garantía Hipotecaria": solo en garantia.pulsoinversor.cl, con clave. El repositorio es público,
+    // por eso garantia/index.html va cifrado (AES-256); la fuente y la clave están fuera del repo. En los otros dominios no existe.
+    if (url.hostname === 'garantia.pulsoinversor.cl') {
+      if (url.pathname === '/robots.txt') return new Response('User-agent: *\nDisallow: /\n', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
+      const cab = { 'x-robots-tag': 'noindex, nofollow', 'referrer-policy': 'no-referrer' };
+      if (url.pathname === '/' || url.pathname === '/index.html') {
+        const r = await env.ASSETS.fetch(new Request(new URL('/garantia/', url)));
+        return new Response(r.body, { status: r.status, headers: { ...cab, 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' } });
+      }
+      return new Response('No encontrado', { status: 404, headers: { ...cab, 'content-type': 'text/plain; charset=utf-8' } });
+    }
+    if (/^\/garantia(\/|$)/.test(url.pathname)) {
+      const r = await env.ASSETS.fetch(new Request(new URL('/404', url)));
+      return new Response(r.body, { status: 404, headers: { 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'noindex' } });
+    }
     if (/^\/portafolio(\/|$)/.test(url.pathname)) {
       const r = await env.ASSETS.fetch(new Request(new URL('/404', url)));
       return new Response(r.body, { status: 404, headers: { 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'noindex' } });
