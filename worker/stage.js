@@ -1,4 +1,4 @@
-// Ambiente de pruebas: stage.pulsoinversor.cl (Worker `pulsoinversor-stage`, rama `stage`).
+// Ambiente de pruebas: stage.pulsoinversor.cl. Además atiende t1 y t2 (landings reales de campaña, ver PORTADA_POR_DOMINIO). (Worker `pulsoinversor-stage`, rama `stage`).
 // Sirve el mismo sitio estático que producción, pero sin tocar nada real:
 // - No se indexa en Google (X-Robots-Tag) y muestra una etiqueta "STAGE".
 // - Apaga Google Analytics y el píxel de Meta: las visitas de prueba no ensucian los informes ni los públicos.
@@ -19,19 +19,31 @@ class Quitar { element(e) { e.remove(); } }
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname.startsWith('/api/')) {
+    if (url.pathname.startsWith('/api/') && !PORTADA_POR_DOMINIO[url.hostname]) {
       return Response.json({ ok: true, stage: true }, { headers: { 'X-Robots-Tag': 'noindex, nofollow' } });
     }
-    if (SIN_SERVIDOR.test(url.pathname)) {
+    if (SIN_SERVIDOR.test(url.pathname) && !PORTADA_POR_DOMINIO[url.hostname]) {
       return new Response('No disponible en stage', { status: 404, headers: { 'X-Robots-Tag': 'noindex, nofollow' } });
     }
-    if (url.pathname === '/robots.txt') {
+    if (url.pathname === '/robots.txt' && !PORTADA_POR_DOMINIO[url.hostname]) {
       return new Response('User-agent: *\nDisallow: /\n', { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
     }
     const portada = PORTADA_POR_DOMINIO[url.hostname];
-    if (portada && (url.pathname === '/' || url.pathname === '/index.html')) {
-      url.pathname = portada;
-      request = new Request(url, request);
+    if (portada) {
+      // t1 y t2 son landings reales de campaña: sin etiqueta STAGE, con píxel y Analytics.
+      // Solo sirven su página y los archivos (assets, favicon, manifest); el resto va al sitio real,
+      // para que simuladores y formularios lleguen a producción.
+      const esArchivo = /^\/(assets\/|favicon|manifest\.webmanifest|sw\.js)/.test(url.pathname);
+      if (url.pathname === '/' || url.pathname === '/index.html') {
+        url.pathname = portada;
+        const res = await env.ASSETS.fetch(new Request(url, request));
+        const r = new Response(res.body, res);
+        r.headers.set('X-Robots-Tag', 'noindex, nofollow');
+        r.headers.set('Cache-Control', 'no-cache');
+        return r;
+      }
+      if (!esArchivo) return Response.redirect('https://www.pulsoinversor.cl' + url.pathname + url.search, 302);
+      return env.ASSETS.fetch(request);
     }
     const res = await env.ASSETS.fetch(request);
     const r = new Response(res.body, res);
