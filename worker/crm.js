@@ -9,7 +9,7 @@ export const LISTA_SITIO = 8;   // Brevo › Contactos › PULSO INVERSOR › "S
 const CANALES = { whatsapp_business: 'WhatsApp', whatsapp: 'WhatsApp', instagram: 'Instagram', facebook: 'Messenger', webchat: 'Chat del sitio', website_chat: 'Chat del sitio' };
 
 const campo = (c, slug) => ((c.custom_fields || []).find((f) => f.name === slug) || {}).value;
-const correoValido = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(e || '').trim());
+export const correoValido = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(e || '').trim());
 
 async function contactoRespond(env, id) {
   const r = await fetch(`https://api.respond.io/v2/contact/id:${encodeURIComponent(id)}`, { headers: { Authorization: 'Bearer ' + env.RESPONDIO_TOKEN, accept: 'application/json' } });
@@ -162,7 +162,7 @@ export async function recibirRespondio(request, env, url) {
 // REUNIONES_REALIZADAS) y una nota en el historial del contacto. Nunca lanza error.
 const fechaChile = (iso) => new Date(iso).toLocaleString('es-CL', { timeZone: 'America/Santiago', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hour12: false });
 
-async function brevoApi(env, metodo, ruta, cuerpo) {
+export async function brevoApi(env, metodo, ruta, cuerpo) {
   const r = await fetch('https://api.brevo.com/v3' + ruta, { method: metodo, headers: { 'api-key': env.BREVO_CRM_KEY, 'content-type': 'application/json', accept: 'application/json' }, body: cuerpo ? JSON.stringify(cuerpo) : undefined });
   const t = await r.text();
   if (!r.ok) throw new Error(`Brevo ${metodo} ${ruta.split('?')[0]} ${r.status}: ${t.slice(0, 150)}`);
@@ -200,7 +200,7 @@ export async function crmReunion(env, { email, nombre, estado, inicio, asesor, d
 export const ETAPAS_EMBUDO = ['Nuevo lead', 'En conversación', 'Derivado a asesor', 'Reunión agendada', 'Reunión realizada', 'Evaluando operación', 'Invirtió', 'No avanzó'];
 const norm = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s*\(.*\)\s*/g, '').trim();
 let cacheEmbudo = null;
-async function embudo(env) {
+export async function embudo(env) {
   if (cacheEmbudo && Date.now() - cacheEmbudo.t < 10 * 60e3) return cacheEmbudo.v;
   const todos = await brevoApi(env, 'GET', '/crm/pipeline/details/all');
   const p = (Array.isArray(todos) ? todos : []).find((x) => (x.stages || []).some((s) => norm(s.name) === 'nuevo lead'));
@@ -212,6 +212,10 @@ async function embudo(env) {
 // Etapa de respond.io → etapa del embudo
 export function etapaDesdeRespond(lifecycle, asesor) {
   const l = norm(lifecycle);
+  // Etapas avanzadas que el asesor marca en respond.io: el negocio avanza y conversiones.js lo informa a Meta.
+  if (/invirti|inversionista|cliente|ganad|cerrad/.test(l)) return 'Invirtió';
+  if (/reunion.*realiz|realizad/.test(l)) return 'Reunión realizada';
+  if (/reunion.*agend|agendad/.test(l)) return 'Reunión agendada';
   if (/derivado/.test(l) || /renato|pamela/i.test(asesor || '')) return 'Derivado a asesor';
   if (/recopilacion|calificacion|conversacion/.test(l)) return 'En conversación';
   if (/consulta|nuevo|lead/.test(l)) return 'Nuevo lead';

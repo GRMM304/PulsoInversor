@@ -25,6 +25,7 @@ import { paginaNoticias, paginaNoticia, medioNoticia, sitemapConNoticias } from 
 import { recibirReunion } from './reuniones.js';
 import { procesarRecordatorios } from './recordatorios.js';
 import { webhookComentarios } from './comentarios.js';
+import { conversionesCrm } from './conversiones.js';
 
 
 function correoInversionista({ tipo, nombre, lineas, personas, conWhatsapp }) {
@@ -333,6 +334,8 @@ export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil(procesarRecordatorios(env).then((r) => { if (r.enviados) console.log('recordatorios', JSON.stringify(r)); }).catch((e) => console.error('recordatorios', e)));
     // Informe semanal: lunes 10:00 (Chile), una vez por semana.
+    // CRM de Brevo → Meta (Invirtió y reuniones realizadas a mano), cada 30 minutos.
+    ctx.waitUntil(conversionesCrm(env).then((r) => { if (r && (r.enviados || r.error)) console.log('conversiones crm', JSON.stringify(r)); }).catch((e) => console.error('conversiones crm', e)));
     ctx.waitUntil(informeSemanal(env).then((r) => { if (r) console.log('informe', JSON.stringify(r)); }).catch((e) => console.error('informe', e)));
   },
 };
