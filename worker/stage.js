@@ -5,6 +5,8 @@
 // - No tiene base de datos ni secretos: /api responde "ok" sin guardar ni enviar correos, y /panel, /asesores
 //   y /seguimiento no existen aquí.
 // Publicar: XDG_CONFIG_HOME=~/.config/pulso-wrangler npx wrangler@4.40.0 deploy -c wrangler.stage.jsonc
+// Landings de testimonios con dominio propio: la raíz de cada subdominio muestra su página.
+const PORTADA_POR_DOMINIO = { 't1.pulsoinversor.cl': '/testimonio-oscar', 't2.pulsoinversor.cl': '/testimonio-fadi' };
 const SIN_SERVIDOR = /^\/(panel|asesores|seguimiento)(\/|$)/;
 
 const STUB = `<script>/* stage: sin Analytics ni píxel */window.fbq=function(){console.info('[stage] Meta',[].slice.call(arguments));};window.fbq.loaded=true;window._fbq=window.fbq;</script>`;
@@ -25,6 +27,11 @@ export default {
     }
     if (url.pathname === '/robots.txt') {
       return new Response('User-agent: *\nDisallow: /\n', { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+    }
+    const portada = PORTADA_POR_DOMINIO[url.hostname];
+    if (portada && (url.pathname === '/' || url.pathname === '/index.html')) {
+      url.pathname = portada;
+      request = new Request(url, request);
     }
     const res = await env.ASSETS.fetch(request);
     const r = new Response(res.body, res);

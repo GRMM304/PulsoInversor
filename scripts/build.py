@@ -1590,21 +1590,23 @@ if(b&&c&&'IntersectionObserver' in window){new IntersectionObserver(function(e){
 def lp_barra(wa):
     return f'<a class="lpg-barra" href="{wa}" target="_blank" rel="noopener">{_ICONO_WA}<span>Habla con Lorenzo por WhatsApp</span></a>'
 
-def lp_gonzalo(slug, titulo, desc, kicker, h1, bajada, wa_texto, nombre_vc, chips):
+def lp_gonzalo(slug, titulo, desc, kicker, h1, bajada, wa_texto, nombre_vc, chips,
+               quien='Gonzalo, kinesiólogo, invierte con Pulso Inversor', medio='testimonio-gonzalo',
+               alt='Gonzalo', video_txt='Mira la historia completa de Gonzalo (1 minuto).'):
     wa = whatsapp(wa_texto)
     ch = ''.join(f'<li>{_CHECK}<span>{c}</span></li>' for c in chips)
     body = f'''<div data-vc="{nombre_vc}" hidden></div>
 <section class="lpg-hero"><div class="container lpg-grid">
   <div class="lpg-copy">
-    <div class="lpg-quien"><img src="assets/media/testimonio-gonzalo.jpg" alt="Gonzalo" width="72" height="72" fetchpriority="high"><span><strong>{kicker}</strong>Gonzalo, kinesiólogo, invierte con Pulso Inversor</span></div>
+    <div class="lpg-quien"><img src="assets/media/{medio}{"-avatar" if medio != "testimonio-gonzalo" else ""}.jpg" alt="{alt}" width="72" height="72" fetchpriority="high"><span><strong>{kicker}</strong>{quien}</span></div>
     <h1>{h1}</h1>
     <p class="lpg-bajada">{bajada}</p>
     <a class="btn btn-primary btn-xl lpg-cta" href="{wa}" target="_blank" rel="noopener">{_ICONO_WA} Habla con Lorenzo por WhatsApp</a>
     <p class="lpg-nota">Te responde de inmediato. Sin compromiso: no te pedimos decidir en la conversación.</p>
     <ul class="lpg-confianza">{ch}</ul>
   </div>
-  <figure class="lpg-video"><video controls playsinline preload="none" poster="assets/media/testimonio-gonzalo.jpg"><source src="assets/media/testimonio-gonzalo.mp4" type="video/mp4"></video>
-  <figcaption>Mira la historia completa de Gonzalo (1 minuto).</figcaption></figure>
+  <figure class="lpg-video"><video controls playsinline preload="none" poster="assets/media/{medio}.jpg"><source src="assets/media/{medio}.mp4" type="video/mp4"></video>
+  <figcaption>{video_txt}</figcaption></figure>
 </div></section>
 <section class="section" id="ejemplo"><div class="container" style="max-width:980px">
 <div class="title center"><span class="eyebrow">Qué respalda tu dinero</span><h2>Antes de invertir, deberías poder responder tres preguntas</h2>
@@ -1647,6 +1649,27 @@ lp_gonzalo('hipoteca-a-tu-favor.html', 'Una hipoteca a tu favor',
            'Con Pulso Inversor tu dinero financia una operación concreta y queda respaldado por una hipoteca inscrita en el Conservador, desde $25 millones. Lorenzo te explica cómo funciona.',
            'Hola, vi el video de Gonzalo sobre la hipoteca a su favor y quiero saber cómo invertir con Pulso Inversor.',
            'Hipoteca a tu favor', ['Hipoteca inscrita en el Conservador', 'Desde $25 millones', 'Firma ante notario'])
+
+
+# Testimonios de la campaña de tráfico de diciembre: t1.pulsoinversor.cl (Oscar) y t2.pulsoinversor.cl (Fadi).
+lp_gonzalo('testimonio-oscar.html', 'Oscar invierte con Pulso Inversor',
+           'Oscar es inversionista vigente de Pulso Inversor: le han cumplido los pagos y ya lo recomendó a sus cercanos. Conoce cómo invertir desde $5 millones con una propiedad real que respalda tu dinero.',
+           'Inversionista vigente de Pulso Inversor',
+           '“Me han cumplido los pagos.” <span class="accent">Todo ha salido como lo contraté.</span>',
+           'Oscar sigue invirtiendo con Pulso Inversor y ya se lo recomendó a sus cercanos. Tu dinero financia una operación concreta, respaldada por una propiedad real, y puedes empezar desde $5 millones.',
+           'Hola, vi el video de Oscar y quiero saber cómo invertir con Pulso Inversor.',
+           'Testimonio Oscar', _CHIPS_LP,
+           quien='Oscar, inversionista de Pulso Inversor', medio='testimonio-oscar', alt='Oscar',
+           video_txt='Mira el testimonio completo de Oscar (1 minuto).')
+lp_gonzalo('testimonio-fadi.html', 'Fadi eligió Pulso Inversor',
+           'Fadi buscó con pinza entre muchas alternativas y eligió Pulso Inversor por la transparencia y la confianza. Conoce cómo invertir desde $5 millones con una propiedad real que respalda tu dinero.',
+           'Buscó con pinza antes de invertir',
+           '“Busqué con pinza entre miles de empresas.” <span class="accent">Eligió Pulso Inversor.</span>',
+           'Para Fadi lo que más pesa es la transparencia y la confianza: conocer al equipo, uno por uno, y revisar todo antes de firmar. Puedes empezar desde $5 millones.',
+           'Hola, vi el video de Fadi y quiero saber cómo invertir con Pulso Inversor.',
+           'Testimonio Fadi', _CHIPS_LP,
+           quien='Fadi Layous, inversionista de Pulso Inversor', medio='testimonio-fadi', alt='Fadi Layous',
+           video_txt='Mira el testimonio completo de Fadi (1 minuto).')
 
 # ---------------- Enlaces del perfil de Instagram (/instagram) ----------------
 # Página simple para el enlace de la biografía de @pulsoinversorcl: sin menú, pie ni chat, pensada para celular.
