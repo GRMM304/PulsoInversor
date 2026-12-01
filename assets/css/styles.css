@@ -2497,3 +2497,4 @@ iframe[title="Webchat Widget"]{z-index:2147483000!important}
   .lpg-barra.show{transform:none}
   body:has(.lpg-barra) .to-top{bottom:84px}
 }
+.lpg-video.lpg-vertical video{aspect-ratio:9/16;max-height:82vh;width:auto;max-width:100%;margin:0 auto}

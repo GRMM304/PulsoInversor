@@ -1605,7 +1605,7 @@ def lp_gonzalo(slug, titulo, desc, kicker, h1, bajada, wa_texto, nombre_vc, chip
     <p class="lpg-nota">Te responde de inmediato. Sin compromiso: no te pedimos decidir en la conversación.</p>
     <ul class="lpg-confianza">{ch}</ul>
   </div>
-  <figure class="lpg-video"><video controls playsinline preload="none" poster="assets/media/{medio}.jpg"><source src="assets/media/{medio}.mp4" type="video/mp4"></video>
+  <figure class="lpg-video{" lpg-vertical" if medio != "testimonio-gonzalo" else ""}"><video controls playsinline preload="none" poster="assets/media/{medio}.jpg"><source src="assets/media/{medio}.mp4" type="video/mp4"></video>
   <figcaption>{video_txt}</figcaption></figure>
 </div></section>
 <section class="section" id="ejemplo"><div class="container" style="max-width:980px">
