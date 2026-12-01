@@ -244,8 +244,8 @@ export default {
       }
       return new Response('No encontrado', { status: 404, headers: { ...cab, 'content-type': 'text/plain; charset=utf-8' } });
     }
-    // Presentación privada "Garantía Hipotecaria": solo en garantia.pulsoinversor.cl, con clave. El repositorio es público,
-    // por eso garantia/index.html va cifrado (AES-256); la fuente y la clave están fuera del repo. En los otros dominios no existe.
+    // Presentación "Garantía Hipotecaria": solo en garantia.pulsoinversor.cl, sin clave (abierta con el enlace), no indexada
+    // ni enlazada desde el sitio. Fuente fuera del repo (~/Documents/PulsoInversor-privado). En los otros dominios no existe.
     if (url.hostname === 'garantia.pulsoinversor.cl') {
       if (url.pathname === '/robots.txt') return new Response('User-agent: *\nDisallow: /\n', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
       const cab = { 'x-robots-tag': 'noindex, nofollow', 'referrer-policy': 'no-referrer' };
