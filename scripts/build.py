@@ -1282,7 +1282,7 @@ FICHA = [
     (1, 'Tasación comercial', '10.000 UF <small>Tasador independiente</small>'),
     (2, 'Inversión', '4.744,2 UF <small>47% de la tasación · cobertura de capital de 211%</small>'),
     (3, 'Qué queda a favor del inversionista', 'Título de propiedad <small>Inscrito en el Conservador de Bienes Raíces</small>'),
-    (4, 'Plazo y pago', '15 meses · 0,5% mensual + UF <small>Al vencimiento: 5.100 UF (inversión + 355,8 UF de interés)</small>'),
+    (4, 'Plazo y pago', '15 meses · 0,8% mensual + UF <small>Rentabilidad total del período: 12%. Al vencimiento: 5.313,50 UF (inversión + 569,30 UF de ganancia, con interés simple)</small>'),
 ]
 ficha = ''.join(f'<div class="ficha-row">{f"<span class=ficha-mark>{n}</span>" if n else "<span></span>"}<span class="ficha-label">{l}</span><strong>{v}</strong></div>' for n, l, v in FICHA)
 REVISAR = [
