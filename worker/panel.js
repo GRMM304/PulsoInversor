@@ -246,5 +246,11 @@ export async function rutaPanel(request, env, url) {
     const r = await armarInforme(env);
     return new Response(r.html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
   }
+  // Cartera de propiedades: lo que se lee del Excel y el recordatorio (GET); envío de prueba del recordatorio (POST).
+  if (p === '/panel/cartera') {
+    const { vistaCartera, enviarRecordatorio } = await import('./cartera.js');
+    if (m === 'POST') { const r = await enviarRecordatorio(env); return new Response('Enviado: ' + r.asunto, { headers: { 'content-type': 'text/plain; charset=utf-8' } }); }
+    return new Response(await vistaCartera(), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+  }
   return panel(env, url);
 }

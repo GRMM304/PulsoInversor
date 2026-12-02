@@ -226,7 +226,7 @@ body.idle .ui{opacity:0}
     <div class="cover-in">
       <div class="k">PORTAFOLIO</div>
       <h1>PROYECTOS DE<br>INVERSIÓN</h1>
-      <div class="month"><i></i>Noviembre 2026</div>
+      <div class="month"><i></i><span id="mes-actual">Noviembre 2026</span></div>
     </div>
   </section>
 
@@ -418,6 +418,9 @@ const PORTAFOLIO = [
   ]]},
 ];
 
+// Mes de la portada: el mes en curso.
+{ const t = new Date().toLocaleDateString('es-CL', { month: 'long', year: 'numeric' }).replace(' de ', ' ');
+  document.getElementById('mes-actual').textContent = t[0].toUpperCase() + t.slice(1); }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const PIN = '<svg width="13" height="16" viewBox="0 0 12 16" fill="currentColor" aria-hidden="true"><path d="M6 0a6 6 0 00-6 6c0 4.5 6 10 6 10s6-5.5 6-10a6 6 0 00-6-6zm0 8.5A2.5 2.5 0 116 3.5a2.5 2.5 0 010 5z"/></svg>';
 const tarjeta = p => `

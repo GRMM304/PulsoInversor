@@ -14,6 +14,7 @@
 // Además programa el correo de seguimiento a las 48 horas y atiende /seguimiento/agendar y /seguimiento/encuesta.
 
 import { informeSemanal } from './informe.js';
+import { cartera } from './cartera.js';
 import { eventoMeta, datosWeb } from './meta.js';
 import { whatsappSimulacion, telefonoChile } from './respondio.js';
 import { recibirRespondio, avanzarNegocio, marcarSitio } from './crm.js';
@@ -446,6 +447,8 @@ export default {
     // CRM de Brevo → Meta (Invirtió y reuniones realizadas a mano), cada 30 minutos.
     ctx.waitUntil(conversionesCrm(env).then((r) => { if (r && (r.enviados || r.error)) console.log('conversiones crm', JSON.stringify(r)); }).catch((e) => console.error('conversiones crm', e)));
     ctx.waitUntil(informeSemanal(env).then((r) => { if (r) console.log('informe', JSON.stringify(r)); }).catch((e) => console.error('informe', e)));
+    // Cartera de propiedades (Excel en Drive): recordatorio el primer día hábil del mes y aviso de propiedades nuevas cada hora.
+    ctx.waitUntil(cartera(env).then((r) => { if (r) console.log('cartera', JSON.stringify(r)); }).catch((e) => console.error('cartera', e)));
   },
 };
 
