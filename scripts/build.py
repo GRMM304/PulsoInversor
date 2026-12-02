@@ -1124,7 +1124,14 @@ page('inversion-circular.html', 'Inversión Inmobiliaria Circular',
         <p class="ic-note">Esta simulación no constituye una cotización ni asegura rentabilidades futuras. La rentabilidad simulada es referencial a esta fecha y no compromete a Pulso Inversor SpA. La rentabilidad y las condiciones finales se fijan al momento de la firma del contrato respectivo.</p>
         <p class="ic-note" id="ic-uf-hoy"></p>
         <p class="ic-asesor"><b>Esta es una simulación referencial.</b> Los valores son estimados y se pueden ajustar a tu caso. Si tienes dudas, <a href="https://wa.me/{WHATSAPP}?text={urllib.parse.quote('Hola, simulé la Inversión Circular y tengo dudas.')}" target="_blank" rel="noopener">habla con un asesor de Pulso Inversor</a>.</p>
-        <div class="pro-actions"><button type="button" class="btn btn-primary btn-xl" id="ic-correo">Enviar a mi correo <span aria-hidden="true">→</span></button></div>
+        <div class="pro-actions"><button type="button" class="btn btn-primary btn-xl" id="ic-correo">Enviar a mi correo <span aria-hidden="true">→</span></button><button type="button" class="btn btn-outline btn-xl" id="ic-compartir">Enviar a otra persona</button></div>
+        <div class="ic-share" id="ic-share" hidden>
+          <p class="ic-share-t">Envía tu simulación a otra persona</p>
+          <div class="ic-2"><label><span class="pro-label">Su nombre</span><input id="ic-share-nombre" autocomplete="off" placeholder="Ej. María"></label><label><span class="pro-label">Su correo</span><input id="ic-share-email" type="email" inputmode="email" autocomplete="off" placeholder="nombre@correo.cl"></label></div>
+          <label><span class="pro-label">Mensaje <small>Opcional.</small></span><textarea id="ic-share-nota" rows="2" maxlength="400" placeholder="Ej. Mira esta simulación que hice."></textarea></label>
+          <button type="button" class="btn btn-primary" id="ic-share-send">Enviar simulación <span aria-hidden="true">→</span></button>
+          <p class="sim-status" id="ic-share-status" role="status"></p>
+        </div>
         <p class="sim-aut">Al completar tus datos personales, Pulso Inversor SpA podrá usarlos para contactarte por correo y WhatsApp, enviarte tu simulación y entregarte opciones de inversión, además de verificar el funcionamiento de la plataforma. Si quieres saber más sobre el uso y resguardo de tu información, revisa nuestra <a href="privacidad.html" target="_blank">Política de privacidad</a>.</p>
         <p class="sim-status" id="ic-status" role="status"></p>
       </div>

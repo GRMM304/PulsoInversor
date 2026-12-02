@@ -2462,3 +2462,10 @@ iframe[title="Webchat Widget"]{z-index:2147483000!important}
 .cb-total .ic-uf{text-align:right}
 .ic-uf-in{font-size:.6em;font-weight:600;opacity:.85}
 .ic-inuf{display:block;margin:4px 2px 0;font-size:12.5px;color:var(--gray-500);min-height:0}
+.ic-share{margin-top:12px;padding:18px;border-radius:var(--radius-lg);border:1.5px solid var(--gray-200);background:#fff;display:grid;gap:12px}
+.ic-share[hidden]{display:none}
+.ic-share-t{margin:0;font-weight:800;color:var(--green-900);font-size:16px}
+.ic-share input,.ic-share textarea{width:100%;padding:12px 14px;border:1.5px solid var(--gray-200);border-radius:12px;font:inherit;font-size:15px;background:#fff}
+.ic-share textarea{resize:vertical}
+.ic-share .btn{justify-self:start}
+.ic-prop [data-basefields][hidden]{display:none}

@@ -66,6 +66,82 @@ function correoEquipo({ tipo, nombre, email, telefono, monto, edad, lineas, pers
   });
 }
 
+// Compartir: el inversionista envía su simulación (PDF) a otra persona. Responder ese correo le escribe a quien la compartió.
+// El equipo recibe un aviso. Límite: 5 envíos por hora por IP.
+function correoCompartido({ tipo, de, para, nota, lineas }) {
+  const wa = 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(`Hola, ${de.nombre} me compartió una simulación de ${tipo} y me gustaría saber más.`);
+  return plantilla({
+    preheader: `${de.nombre} te compartió una simulación de ${tipo}.`,
+    eyebrow: `Simulación compartida · ${tipo}`,
+    titulo: `${esc(de.nombre)} te compartió una simulación`,
+    cuerpo: P(`Hola${para.nombre ? ' ' + esc(para.nombre.split(/\s+/)[0]) : ''}. <strong>${esc(de.nombre)}</strong> hizo una simulación de <strong>${esc(tipo)}</strong> en el sitio de Pulso Inversor y quiso compartirla contigo. Va adjunta en PDF.`)
+      + (nota ? P(`<em>“${esc(nota)}”</em>`) : '')
+      + bloqueResumen(lineas)
+      + `<p style="margin:0 0 14px;font-size:13px;color:${C.gris}">La simulación es referencial: las condiciones finales dependen de la evaluación y del contrato de cada operación. Si respondes este correo, le escribes a ${esc(de.nombre)}.</p>`,
+    botones: boton('Hablar con un asesor', wa),
+    pie: `Recibes este correo porque ${esc(de.nombre)} (${esc(de.email)}) te compartió su simulación desde pulsoinversor.cl.`,
+  });
+}
+async function compartirSimulacion(request, env, ctx) {
+  const origin = request.headers.get('origin') || '';
+  if (origin && !ORIGENES.includes(origin)) return json({ ok: false, error: 'origen_no_permitido' }, 403);
+  if (!env.BREVO_API_KEY) return json({ ok: false, error: 'correo_no_configurado' }, 503);
+  let d;
+  try { d = await request.json(); } catch (e) { return json({ ok: false, error: 'json_invalido' }, 400); }
+  if (d.website) return json({ ok: true }); // trampa para bots
+  const tipo = TIPOS[d.tipo];
+  const mail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  const de = { nombre: String((d.remitente || {}).nombre || '').trim().replace(/\s+/g, ' ').slice(0, 120), email: String((d.remitente || {}).email || '').trim().slice(0, 160), telefono: String((d.remitente || {}).telefono || '').replace(/\D/g, '').slice(0, 15), edad: String((d.remitente || {}).edad ?? '').slice(0, 20) || null };
+  const para = { nombre: String((d.destinatario || {}).nombre || '').trim().replace(/\s+/g, ' ').slice(0, 120), email: String((d.destinatario || {}).email || '').trim().slice(0, 160) };
+  const nota = String(d.nota || '').trim().slice(0, 400);
+  if (!tipo || de.nombre.length < 2 || !mail.test(de.email) || !mail.test(para.email) || para.email.toLowerCase() === de.email.toLowerCase()) return json({ ok: false, error: 'datos_invalidos' }, 400);
+  const pdf = String(d.pdfBase64 || '').replace(/^data:application\/pdf;[^,]*,/, '');
+  if (!pdf || !/^[A-Za-z0-9+/=]+$/.test(pdf) || pdf.length * 0.75 > MAX_PDF_BYTES) return json({ ok: false, error: 'pdf_invalido' }, 400);
+  // Límite por IP
+  const ip = request.headers.get('cf-connecting-ip') || 'x';
+  const clave = new Request('https://cache.pulsoinversor.cl/compartir/' + encodeURIComponent(ip));
+  const previo = await caches.default.match(clave);
+  const usados = previo ? Number(await previo.text()) || 0 : 0;
+  if (usados >= 5) return json({ ok: false, error: 'limite' }, 429);
+  ctx.waitUntil(caches.default.put(clave, new Response(String(usados + 1), { headers: { 'cache-control': 'max-age=3600' } })));
+  const archivo = String(d.archivo || 'simulacion-pulso-inversor.pdf').replace(/[^\w.\-]/g, '_').slice(0, 80);
+  const lineas = Array.isArray(d.resumen) ? d.resumen.slice(0, 30).map((l) => String(l).slice(0, 200)) : [];
+  const monto = Math.max(0, Math.min(Number(d.monto) || 0, 1e12));
+  const sender = { name: 'Pulso Inversor', email: env.SENDER_EMAIL || DEFAULT_SENDER };
+  const adjunto = [{ content: pdf, name: archivo }];
+  await brevo(env, {
+    sender, to: [{ email: para.email, name: para.nombre || undefined }],
+    replyTo: { email: de.email, name: de.nombre },
+    subject: `${de.nombre} te compartió una simulación de ${tipo} · Pulso Inversor`,
+    htmlContent: correoCompartido({ tipo, de, para, nota, lineas }),
+    attachment: adjunto,
+    tags: ['simulacion-compartida', d.tipo],
+  }, de.email);
+  // Aviso al equipo (no bloquea la respuesta si falla)
+  try {
+    const personas = asesoresPara(de.edad);
+    const equipo = (env.EQUIPO_EMAIL ? env.EQUIPO_EMAIL.split(',') : EQUIPO).map((s) => s.trim().toLowerCase()).filter(Boolean);
+    const paraAsesores = personas.map((a) => a.email.toLowerCase());
+    const copias = [...new Set(equipo)].filter((e) => !paraAsesores.includes(e));
+    await brevo(env, {
+      sender, to: personas.map((a) => ({ email: a.email, name: a.nombre })), cc: copias.length ? copias.map((e) => ({ email: e })) : undefined,
+      replyTo: { email: para.email, name: para.nombre || para.email },
+      subject: `Simulación compartida ${tipo} · ${de.nombre} → ${para.nombre || para.email}`,
+      htmlContent: plantilla({
+        preheader: `${de.nombre} compartió su simulación con ${para.nombre || para.email}.`,
+        eyebrow: `Simulación compartida · ${tipo}`,
+        titulo: `${esc(de.nombre)} compartió su simulación`,
+        cuerpo: bloqueResumen([`Compartió: ${de.nombre} (${de.email}${de.telefono ? ', +56 ' + de.telefono : ''})`, `Con: ${para.nombre || '—'} (${para.email})`, `Simulador: ${tipo}`, `Monto simulado: ${monto ? clp(monto) : '—'}`].concat(nota ? [`Mensaje: ${nota}`] : []))
+          + bloqueResumen(lineas) + P('El PDF que recibió va adjunto. Si respondes este correo, le escribes a quien la recibió.'),
+        pie: 'Aviso interno de los simuladores de pulsoinversor.cl.',
+      }),
+      attachment: adjunto,
+      tags: ['simulacion-compartida-equipo', d.tipo],
+    }, de.email);
+  } catch (e) { console.error('compartir aviso equipo', e); }
+  return json({ ok: true });
+}
+
 async function enviarSimulacion(request, env) {
   const origin = request.headers.get('origin') || '';
   if (origin && !ORIGENES.includes(origin)) return json({ ok: false, error: 'origen_no_permitido' }, 403);
@@ -320,6 +396,11 @@ export default {
     if (url.pathname === '/api/meta-lead') {
       if (request.method !== 'POST') return json({ ok: false, error: 'metodo_no_permitido' }, 405);
       try { return await metaLead(request, env); } catch (e) { console.error('meta-lead', e); return json({ ok: false }, 500); }
+    }
+    if (url.pathname === '/api/compartir-simulacion') {
+      if (request.method !== 'POST') return json({ ok: false, error: 'metodo_no_permitido' }, 405);
+      try { return await compartirSimulacion(request, env, ctx); }
+      catch (e) { console.error('compartir', e); return json({ ok: false, error: 'envio_fallido' }, 502); }
     }
     if (url.pathname === '/api/enviar-simulacion') {
       if (request.method !== 'POST') return json({ ok: false, error: 'metodo_no_permitido' }, 405);

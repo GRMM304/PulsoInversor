@@ -210,6 +210,22 @@
       }, function () { st.classList.add('is-err'); st.textContent = 'No pudimos enviar el correo en este momento. Ya recibimos tu simulación y un asesor te la hará llegar.'; })
       .then(function () { btn.disabled = false; });
   }
+  function compartirCorreo(tipo, doc, prefijo, resumen, st, btn, monto, dest) {
+    if (!contacto) { st.textContent = 'Completa tus datos antes de compartir la simulación.'; return; }
+    st.className = st.className.replace(/\s?is-(ok|err)/g, '');
+    st.textContent = 'Enviando a ' + dest.email + '…'; btn.disabled = true;
+    if (window.pulsoMedir) pulsoMedir('simulacion_compartida', { simulador: tipo });
+    var b64 = doc.output('datauristring').split(',')[1];
+    var archivo = prefijo + '_' + (doc.__folio || folioPI()) + '_' + slugNombre() + '.pdf';
+    fetch('/api/compartir-simulacion', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tipo: tipo, remitente: { nombre: contacto.nombre, email: contacto.email, telefono: contacto.telefono, edad: contacto.edad }, destinatario: dest, nota: dest.nota || '', pdfBase64: b64, archivo: archivo, resumen: resumen, monto: Math.round(monto || 0), website: '' }) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok && j.ok, error: j.error }; }); })
+      .then(function (res) {
+        st.classList.add(res.ok ? 'is-ok' : 'is-err');
+        st.textContent = res.ok ? '✓ Le enviamos tu simulación a ' + dest.email + '.' : res.error === 'limite' ? 'Alcanzaste el máximo de envíos por ahora. Intenta más tarde.' : 'No pudimos enviar el correo en este momento. Revisa el correo e intenta de nuevo.';
+      }, function () { st.classList.add('is-err'); st.textContent = 'No pudimos enviar el correo en este momento. Intenta de nuevo.'; })
+      .then(function () { btn.disabled = false; });
+  }
   function avisoEnviado(email, asesores) {
     var m = document.createElement('div');
     m.className = 'ag-modal sim-ok-modal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-labelledby', 'sim-ok-t');
@@ -733,13 +749,13 @@
       ufCampos(); if ($('#ic-uf-hoy')) $('#ic-uf-hoy').textContent = 'Conversión con UF ' + (UF_FECHA ? 'del ' + UF_FECHA.split('-').reverse().join('-') : 'de referencia') + ': ' + (UF).toLocaleString('es-CL', { style: 'currency', currency: 'CLP', minimumFractionDigits: 2 }) + '.';
       $$('[data-ic-freq]').forEach(function (b) { var on = b.getAttribute('data-ic-freq') === X.frequency; b.classList.toggle('is-active', on); b.setAttribute('aria-pressed', on); });
       $('#ic-purchasefields').hidden = !X.purchase;
-      $$('#ic-props .ic-prop').forEach(function (c) { var m = c.getAttribute('data-modo'); $$('[data-debt]', c).forEach(function (b) { var on = b.getAttribute('data-debt') === m; b.classList.toggle('is-active', on); b.setAttribute('aria-pressed', on); }); c.querySelector('[data-debtfields]').hidden = m !== 'yes'; });
+      $$('#ic-props .ic-prop').forEach(function (c) { var m = c.getAttribute('data-modo'); $$('[data-debt]', c).forEach(function (b) { var on = b.getAttribute('data-debt') === m; b.classList.toggle('is-active', on); b.setAttribute('aria-pressed', on); }); c.querySelector('[data-debtfields]').hidden = m !== 'yes'; c.querySelector('[data-basefields]').hidden = !m; });
       var x = inputs(), varias = x.props.length > 1, sinModo = x.props.filter(function (p) { return !p.modo; });
       $('#ic-total').hidden = !varias;
       if (varias) $('#ic-total').innerHTML = x.props.length + ' propiedades · tasación total <b>' + money(x.value) + '</b> · arriendos <b>' + money(x.rent) + '</b> · dividendos <b>' + money(x.oldpayment) + '</b>' + (x.debt ? ' · deuda <b>' + money(x.debt) + '</b>' : '');
       var falta = !X.frequency || !(x.value > 0) || (sinModo.length > 0 && !varias);
       $('#ic-results').classList.toggle('is-empty', falta);
-      $('#ic-correo').disabled = falta;
+      $('#ic-correo').disabled = falta; $('#ic-compartir').disabled = falta; if (falta) $('#ic-share').hidden = true;
       if (falta) {
         ['ic-k-net', 'ic-k-monthly', 'ic-k-flow'].forEach(function (id) { $('#' + id).textContent = '—'; });
         $('#ic-anual').innerHTML = '<tr><td colspan="3" class="ic-empty">Aquí verás tu ingreso del primer año en cada alternativa.</td></tr>';
@@ -834,8 +850,8 @@
       var el = document.createElement('fieldset'); el.className = 'ic-prop';
       el.innerHTML = '<legend></legend><button type="button" class="ic-del" aria-label="Quitar">Quitar</button>' +
         '<span class="pro-label">¿Tiene deuda?</span><div class="pro-yesno"><button type="button" class="chip-opt" data-debt="no">Sin deuda</button><button type="button" class="chip-opt" data-debt="yes">Con deuda</button></div>' +
-        '<label class="pro-label">Valor de tasación</label>' + moneyIn('value', '0') +
-        '<label class="pro-label">Arriendo al mes</label>' + moneyIn('rent', '0') +
+        '<div data-basefields hidden><label class="pro-label">Valor de tasación</label>' + moneyIn('value', '0') +
+        '<label class="pro-label">Arriendo al mes</label>' + moneyIn('rent', '0') + '</div>' +
         '<div class="ic-sub" data-debtfields hidden><label class="pro-label">¿Cuánto pagas de dividendo al mes?</label>' + moneyIn('pay', '0') +
         '<label class="pro-label">¿Cuánto debes hoy? <small>Saldo de prepago que informa tu banco.</small></label>' + moneyIn('debt', 'Ej. 40.000.000') +
         '<label class="pro-label">¿Cuántas cuotas te quedan?</label><input data-f="months" type="number" inputmode="numeric" min="1" max="600" placeholder="Ej. 225"></div>';
@@ -854,10 +870,10 @@
     }
     tarjeta();
     window.addEventListener('pulso:uf', function () { render(); });
-    $('#ic-add').addEventListener('click', function () { var el = tarjeta(); el.querySelector('[data-f="value"]').focus(); render(); });
+    $('#ic-add').addEventListener('click', function () { var el = tarjeta(); render(); el.querySelector('[data-debt]').focus(); });
     $('#ic-props').addEventListener('click', function (e) {
       var d = e.target.closest('[data-debt]');
-      if (d) { d.closest('.ic-prop').setAttribute('data-modo', d.getAttribute('data-debt')); render(); return; }
+      if (d) { var pc = d.closest('.ic-prop'), nuevo = !pc.getAttribute('data-modo'); pc.setAttribute('data-modo', d.getAttribute('data-debt')); render(); if (nuevo) pc.querySelector('[data-f="value"]').focus(); return; }
       var b = e.target.closest('.ic-del'); if (!b) return; b.closest('.ic-prop').remove(); numerar(); render();
     });
     $('#ic-form').addEventListener('input', function (e) {
@@ -876,8 +892,8 @@
     $('#ic-form').addEventListener('submit', function (e) { e.preventDefault(); });
     render();
 
-    $('#ic-correo').addEventListener('click', function () {
-      var st = $('#ic-status'), btn = $('#ic-correo');
+    function enviarIC(dest) {
+      var st = dest ? $('#ic-share-status') : $('#ic-status'), btn = dest ? $('#ic-share-send') : $('#ic-correo');
       render();
       if (!contacto || !ultimo || !$('#ic-error').hidden || $('#ic-results').classList.contains('is-empty')) { st.textContent = 'Completa los datos del simulador antes de enviar.'; return; }
       if (!jspdfListo(st)) return;
@@ -896,7 +912,20 @@
         { t: 'Tus próximos pasos', proximos: true },
         { t: 'Supuestos', small: true, text: 'Esta es una simulación referencial: los valores son estimados y se pueden ajustar a tu caso. Si tienes dudas, contacta a un asesor de Pulso Inversor. ' + ufHoy() + ' ' + $('#ic-base').textContent + ' *El ingreso actual por arriendo corresponde a condiciones normales y puede disminuir por vacancia, mantenciones o contribuciones. El precio de venta considera un descuento sobre la tasación para lograr una venta ágil. Inflación 3% anual; arriendo reajustado 3% anual; mantención, vacancia y reparaciones estimadas. Proyectar diez años exige continuidad de tasa, condiciones y cumplimiento de pagos. La nueva compra es opcional y se evalúa por separado. ' + DISCLAIMER }
       ].filter(Boolean), { tipo: 'Inversión Inmobiliaria Circular', monto: c.inv });
-      enviarCorreo('circular', doc, 'Simulacion_InversionCircular', resumenIC, st, btn, c.inv, internoIC);
+      if (dest) compartirCorreo('circular', doc, 'Simulacion_InversionCircular', resumenIC, st, btn, c.inv, dest);
+      else enviarCorreo('circular', doc, 'Simulacion_InversionCircular', resumenIC, st, btn, c.inv, internoIC);
+    }
+    $('#ic-correo').addEventListener('click', function () { enviarIC(null); });
+    $('#ic-compartir').addEventListener('click', function () {
+      var box = $('#ic-share'); box.hidden = !box.hidden;
+      if (!box.hidden) setTimeout(function () { $('#ic-share-nombre').focus(); }, 30);
+    });
+    $('#ic-share-send').addEventListener('click', function () {
+      var dest = { nombre: $('#ic-share-nombre').value.trim(), email: $('#ic-share-email').value.trim(), nota: $('#ic-share-nota').value.trim() };
+      var st = $('#ic-share-status'); st.className = st.className.replace(/\s?is-(ok|err)/g, '');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(dest.email)) { st.classList.add('is-err'); st.textContent = 'Escribe un correo válido.'; $('#ic-share-email').focus(); return; }
+      if (contacto && dest.email.toLowerCase() === String(contacto.email || '').toLowerCase()) { st.classList.add('is-err'); st.textContent = 'Ese es tu correo: usa «Enviar a mi correo».'; return; }
+      enviarIC(dest);
     });
   })();
 
