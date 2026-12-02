@@ -302,9 +302,26 @@ async function ufDelDia(request, ctx) {
   return json({ ok: false }, 502);
 }
 
+const CIRCULAR = 'simuladorcircular.pulsoinversor.cl';
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    // Landing y simulador de Inversión Inmobiliaria Circular (etapa de prueba): solo en simuladorcircular.pulsoinversor.cl.
+    // / = la landing; /assets, /api y el manifiesto siguen su curso; cualquier otra ruta va al sitio en www. No indexada.
+    if (url.hostname === CIRCULAR) {
+      if (url.pathname === '/robots.txt') return new Response('User-agent: *\nDisallow: /\n', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
+      if (url.pathname === '/' || /^\/inversion-circular(\.html)?\/?$/.test(url.pathname)) {
+        if (url.pathname !== '/') return Response.redirect('https://' + CIRCULAR + '/' + url.search, 301);
+        let r = await env.ASSETS.fetch(new Request(new URL('/inversion-circular', url)));
+        r = new HTMLRewriter()
+          .on('link[rel="canonical"]', { element: (e) => e.setAttribute('href', 'https://' + CIRCULAR + '/') })
+          .on('meta[property="og:url"]', { element: (e) => e.setAttribute('content', 'https://' + CIRCULAR + '/') })
+          .transform(r);
+        return new Response(r.body, { status: r.status, headers: { 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'noindex, nofollow', 'cache-control': 'no-cache' } });
+      }
+      if (!/^\/(assets\/|api\/|manifest\.webmanifest$|sw\.js$)/.test(url.pathname)) return Response.redirect('https://www.pulsoinversor.cl' + url.pathname + url.search, 301);
+    }
     // Presentación comercial: solo en presentacion.pulsoinversor.cl (no enlazada ni indexada). En los otros dominios no existe.
     if (url.hostname === 'presentacion.pulsoinversor.cl') {
       if (url.pathname === '/robots.txt') return new Response('User-agent: *\nDisallow: /\n', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
@@ -375,13 +392,15 @@ export default {
     // El sitio vive en www.pulsoinversor.cl. pulsoinversor.cl redirige siempre; 1.pulsoinversor.cl redirige las páginas
     // pero sigue atendiendo /api, /seguimiento y /panel (webhooks de Brevo y enlaces de correos ya enviados).
     const interno = /^\/(api|seguimiento|panel)(\/|$)/.test(url.pathname);
-    // Páginas en etapa de prueba (stage): solo se ven en 1.pulsoinversor.cl; en www no existen.
+    // Inversión Circular (etapa de prueba): vive en simuladorcircular.pulsoinversor.cl; el enlace antiguo de 1. redirige allá
+    // y en www no existe.
     const enStage = /^\/inversion-circular(\.html)?\/?$/.test(url.pathname);
-    if (enStage && url.hostname !== '1.pulsoinversor.cl') {
+    if (enStage && url.hostname === '1.pulsoinversor.cl') return Response.redirect('https://' + CIRCULAR + '/' + url.search, 301);
+    if (enStage) {
       const r = await env.ASSETS.fetch(new Request(new URL('/404', url)));
       return new Response(r.body, { status: 404, headers: { 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'noindex' } });
     }
-    if (url.hostname === 'pulsoinversor.cl' || (url.hostname === '1.pulsoinversor.cl' && !interno && !enStage && request.method === 'GET')) {
+    if (url.hostname === 'pulsoinversor.cl' || (url.hostname === '1.pulsoinversor.cl' && !interno && request.method === 'GET')) {
       return Response.redirect('https://www.pulsoinversor.cl' + url.pathname + url.search, 301);
     }
     // Una sola dirección por página (SEO): /nosotros.html → /nosotros y /index.html → / con 301.
