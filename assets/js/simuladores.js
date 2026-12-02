@@ -24,7 +24,7 @@
   var DISCLAIMER = 'Esta simulación no constituye una cotización ni asegura rentabilidades futuras. La rentabilidad simulada es referencial a esta fecha y no compromete a Pulso Inversor SpA. La rentabilidad y las condiciones finales se fijan al momento de la firma del contrato respectivo.';
   var DAP_ANUAL = 4.8;   // % anual referencial de un depósito a plazo a 365 días (CONFIRMAR)
   // Valores de respaldo si no responde el servicio de indicadores.
-  var UF = 39100, IPC = 4.5;
+  var UF = 41450, IPC = 4.5;
 
   var fmtCLP = function (n) { return '$' + Math.round(n || 0).toLocaleString('es-CL'); };
   var fmtPct = function (n, d) { return (n || 0).toLocaleString('es-CL', { minimumFractionDigits: d == null ? 0 : d, maximumFractionDigits: 2 }) + '%'; };
@@ -34,11 +34,22 @@
     set: function (k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   };
 
-  // UF del día (mindicador.cl); si falla, se usa el valor de respaldo.
+  // UF del día: /api/uf del sitio (consulta varias fuentes); si falla, mindicador.cl; si todo falla, el valor de respaldo.
+  var UF_FECHA = '';
+  function ponerUF(v, fecha) {
+    if (!(v > 20000 && v < 100000)) return false;
+    UF = v; UF_FECHA = String(fecha || '').slice(0, 10);
+    if (window.__pulsoProyectaRender) window.__pulsoProyectaRender();
+    try { window.dispatchEvent(new Event('pulso:uf')); } catch (e) {}
+    return true;
+  }
   try {
-    fetch('https://mindicador.cl/api/uf').then(function (r) { return r.json(); }).then(function (d) {
-      var v = d && d.serie && d.serie[0] && Number(d.serie[0].valor);
-      if (v > 0) { UF = v; if (window.__pulsoProyectaRender) window.__pulsoProyectaRender(); try { window.dispatchEvent(new Event('pulso:uf')); } catch (e) {} }
+    fetch('/api/uf').then(function (r) { return r.json(); }).then(function (d) {
+      if (!(d && d.ok && ponerUF(Number(d.valor), d.fecha))) throw new Error('uf');
+    }).catch(function () {
+      return fetch('https://mindicador.cl/api/uf').then(function (r) { return r.json(); }).then(function (d) {
+        var s = d && d.serie && d.serie[0]; if (s) ponerUF(Number(s.valor), s.fecha);
+      });
     }).catch(function () {});
   } catch (e) {}
 
@@ -663,7 +674,35 @@
     var MONEY = ['newvalue', 'newrent', 'retiro'];
     var X = { frequency: null, years: 10, purchase: false }; // barras «¿Con cuánto terminas?» a 10 años; TIR a 5 y 10 años
     var editoNueva = false;
-    var num = function (id) { var el = $('#ic-' + id); return MONEY.indexOf(id) >= 0 ? Number(el.value.replace(/\D/g, '')) : Number(el.value); };
+    // Unidad en que se ingresan los montos: 'clp' (pesos) o 'uf'. Internamente todo se calcula en pesos con la UF del día.
+    var UNIDAD = 'clp';
+    function leerMonto(txt) {
+      txt = String(txt || '');
+      if (UNIDAD === 'uf') { var n = Number(txt.replace(/\./g, '').replace(',', '.').replace(/[^\d.]/g, '')) || 0; return Math.round(n * UF); }
+      return Number(txt.replace(/\D/g, '')) || 0;
+    }
+    function escribirMonto(pesos) { // pesos → texto del campo en la unidad elegida
+      if (!(pesos > 0)) return '';
+      return UNIDAD === 'uf' ? (pesos / UF).toLocaleString('es-CL', { maximumFractionDigits: 2 }) : Math.round(pesos).toLocaleString('es-CL');
+    }
+    function formatearCampo(el) {
+      if (UNIDAD === 'uf') {
+        var t = el.value.replace(/\./g, '').replace(/[^\d,]/g, ''), i = t.indexOf(',');
+        var ent = i >= 0 ? t.slice(0, i) : t, dec = i >= 0 ? ',' + t.slice(i + 1).replace(/,/g, '').slice(0, 2) : '';
+        el.value = (ent ? Number(ent).toLocaleString('es-CL') : (dec ? '0' : '')) + dec;
+      } else { var raw = el.value.replace(/\D/g, ''); el.value = raw ? Number(raw).toLocaleString('es-CL') : ''; }
+    }
+    function camposMonto() { return $$('#ic-props [data-f]:not([data-f="months"])').concat(MONEY.map(function (id) { return $('#ic-' + id); })); }
+    function cambiarUnidad(u) {
+      if (u === UNIDAD) return;
+      // Si el campo no se tocó desde el último cambio, se recupera el monto exacto (sin arrastrar redondeos).
+      var valores = camposMonto().map(function (el) { return el.dataset.txt === el.value && el.dataset.pesos ? Number(el.dataset.pesos) : leerMonto(el.value); });
+      UNIDAD = u;
+      camposMonto().forEach(function (el, i) { el.value = escribirMonto(valores[i]); el.dataset.pesos = valores[i]; el.dataset.txt = el.value; el.setAttribute('inputmode', u === 'uf' ? 'decimal' : 'numeric'); });
+      $$('#ic-form .money-in > span').forEach(function (s) { s.textContent = u === 'uf' ? 'UF' : '$'; });
+      $$('[data-ic-unidad]').forEach(function (b) { var on = b.getAttribute('data-ic-unidad') === u; b.classList.toggle('is-active', on); b.setAttribute('aria-pressed', on); });
+    }
+    var num = function (id) { var el = $('#ic-' + id); return MONEY.indexOf(id) >= 0 ? leerMonto(el.value) : Number(el.value); };
     var money = function (n) { n = Math.round(n || 0); return (n < 0 ? '−$' : '$') + Math.abs(n).toLocaleString('es-CL'); };
     var compact = function (n) { return '$' + (n / 1e6).toLocaleString('es-CL', { maximumFractionDigits: 1 }) + ' MM'; };
     // Conversión a UF (UF del día; si no responde el servicio, valor de respaldo)
@@ -671,7 +710,7 @@
     var mUF = function (n) { return money(n) + ' (' + ufN(n) + ')'; };
     var cUF = function (n) { return compact(n) + ' (' + ufN(n) + ')'; };
     var hUF = function (n) { return '<small class="ic-uf">' + ufN(n) + '</small>'; };
-    var ufHoy = function () { return 'Valor UF utilizado: ' + money(UF) + '.'; };
+    var ufHoy = function () { return 'Valor UF utilizado: $' + UF.toLocaleString('es-CL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (UF_FECHA ? ' (' + UF_FECHA.split('-').reverse().join('-') + ')' : '') + '.'; };
     var pct = function (n) { return n === null ? 'No calculable' : (n * 100).toLocaleString('es-CL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%'; };
     var pct1 = function (n) { return n.toLocaleString('es-CL', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%'; };
     var anios = function (n) { return n + (n === 1 ? ' año' : ' años'); };
@@ -691,7 +730,7 @@
     var ultimo = null;
     function render() {
       $('#ic-error').hidden = true; $('#ic-warning').hidden = true; $('#ic-results').classList.remove('is-stale');
-      ufCampos(); if ($('#ic-uf-hoy')) $('#ic-uf-hoy').textContent = 'Conversión con UF de hoy: ' + money(UF) + '.';
+      ufCampos(); if ($('#ic-uf-hoy')) $('#ic-uf-hoy').textContent = 'Conversión con UF ' + (UF_FECHA ? 'del ' + UF_FECHA.split('-').reverse().join('-') : 'de referencia') + ': ' + (UF).toLocaleString('es-CL', { style: 'currency', currency: 'CLP', minimumFractionDigits: 2 }) + '.';
       $$('[data-ic-freq]').forEach(function (b) { var on = b.getAttribute('data-ic-freq') === X.frequency; b.classList.toggle('is-active', on); b.setAttribute('aria-pressed', on); });
       $('#ic-purchasefields').hidden = !X.purchase;
       $$('#ic-props .ic-prop').forEach(function (c) { var m = c.getAttribute('data-modo'); $$('[data-debt]', c).forEach(function (b) { var on = b.getAttribute('data-debt') === m; b.classList.toggle('is-active', on); b.setAttribute('aria-pressed', on); }); c.querySelector('[data-debtfields]').hidden = m !== 'yes'; });
@@ -731,7 +770,7 @@
       var capVenta = x.value * (1 - x.discount / 100) * (1 - x.sellcost / 100) - x.debt;
       // El retiro no recalcula nada: solo se resta del capital invertido (máx. 30% y dejando al menos $25 MM invertidos).
       var retMax = Math.max(0, Math.min(RETIRO_MAX * capVenta, capVenta - INV_MIN));
-      if (x.retiro > retMax) { x.retiro = Math.floor(retMax); $('#ic-retiro').value = x.retiro > 0 ? x.retiro.toLocaleString('es-CL') : ''; }
+      if (x.retiro > retMax) { x.retiro = Math.floor(retMax); $('#ic-retiro').value = escribirMonto(x.retiro); }
       $('#ic-retiro-hint').textContent = retMax > 0 ? 'Puedes retirar hasta ' + mUF(Math.floor(retMax)) + '.' : 'Con este capital no es posible retirar: la inversión debe quedar en al menos ' + money(INV_MIN) + '.';
       var c, c5, c10;
       try { c = compute(x); c5 = compute(x, 5); c10 = compute(x, 10); } catch (e) { return err(e.message); }
@@ -785,9 +824,11 @@
       ultimo = { x: x, c: c, c5: c5, c10: c10, n: n, cicloOk: cicloOk, flujoActual: flujoActual, conMeta: conMeta, barrasPulso: barrasPulso, tirPulso: tirPulso, best: best ? nombres[best.i] : '' };
     }
     // Propiedades: una tarjeta por propiedad; se pueden agregar y quitar.
-    function moneyIn(f, ph) { return '<div class="money-in"><span>$</span><input data-f="' + f + '" inputmode="numeric" autocomplete="off" placeholder="' + ph + '"></div><small class="ic-inuf" data-uf-de="' + f + '"></small>'; }
+    function moneyIn(f, ph) { return '<div class="money-in"><span>' + (UNIDAD === 'uf' ? 'UF' : '$') + '</span><input data-f="' + f + '" inputmode="' + (UNIDAD === 'uf' ? 'decimal' : 'numeric') + '" autocomplete="off" placeholder="' + ph + '"></div><small class="ic-inuf" data-uf-de="' + f + '"></small>'; }
     function ufCampos() {
-      $$('#ic-props .ic-prop').forEach(function (c) { $$('[data-uf-de]', c).forEach(function (s) { var n = Number((c.querySelector('[data-f="' + s.getAttribute('data-uf-de') + '"]').value || '').replace(/\D/g, '')) || 0; s.textContent = n ? '≈ ' + ufN(n) : ''; }); });
+      var eq = function (n) { return n ? '≈ ' + (UNIDAD === 'uf' ? money(n) : ufN(n)) : ''; };
+      $$('#ic-props .ic-prop').forEach(function (c) { $$('[data-uf-de]', c).forEach(function (s) { s.textContent = eq(leerMonto(c.querySelector('[data-f="' + s.getAttribute('data-uf-de') + '"]').value)); }); });
+      $$('[data-uf-id]').forEach(function (s) { s.textContent = eq(leerMonto($('#ic-' + s.getAttribute('data-uf-id')).value)); });
     }
     function tarjeta() {
       var el = document.createElement('fieldset'); el.className = 'ic-prop';
@@ -806,7 +847,7 @@
     }
     function leerProps() {
       return $$('#ic-props .ic-prop').map(function (c, i) {
-        var v = function (f) { var e = c.querySelector('[data-f="' + f + '"]'); return Number(e.value.replace(/\D/g, '')) || 0; };
+        var v = function (f) { var e = c.querySelector('[data-f="' + f + '"]'); return f === 'months' ? Number(e.value.replace(/\D/g, '')) || 0 : leerMonto(e.value); };
         var modo = c.getAttribute('data-modo') || '', con = modo === 'yes';
         return { name: $$('#ic-props .ic-prop').length > 1 ? 'Propiedad ' + (i + 1) : 'Tu propiedad', modo: modo, value: v('value'), rent: v('rent'), pay: con ? v('pay') : 0, debt: con ? v('debt') : 0, months: con ? v('months') : 0 };
       });
@@ -821,14 +862,15 @@
     });
     $('#ic-form').addEventListener('input', function (e) {
       var f = e.target.getAttribute('data-f');
-      if ((f && f !== 'months') || MONEY.indexOf(e.target.id.replace('ic-', '')) >= 0) { var raw = e.target.value.replace(/\D/g, ''); e.target.value = raw ? Number(raw).toLocaleString('es-CL') : ''; }
+      if ((f && f !== 'months') || MONEY.indexOf(e.target.id.replace('ic-', '')) >= 0) formatearCampo(e.target);
       if (e.target.id === 'ic-newvalue') editoNueva = true;
-      if (f === 'value' && !editoNueva) { var pv = leerProps()[0]; $('#ic-newvalue').value = Math.round((pv ? pv.value : 0) * .8).toLocaleString('es-CL'); }
+      if (f === 'value' && !editoNueva) { var pv = leerProps()[0]; $('#ic-newvalue').value = escribirMonto((pv ? pv.value : 0) * .8); }
       render();
     });
     $('#ic-form').addEventListener('click', function (e) {
       var b;
       if ((b = e.target.closest('[data-ic-freq]'))) { X.frequency = b.getAttribute('data-ic-freq'); render(); }
+      else if ((b = e.target.closest('[data-ic-unidad]'))) { cambiarUnidad(b.getAttribute('data-ic-unidad')); render(); }
     });
     $('#ic-purchase').addEventListener('change', function (e) { X.purchase = e.target.checked; render(); });
     $('#ic-form').addEventListener('submit', function (e) { e.preventDefault(); });

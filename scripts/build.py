@@ -1077,21 +1077,23 @@ page('inversion-circular.html', 'Inversión Inmobiliaria Circular',
     <div class="sim-head"><h2>Simula tu Inversión Circular</h2><p class="muted">Descubre cuánto puede crecer el ingreso mensual que hoy te dan tus arriendos, vendiendo e invirtiendo el capital en Pulso Inversor. Cifras en pesos.</p></div>
     <div class="ic">
       <form class="pro-form ic-form" id="ic-form" novalidate>
+        <span class="pro-label">¿En qué moneda quieres ingresar los montos? <small>La conversión usa la UF del día.</small></span>
+        <div class="pro-yesno"><button type="button" class="chip-opt is-active" data-ic-unidad="clp" aria-pressed="true">Pesos ($)</button><button type="button" class="chip-opt" data-ic-unidad="uf" aria-pressed="false">UF</button></div>
         <span class="pro-label">Tus propiedades <small>Agrega cada propiedad que arriendas.</small></span>
         <div class="ic-props" id="ic-props"></div>
         <button type="button" class="ic-add" id="ic-add"><span aria-hidden="true">+</span> Agregar otra propiedad</button>
         <p class="ic-total" id="ic-total" hidden></p>
         <label class="pro-label" for="ic-retiro">¿Quieres retirar parte del capital de la venta? <small>Opcional. El resto queda invertido.</small></label>
-        <div class="money-in"><span>$</span><input id="ic-retiro" inputmode="numeric" autocomplete="off" placeholder="0"></div>
+        <div class="money-in"><span>$</span><input id="ic-retiro" inputmode="numeric" autocomplete="off" placeholder="0"></div><small class="ic-inuf" data-uf-id="retiro"></small>
         <p class="ic-hint" id="ic-retiro-hint">Hasta 30% del capital de la venta, dejando al menos $25.000.000 invertidos.</p>
         <span class="pro-label">¿Cada cuánto quieres recibir tus intereses?</span>
         <div class="pro-chips"><button type="button" class="chip-opt" data-ic-freq="quarterly">Cada 3 meses · 1,1% mensual</button><button type="button" class="chip-opt" data-ic-freq="monthly">Cada mes · 1,0% mensual</button></div>
         <label class="check ic-purchase"><input type="checkbox" id="ic-purchase"><span>Quiero evaluar comprar una nueva propiedad con el capital <small>(opcional)</small></span></label>
         <div id="ic-purchasefields" class="ic-sub" hidden>
           <label class="pro-label" for="ic-newvalue">Valor de la nueva propiedad</label>
-          <div class="money-in"><span>$</span><input id="ic-newvalue" inputmode="numeric" autocomplete="off" value="80.000.000"></div>
+          <div class="money-in"><span>$</span><input id="ic-newvalue" inputmode="numeric" autocomplete="off" value="80.000.000"></div><small class="ic-inuf" data-uf-id="newvalue"></small>
           <label class="pro-label" for="ic-newrent">Arriendo que podría generar</label>
-          <div class="money-in"><span>$</span><input id="ic-newrent" inputmode="numeric" autocomplete="off" value="400.000"></div>
+          <div class="money-in"><span>$</span><input id="ic-newrent" inputmode="numeric" autocomplete="off" value="400.000"></div><small class="ic-inuf" data-uf-id="newrent"></small>
           <div class="ic-2"><label><span class="pro-label">Financiamiento (% tasación)</span><input id="ic-ltv" type="number" value="85" min="0" max="100" step="0.1"></label>
             <label><span class="pro-label">Plazo del crédito (años)</span><input id="ic-term" type="number" value="20" min="1" max="40"></label></div>
           <div class="ic-2"><label><span class="pro-label">Tasa del crédito (% anual UF)</span><input id="ic-rate" type="number" value="5" min="0" max="30" step="0.1"></label>

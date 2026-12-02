@@ -198,6 +198,33 @@ async function metaLead(request, env) {
   return json({ ok: true });
 }
 
+// UF del día para los simuladores. Prueba varias fuentes (mindicador.cl a veces no responde) y guarda 1 hora en caché.
+async function ufDelDia(request, ctx) {
+  const cache = caches.default, clave = new Request('https://cache.pulsoinversor.cl/api/uf');
+  const enCache = await cache.match(clave);
+  if (enCache) return enCache;
+  const fuentes = [
+    ['findic.cl', 'https://findic.cl/api/uf', (d) => d && d.serie && d.serie[0] && [d.serie[0].valor, d.serie[0].fecha]],
+    ['mindicador.cl', 'https://mindicador.cl/api/uf', (d) => d && d.serie && d.serie[0] && [d.serie[0].valor, d.serie[0].fecha]],
+    ['boostr.cl', 'https://api.boostr.cl/economy/indicator/uf.json', (d) => d && d.data && [d.data.value, d.data.date]],
+  ];
+  for (const [fuente, u, leer] of fuentes) {
+    try {
+      const r = await fetch(u, { headers: { 'user-agent': 'Mozilla/5.0 (PulsoInversor)' }, signal: AbortSignal.timeout(4000) });
+      if (!r.ok) continue;
+      const par = leer(await r.json());
+      const valor = par && Number(par[0]);
+      if (valor > 20000 && valor < 100000) {
+        const res = new Response(JSON.stringify({ ok: true, valor, fecha: String(par[1] || '').slice(0, 10), fuente }), {
+          headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=3600', 'access-control-allow-origin': '*' } });
+        ctx.waitUntil(cache.put(clave, res.clone()));
+        return res;
+      }
+    } catch (e) { /* siguiente fuente */ }
+  }
+  return json({ ok: false }, 502);
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -286,6 +313,7 @@ export default {
       const limpio = html[1] && html[1] !== 'index' ? '/' + html[1] : '/';
       return Response.redirect(url.origin + limpio + url.search, 301);
     }
+    if (url.pathname === '/api/uf') return ufDelDia(request, ctx);
     if (url.pathname === '/api/respondio-webhook') return recibirRespondio(request, env, url);
     // Comentarios de Facebook e Instagram: webhook de la app de Meta (worker/comentarios.js).
     if (url.pathname === '/api/meta-comentarios') return webhookComentarios(request, env, ctx);
