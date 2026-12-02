@@ -104,12 +104,11 @@ function formatear(enc, v) {
 }
 const clave = (hoja, nombre) => `${hoja.trim().toLowerCase()}|${nombre.trim().toLowerCase().replace(/\s+/g, ' ')}`;
 const pie = 'Aviso automático de Pulso Inversor sobre el Excel Propiedades_Pulso_Inversor.xlsm.';
-// Propiedades que siguen en el Excel pero ya no van en el portafolio: se marcan en naranjo en el recordatorio y en el panel.
+// Propiedades que siguen en el Excel pero ya no van en el portafolio: se marcan en naranjo en el panel (no en los correos).
 const NO_VA = ['santa rosa'];
 const noVa = (nombre) => NO_VA.includes(nombre.trim().toLowerCase().replace(/\s+/g, ' '));
 const MARCA = 'background:#fde3c8;color:#8a3b00;border-radius:6px;padding:2px 8px;font-weight:bold';
-const resumenHojas = (cartera) => cartera.map((h) => `${esc(h.hoja)}: <strong style="color:${C.verde}">${h.filas.length}</strong>` +
-  h.filas.filter((f) => noVa(f.nombre)).map((f) => ` <span style="${MARCA}">${esc(f.nombre)} · ya no va</span>`).join('')).join('<br>');
+const resumenHojas = (cartera) => cartera.map((h) => `${esc(h.hoja)}: <strong style="color:${C.verde}">${h.filas.length}</strong>`).join('<br>');
 const caja = (html) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.fondo};border-radius:14px;margin:8px 0 22px"><tr><td style="padding:18px 20px;font-family:${FUENTE};color:${C.texto};font-size:15px;line-height:1.7">${html}</td></tr></table>`;
 
 /* ---------- Recordatorio mensual ---------- */
@@ -118,7 +117,7 @@ export function armarRecordatorio(cartera, ahora = partesChile()) {
   const cuerpo = P(`Hola Paloma y Felipe:`) +
     P(`Comenzó ${mes} y toca actualizar la cartera de propiedades del mes: plazos, fechas de inicio y término, montos, tasaciones, propiedades nuevas y las que ya salieron.`) +
     P(`La cartera se actualiza en el Excel de Drive. Cuando esté lista, avísenle a Claude para que el portafolio (<a href="${PORTAFOLIO_URL}" style="color:${C.verde2}">portafolio.pulsoinversor.cl</a>) quede con los mismos datos.`) +
-    (cartera ? P('Así está hoy el Excel (en naranjo, las propiedades que siguen en el Excel pero ya no van en el portafolio):') + caja(resumenHojas(cartera)) : '');
+    (cartera ? P('Así está hoy el Excel:') + caja(resumenHojas(cartera)) : '');
   const html = plantilla({
     preheader: `Actualizar la cartera de propiedades de ${mes}`, eyebrow: 'Recordatorio mensual', titulo: `Cartera de propiedades · ${Mes} ${ahora.anio}`, cuerpo,
     botones: boton('Abrir el Excel de la cartera', EXCEL_URL) + boton('Ver el portafolio', PORTAFOLIO_URL, false),
