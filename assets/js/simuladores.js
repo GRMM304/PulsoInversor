@@ -766,7 +766,7 @@
         $('#ic-bars-title').textContent = '¿Con cuánto terminas?';
         $('#ic-bars').innerHTML = '<p class="ic-empty">Aquí verás cuánto terminas teniendo en cada alternativa.</p>';
         $('#ic-tir').innerHTML = '<tr><td colspan="3" class="ic-empty">Aquí verás la TIR de cada alternativa.</td></tr>';
-        $('#ic-bars').closest('.ic-card').hidden = false; $('#ic-tir').closest('.ic-card').hidden = false;
+        $('#ic-bars').closest('.ic-card').hidden = true; $('#ic-tir').closest('.ic-card').hidden = true; // aparecen solo con resultados, según convenga
         $('#ic-base').textContent = ''; ultimo = null; return;
       }
       if (sinModo.length) return err(sinModo[0].name + ': indica si tiene deuda.');
@@ -849,7 +849,7 @@
     function tarjeta() {
       var el = document.createElement('fieldset'); el.className = 'ic-prop';
       el.innerHTML = '<legend></legend><button type="button" class="ic-del" aria-label="Quitar">Quitar</button>' +
-        '<span class="pro-label">¿Tiene deuda?</span><div class="pro-yesno"><button type="button" class="chip-opt" data-debt="no">Sin deuda</button><button type="button" class="chip-opt" data-debt="yes">Con deuda</button></div>' +
+        '<div class="pro-yesno"><button type="button" class="chip-opt" data-debt="no">Sin deuda</button><button type="button" class="chip-opt" data-debt="yes">Con deuda</button></div>' +
         '<div data-basefields hidden><label class="pro-label">Valor de tasación</label>' + moneyIn('value', '0') +
         '<label class="pro-label">Arriendo al mes</label>' + moneyIn('rent', '0') + '</div>' +
         '<div class="ic-sub" data-debtfields hidden><label class="pro-label">¿Cuánto pagas de dividendo al mes?</label>' + moneyIn('pay', '0') +
