@@ -1745,6 +1745,16 @@ nav a { white-space: nowrap; }
 .capital-panel-solo { display: block !important; min-height: 0 !important; }
 .capital-panel-solo .capital-intro { padding: 26px 34px; }
 .capital-panel-solo .capital-intro h1 { margin-bottom: 4px; }
+/* Renta Capital "Más información": encabezado en columna lateral, leaseback a la derecha */
+@media (min-width: 801px) {
+  .slide[data-slide="renta-capital"] .slide-content { display: grid !important; grid-template-columns: 300px minmax(0, 1fr); column-gap: 26px; align-items: stretch; }
+  .slide[data-slide="renta-capital"] .capital-panel-solo { grid-column: 1; grid-row: 1; display: flex !important; }
+  .slide[data-slide="renta-capital"] .capital-panel-solo .capital-intro { display: flex; flex-direction: column; justify-content: center; width: 100%; padding: 34px 28px; }
+  .slide[data-slide="renta-capital"] .capital-panel-solo .capital-intro h1 { font-size: 40px; line-height: 1.05; }
+  .slide[data-slide="renta-capital"] .capital-panel-solo .capital-intro h2 { font-size: 24px; line-height: 1.2; }
+  .slide[data-slide="renta-capital"] .capital-lease { grid-column: 2; grid-row: 1; margin-top: 0; }
+  .slide[data-slide="renta-capital"] .capital-actions { grid-column: 1 / -1; }
+}
 /* ================= Modo presentación ================= */
 .pi-present { display: inline-flex; align-items: center; gap: 8px; margin-left: 8px; padding: 10px 16px; border: 0; border-radius: 999px; background: #0E2C28; color: #C7D95D; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; white-space: nowrap; transition: transform .2s, box-shadow .2s; }
 .pi-present svg { width: 18px; height: 18px; }
