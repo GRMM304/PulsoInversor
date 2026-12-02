@@ -1786,6 +1786,8 @@ nav a { white-space: nowrap; }
 .cy-wrap .cy-hub-ico svg { width: 72px; height: 72px; }
 .cy-wrap .cy-hub strong { font-size: 34px; }
 @media (max-width: 800px) { .cy-wrap { grid-template-columns: 1fr; gap: 20px; } .cy-wrap .cy { height: auto; } .cy-wrap .cy-node, .cy-wrap .cy-hub { left: auto; right: auto; top: auto; bottom: auto; margin: 0; width: auto; } .cy-wrap .cy-stats { padding: 6px 18px; } .cy-wrap .cy-stats strong { font-size: 24px; } }
+.cy-head .cy-sim { flex: 0 0 auto; gap: 12px; justify-self: end; align-self: center; width: auto !important; min-width: 0 !important; padding: 16px 30px; font-size: 18px; }
+@media (max-width: 800px) { .cy-head .cy-sim { align-self: flex-start; } }
 /* ================= Modo presentación ================= */
 .pi-present { display: inline-flex; align-items: center; gap: 8px; margin-left: 8px; padding: 10px 16px; border: 0; border-radius: 999px; background: #0E2C28; color: #C7D95D; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; white-space: nowrap; transition: transform .2s, box-shadow .2s; }
 .pi-present svg { width: 18px; height: 18px; }
@@ -1979,7 +1981,7 @@ body[data-dir="prev"] { --pi-in: -1; }
 <div class="capital-actions"><a class="return-link" href="#consolidado">← Volver al consolidado</a><a class="button primary gradient-action sim-btn" href="/simuladores#sim-proyecta" target="_blank" rel="noopener noreferrer">Simular Renta de Capital <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></a></div></section>
 
 <section class="slide circ-slide" data-slide="hipoteca-inteligente" data-nav-parent="matriz-igr" aria-labelledby="hipoteca-title" hidden>
-<header class="circ-head cy-head"><div><span class="eyebrow">Estrategia 02 · Más información</span><h1 id="hipoteca-title" tabindex="-1">Inversión Inmobiliaria Circular</h1><p>Ejemplo ilustrativo</p></div></header>
+<header class="circ-head cy-head"><div><span class="eyebrow">Estrategia 02 · Más información</span><h1 id="hipoteca-title" tabindex="-1">Inversión Inmobiliaria Circular</h1><p>Ejemplo ilustrativo</p></div><a class="button primary gradient-action sim-btn cy-sim" href="https://1.pulsoinversor.cl/inversion-circular" target="_blank" rel="noopener noreferrer">Simular Inversión Circular <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></a></header>
 <div class="cy-wrap"><div class="cy-stats"><div><strong>$100 millones</strong><span>Valor comercial</span></div><div><strong>$450.000</strong><span>Canon de arriendo mensual</span></div><div><strong>$110.000</strong><span>Flujo con deuda (dividendo $340.000)</span></div><div><strong>$85 millones</strong><span>Precio de venta · 15% de descuento</span></div><div><strong>1,0% mensual</strong><span>Interés simulado en Pulso</span></div></div>
 <div class="cy" id="cy">
 <svg class="cy-arrows" aria-hidden="true"><ellipse class="cy-ring"/><g class="cy-ah cy-ah1"><circle r="25"/><path d="M-11 0H10M3 -8L11 0L3 8"/></g><g class="cy-ah cy-ah2"><circle r="25"/><path d="M-11 0H10M3 -8L11 0L3 8"/></g><g class="cy-ah cy-ah3"><circle r="25"/><path d="M-11 0H10M3 -8L11 0L3 8"/></g><g class="cy-ah cy-ah4"><circle r="25"/><path d="M-11 0H10M3 -8L11 0L3 8"/></g></svg>
