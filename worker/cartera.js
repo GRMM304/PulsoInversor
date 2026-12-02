@@ -1,5 +1,5 @@
 // Cartera de propiedades (Excel en Drive: Propiedades_Pulso_Inversor.xlsm, una hoja por modalidad).
-//  - Recordatorio mensual: el primer día hábil de cada mes, desde las 9:00 de Chile, a CARTERA_PARA, para
+//  - Recordatorio mensual: el primer día hábil de cada mes, desde las 9:00 de Chile, a CARTERA_PARA (Paloma y Felipe), para
 //    actualizar la cartera en el Excel (y con ella el portafolio de portafolio.pulsoinversor.cl).
 //  - Aviso de propiedad nueva: una vez por hora se descarga el Excel (está compartido con enlace) y se compara
 //    con la última lista guardada en D1 (tabla cartera); si aparece una propiedad nueva, se avisa a CARTERA_PARA.
@@ -8,7 +8,7 @@
 // el recordatorio de prueba.
 import { DEFAULT_SENDER, C, FUENTE, esc, brevo, plantilla, P, boton } from './comun.js';
 
-export const CARTERA_PARA = [{ email: 'eorrego@grupomm.cl', name: 'Erika' }, { email: 'frojas@grupomm.cl', name: 'Felipe Rojas' }];
+export const CARTERA_PARA = [{ email: 'pcarrasco@grupomm.cl', name: 'Paloma Carrasco' }, { email: 'frojas@grupomm.cl', name: 'Felipe Rojas' }];
 const EXCEL_ID = '1TxJp6e0_0SuFuHKitp2W6djPF4DN2xqy';
 export const EXCEL_URL = `https://drive.google.com/file/d/${EXCEL_ID}/view?usp=sharing`;
 const EXCEL_DESCARGA = `https://drive.google.com/uc?export=download&id=${EXCEL_ID}`;
@@ -104,16 +104,21 @@ function formatear(enc, v) {
 }
 const clave = (hoja, nombre) => `${hoja.trim().toLowerCase()}|${nombre.trim().toLowerCase().replace(/\s+/g, ' ')}`;
 const pie = 'Aviso automático de Pulso Inversor sobre el Excel Propiedades_Pulso_Inversor.xlsm.';
-const resumenHojas = (cartera) => cartera.map((h) => `${esc(h.hoja)}: <strong style="color:${C.verde}">${h.filas.length}</strong>`).join('<br>');
+// Propiedades que siguen en el Excel pero ya no van en el portafolio: se marcan en naranjo en el recordatorio y en el panel.
+const NO_VA = ['fundo alhué', 'santa rosa'];
+const noVa = (nombre) => NO_VA.includes(nombre.trim().toLowerCase().replace(/\s+/g, ' '));
+const MARCA = 'background:#fde3c8;color:#8a3b00;border-radius:6px;padding:2px 8px;font-weight:bold';
+const resumenHojas = (cartera) => cartera.map((h) => `${esc(h.hoja)}: <strong style="color:${C.verde}">${h.filas.length}</strong>` +
+  h.filas.filter((f) => noVa(f.nombre)).map((f) => ` <span style="${MARCA}">${esc(f.nombre)} · ya no va</span>`).join('')).join('<br>');
 const caja = (html) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.fondo};border-radius:14px;margin:8px 0 22px"><tr><td style="padding:18px 20px;font-family:${FUENTE};color:${C.texto};font-size:15px;line-height:1.7">${html}</td></tr></table>`;
 
 /* ---------- Recordatorio mensual ---------- */
 export function armarRecordatorio(cartera, ahora = partesChile()) {
   const mes = MESES[ahora.mes - 1], Mes = mes[0].toUpperCase() + mes.slice(1);
-  const cuerpo = P(`Hola Erika y Felipe:`) +
+  const cuerpo = P(`Hola Paloma y Felipe:`) +
     P(`Comenzó ${mes} y toca actualizar la cartera de propiedades del mes: plazos, fechas de inicio y término, montos, tasaciones, propiedades nuevas y las que ya salieron.`) +
     P(`La cartera se actualiza en el Excel de Drive. Cuando esté lista, avísenle a Claude para que el portafolio (<a href="${PORTAFOLIO_URL}" style="color:${C.verde2}">portafolio.pulsoinversor.cl</a>) quede con los mismos datos.`) +
-    (cartera ? P('Así está hoy el Excel:') + caja(resumenHojas(cartera)) : '');
+    (cartera ? P('Así está hoy el Excel (en naranjo, las propiedades que siguen en el Excel pero ya no van en el portafolio):') + caja(resumenHojas(cartera)) : '');
   const html = plantilla({
     preheader: `Actualizar la cartera de propiedades de ${mes}`, eyebrow: 'Recordatorio mensual', titulo: `Cartera de propiedades · ${Mes} ${ahora.anio}`, cuerpo,
     botones: boton('Abrir el Excel de la cartera', EXCEL_URL) + boton('Ver el portafolio', PORTAFOLIO_URL, false),
@@ -195,9 +200,9 @@ export async function cartera(env) {
 export async function vistaCartera() {
   const cartera = await descargarCartera();
   const { html } = armarRecordatorio(cartera);
-  const tablaHojas = cartera.map((h) => `<h3>${esc(h.hoja)} (${h.filas.length})</h3><ul>${h.filas.map((f) => `<li>${esc(f.nombre)}</li>`).join('')}</ul>`).join('');
+  const tablaHojas = cartera.map((h) => `<h3>${esc(h.hoja)} (${h.filas.length})</h3><ul>${h.filas.map((f) => (noVa(f.nombre) ? `<li><span style="${MARCA}">${esc(f.nombre)} · ya no va en el portafolio</span></li>` : `<li>${esc(f.nombre)}</li>`)).join('')}</ul>`).join('');
   return `<!DOCTYPE html><meta charset="utf-8"><title>Cartera</title><body style="font-family:${FUENTE};max-width:760px;margin:30px auto;padding:0 16px">
     <h1>Cartera leída desde el Excel</h1>${tablaHojas}
-    <form method="post"><button style="padding:10px 18px;border-radius:999px">Enviar recordatorio de prueba a Erika y Felipe</button></form>
+    <form method="post"><button style="padding:10px 18px;border-radius:999px">Enviar recordatorio de prueba a Paloma y Felipe</button></form>
     <h2>Recordatorio mensual</h2>${html}</body>`;
 }
