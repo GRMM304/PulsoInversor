@@ -38,7 +38,7 @@
   try {
     fetch('https://mindicador.cl/api/uf').then(function (r) { return r.json(); }).then(function (d) {
       var v = d && d.serie && d.serie[0] && Number(d.serie[0].valor);
-      if (v > 0) { UF = v; if (window.__pulsoProyectaRender) window.__pulsoProyectaRender(); }
+      if (v > 0) { UF = v; if (window.__pulsoProyectaRender) window.__pulsoProyectaRender(); try { window.dispatchEvent(new Event('pulso:uf')); } catch (e) {} }
     }).catch(function () {});
   } catch (e) {}
 
@@ -666,6 +666,12 @@
     var num = function (id) { var el = $('#ic-' + id); return MONEY.indexOf(id) >= 0 ? Number(el.value.replace(/\D/g, '')) : Number(el.value); };
     var money = function (n) { n = Math.round(n || 0); return (n < 0 ? '−$' : '$') + Math.abs(n).toLocaleString('es-CL'); };
     var compact = function (n) { return '$' + (n / 1e6).toLocaleString('es-CL', { maximumFractionDigits: 1 }) + ' MM'; };
+    // Conversión a UF (UF del día; si no responde el servicio, valor de respaldo)
+    var ufN = function (n) { var v = (n || 0) / UF; return (v < 0 ? '−' : '') + Math.abs(v).toLocaleString('es-CL', { maximumFractionDigits: Math.abs(v) < 100 ? 1 : 0 }) + ' UF'; };
+    var mUF = function (n) { return money(n) + ' (' + ufN(n) + ')'; };
+    var cUF = function (n) { return compact(n) + ' (' + ufN(n) + ')'; };
+    var hUF = function (n) { return '<small class="ic-uf">' + ufN(n) + '</small>'; };
+    var ufHoy = function () { return 'Valor UF utilizado: ' + money(UF) + '.'; };
     var pct = function (n) { return n === null ? 'No calculable' : (n * 100).toLocaleString('es-CL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%'; };
     var pct1 = function (n) { return n.toLocaleString('es-CL', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%'; };
     var anios = function (n) { return n + (n === 1 ? ' año' : ' años'); };
@@ -685,6 +691,7 @@
     var ultimo = null;
     function render() {
       $('#ic-error').hidden = true; $('#ic-warning').hidden = true; $('#ic-results').classList.remove('is-stale');
+      ufCampos(); if ($('#ic-uf-hoy')) $('#ic-uf-hoy').textContent = 'Conversión con UF de hoy: ' + money(UF) + '.';
       $$('[data-ic-freq]').forEach(function (b) { var on = b.getAttribute('data-ic-freq') === X.frequency; b.classList.toggle('is-active', on); b.setAttribute('aria-pressed', on); });
       $('#ic-purchasefields').hidden = !X.purchase;
       $$('#ic-props .ic-prop').forEach(function (c) { var m = c.getAttribute('data-modo'); $$('[data-debt]', c).forEach(function (b) { var on = b.getAttribute('data-debt') === m; b.classList.toggle('is-active', on); b.setAttribute('aria-pressed', on); }); c.querySelector('[data-debtfields]').hidden = m !== 'yes'; });
@@ -725,30 +732,30 @@
       // El retiro no recalcula nada: solo se resta del capital invertido (máx. 30% y dejando al menos $25 MM invertidos).
       var retMax = Math.max(0, Math.min(RETIRO_MAX * capVenta, capVenta - INV_MIN));
       if (x.retiro > retMax) { x.retiro = Math.floor(retMax); $('#ic-retiro').value = x.retiro > 0 ? x.retiro.toLocaleString('es-CL') : ''; }
-      $('#ic-retiro-hint').textContent = retMax > 0 ? 'Puedes retirar hasta ' + money(Math.floor(retMax)) + '.' : 'Con este capital no es posible retirar: la inversión debe quedar en al menos ' + money(INV_MIN) + '.';
+      $('#ic-retiro-hint').textContent = retMax > 0 ? 'Puedes retirar hasta ' + mUF(Math.floor(retMax)) + '.' : 'Con este capital no es posible retirar: la inversión debe quedar en al menos ' + money(INV_MIN) + '.';
       var c, c5, c10;
       try { c = compute(x); c5 = compute(x, 5); c10 = compute(x, 10); } catch (e) { return err(e.message); }
       if (c.net <= 0) return err('La venta no libera capital después del descuento y el prepago. Revisa los valores.');
       var cicloOk = !X.purchase || c.invest >= 0, avisos = [];
       if (!cicloOk) avisos.push('El pie de la nueva compra supera el capital liberado: el ciclo con nueva propiedad no es viable con estos datos.');
       if (avisos.length) { $('#ic-warning').textContent = avisos.join(' '); $('#ic-warning').hidden = false; }
-      $('#ic-k-net').textContent = compact(c.inv);
-      $('#ic-k-net-sub').textContent = c.ret ? 'Retiras ' + money(c.ret) + ' en efectivo' : 'Lo que queda de la venta, descontada la deuda';
-      $('#ic-k-monthly').textContent = money(c.monthly);
-      $('#ic-k-monthly-sub').textContent = X.frequency === 'quarterly' ? 'Pago efectivo trimestral: ' + money(c.payout) : 'Pago mensual';
-      $('#ic-k-flow').textContent = money(flujoActual);
+      $('#ic-k-net').innerHTML = compact(c.inv) + hUF(c.inv);
+      $('#ic-k-net-sub').textContent = c.ret ? 'Retiras ' + mUF(c.ret) + ' en efectivo' : 'Lo que queda de la venta, descontada la deuda';
+      $('#ic-k-monthly').innerHTML = money(c.monthly) + hUF(c.monthly);
+      $('#ic-k-monthly-sub').textContent = X.frequency === 'quarterly' ? 'Pago efectivo trimestral: ' + mUF(c.payout) : 'Pago mensual';
+      $('#ic-k-flow').innerHTML = money(flujoActual) + hUF(flujoActual);
       // Primer año: el aumento de liquidez es inmediato.
       var anualHoy = flujoActual * 12, anualPulso = c.monthly * 12;
-      $('#ic-anual').innerHTML = '<tr class="ic-base-row"><td>Hoy, con tus arriendos*</td><td>' + money(flujoActual) + '</td><td>' + money(anualHoy) + '</td></tr>' +
-        '<tr class="hl"><td>Con Pulso Inversor<span class="ic-tag">Tu nuevo ingreso</span></td><td>' + money(c.monthly) + '</td><td>' + money(anualPulso) + '</td></tr>' +
-        '<tr><td>Diferencia en tu primer año</td><td>' + (c.monthly - flujoActual >= 0 ? '+' : '−') + money(Math.abs(c.monthly - flujoActual)) + '</td><td>' + (anualPulso - anualHoy >= 0 ? '+' : '−') + money(Math.abs(anualPulso - anualHoy)) + '</td></tr>';
+      $('#ic-anual').innerHTML = '<tr class="ic-base-row"><td>Hoy, con tus arriendos*</td><td>' + money(flujoActual) + hUF(flujoActual) + '</td><td>' + money(anualHoy) + hUF(anualHoy) + '</td></tr>' +
+        '<tr class="hl"><td>Con Pulso Inversor<span class="ic-tag">Tu nuevo ingreso</span></td><td>' + money(c.monthly) + hUF(c.monthly) + '</td><td>' + money(anualPulso) + hUF(anualPulso) + '</td></tr>' +
+        '<tr><td>Diferencia en tu primer año</td><td>' + (c.monthly - flujoActual >= 0 ? '+' : '−') + money(Math.abs(c.monthly - flujoActual)) + hUF(Math.abs(c.monthly - flujoActual)) + '</td><td>' + (anualPulso - anualHoy >= 0 ? '+' : '−') + money(Math.abs(anualPulso - anualHoy)) + hUF(Math.abs(anualPulso - anualHoy)) + '</td></tr>';
       var dif = c.monthly - flujoActual;
       var g = $('#ic-gain');
       g.hidden = false; g.classList.toggle('neg', dif < 0);
       g.innerHTML = dif >= 0
-        ? '<span class="ic-gain-k">Con el modelo Pulso Inversor</span><strong>Tu ingreso mensual aumenta <b>+' + money(dif) + '</b></strong><span>De ' + money(flujoActual) + ' a ' + money(c.monthly) + ' al mes' + (conMeta ? ' · ' + (c.monthly / flujoActual).toLocaleString('es-CL', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' veces lo que recibes hoy' : '') + '</span>'
-        : '<span class="ic-gain-k">Con el modelo Pulso Inversor</span><strong>Tu ingreso mensual sería ' + money(Math.abs(dif)) + ' menor</strong><span>De ' + money(flujoActual) + ' a ' + money(c.monthly) + ' al mes, antes de costos</span>';
-      $('#ic-summary').textContent = 'Invirtiendo ' + money(c.inv) + ' en Pulso Inversor, a ' + (c.rate * 100).toLocaleString('es-CL', { minimumFractionDigits: 1 }) + '% mensual simple. Ese capital sale de la venta' + (x.debt ? ', una vez prepagada la deuda' : '') + (c.ret ? ', y retiras ' + money(c.ret) + ' en efectivo' : '') + '. La comparación es frente al arriendo menos dividendo, antes de mantención y vacancia.';
+        ? '<span class="ic-gain-k">Con el modelo Pulso Inversor</span><strong>Tu ingreso mensual aumenta <b>+' + money(dif) + '</b> <small class="ic-uf-in">(' + ufN(dif) + ')</small></strong><span>De ' + money(flujoActual) + ' a ' + money(c.monthly) + ' al mes' + (conMeta ? ' · ' + (c.monthly / flujoActual).toLocaleString('es-CL', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' veces lo que recibes hoy' : '') + '</span>'
+        : '<span class="ic-gain-k">Con el modelo Pulso Inversor</span><strong>Tu ingreso mensual sería ' + mUF(Math.abs(dif)) + ' menor</strong><span>De ' + money(flujoActual) + ' a ' + money(c.monthly) + ' al mes, antes de costos</span>';
+      $('#ic-summary').textContent = 'Invirtiendo ' + mUF(c.inv) + ' en Pulso Inversor, a ' + (c.rate * 100).toLocaleString('es-CL', { minimumFractionDigits: 1 }) + '% mensual simple. Ese capital sale de la venta' + (x.debt ? ', una vez prepagada la deuda' : '') + (c.ret ? ', y retiras ' + mUF(c.ret) + ' en efectivo' : '') + '. La comparación es frente al arriendo menos dividendo, antes de mantención y vacancia.';
       $('#ic-period').textContent = 'Proyección a 5 años';
       // Barras: ¿con cuánto terminas?
       var nombres = ['Si conservas y arriendas', 'Si vendes e inviertes en Pulso Inversor', 'Si vendes, inviertes y compras otra propiedad'];
@@ -761,7 +768,7 @@
       $('#ic-bars-title').textContent = '¿Con cuánto terminas en ' + anios(X.years) + '?';
       $('#ic-bars').innerHTML = filas.map(function (r) {
         if (r.nv) return '<div class="cb-row"><div class="cb-head"><b>' + nombres[r.i] + '</b><span class="cb-nv">No viable con estos datos</span></div></div>';
-        return '<div class="cb-row' + (r.i > 0 ? ' is-pulso' : ' is-base') + (r === best ? ' is-best' : '') + '"><div class="cb-head"><b>' + nombres[r.i] + (ok.length > 1 && r === best ? '<span class="cb-best">Mayor resultado</span>' : '') + '</b><span class="cb-total">' + compact(r.t) + '</span></div>' +
+        return '<div class="cb-row' + (r.i > 0 ? ' is-pulso' : ' is-base') + (r === best ? ' is-best' : '') + '"><div class="cb-head"><b>' + nombres[r.i] + (ok.length > 1 && r === best ? '<span class="cb-best">Mayor resultado</span>' : '') + '</b><span class="cb-total">' + compact(r.t) + hUF(r.t) + '</span></div>' +
           '<div class="cb-track" role="img" aria-label="' + nombres[r.i] + ': ' + compact(r.t) + '"><span class="cb-a" style="width:' + (Math.max(0, r.a) / max * 100).toFixed(2) + '%"></span><span class="cb-b" style="width:' + (Math.max(0, r.b) / max * 100).toFixed(2) + '%"></span></div>' +
           '<p class="cb-detail">' + pa[r.i] + ': <b>' + compact(r.a) + '</b> · ' + (r.b >= 0 ? pb[r.i] + ': <b>' + compact(r.b) + '</b>' : '<span class="neg">Pagaste ' + compact(-r.b) + ' más de lo que recibiste</span>') + '</p></div>';
       }).join('');
@@ -778,7 +785,10 @@
       ultimo = { x: x, c: c, c5: c5, c10: c10, n: n, cicloOk: cicloOk, flujoActual: flujoActual, conMeta: conMeta, barrasPulso: barrasPulso, tirPulso: tirPulso, best: best ? nombres[best.i] : '' };
     }
     // Propiedades: una tarjeta por propiedad; se pueden agregar y quitar.
-    function moneyIn(f, ph) { return '<div class="money-in"><span>$</span><input data-f="' + f + '" inputmode="numeric" autocomplete="off" placeholder="' + ph + '"></div>'; }
+    function moneyIn(f, ph) { return '<div class="money-in"><span>$</span><input data-f="' + f + '" inputmode="numeric" autocomplete="off" placeholder="' + ph + '"></div><small class="ic-inuf" data-uf-de="' + f + '"></small>'; }
+    function ufCampos() {
+      $$('#ic-props .ic-prop').forEach(function (c) { $$('[data-uf-de]', c).forEach(function (s) { var n = Number((c.querySelector('[data-f="' + s.getAttribute('data-uf-de') + '"]').value || '').replace(/\D/g, '')) || 0; s.textContent = n ? '≈ ' + ufN(n) : ''; }); });
+    }
     function tarjeta() {
       var el = document.createElement('fieldset'); el.className = 'ic-prop';
       el.innerHTML = '<legend></legend><button type="button" class="ic-del" aria-label="Quitar">Quitar</button>' +
@@ -802,6 +812,7 @@
       });
     }
     tarjeta();
+    window.addEventListener('pulso:uf', function () { render(); });
     $('#ic-add').addEventListener('click', function () { var el = tarjeta(); el.querySelector('[data-f="value"]').focus(); render(); });
     $('#ic-props').addEventListener('click', function (e) {
       var d = e.target.closest('[data-debt]');
@@ -830,18 +841,18 @@
       if (!jspdfListo(st)) return;
       var u = ultimo, x = u.x, c = u.c;
       var filasTir = ['Conservar y arrendar', 'Vender e invertir en Pulso Inversor', 'Pulso Inversor y nueva compra'].slice(0, u.n).map(function (nm, i) { var nv = i === 2 && !u.cicloOk; return [nm, (nv ? 'No viable' : pct(u.c5.tirs[i])) + ' (5 años) · ' + (nv ? 'No viable' : pct(u.c10.tirs[i])) + ' (10 años)']; });
-      var resumenIC = [(x.props.length > 1 ? x.props.length + ' propiedades, tasación total: ' : 'Valor de la propiedad: ') + money(x.value), 'Deuda: ' + money(x.debt), 'Ingreso mensual hoy: ' + money(u.flujoActual), 'Nuevo ingreso mensual: ' + money(c.monthly),
-        'Capital a invertir: ' + money(c.inv), 'Retiro en efectivo: ' + money(c.ret), 'Tasa de interés elegida: ' + (c.rate * 100).toLocaleString('es-CL', { minimumFractionDigits: 1 }) + '% mensual, ' + (x.frequency === 'quarterly' ? 'pago cada 3 meses' : 'pago cada mes')];
-      var internoIC = ['Mayor resultado (interno): ' + u.best, 'Descuento de venta (interno): ' + pct1(x.discount) + ' fijo', 'Veces el ingreso actual (interno): ' + (u.flujoActual > 0 ? (c.monthly / u.flujoActual).toLocaleString('es-CL', { maximumFractionDigits: 2 }) : 'n/a'), 'Precio de venta estimado (interno): ' + money(c.sale)];
+      var resumenIC = [(x.props.length > 1 ? x.props.length + ' propiedades, tasación total: ' : 'Valor de la propiedad: ') + mUF(x.value), 'Deuda: ' + mUF(x.debt), 'Ingreso mensual hoy: ' + mUF(u.flujoActual), 'Nuevo ingreso mensual: ' + mUF(c.monthly),
+        'Capital a invertir: ' + mUF(c.inv), 'Retiro en efectivo: ' + mUF(c.ret), ufHoy(), 'Tasa de interés elegida: ' + (c.rate * 100).toLocaleString('es-CL', { minimumFractionDigits: 1 }) + '% mensual, ' + (x.frequency === 'quarterly' ? 'pago cada 3 meses' : 'pago cada mes')];
+      var internoIC = ['Mayor resultado (interno): ' + u.best, 'Descuento de venta (interno): ' + pct1(x.discount) + ' fijo', 'Veces el ingreso actual (interno): ' + (u.flujoActual > 0 ? (c.monthly / u.flujoActual).toLocaleString('es-CL', { maximumFractionDigits: 2 }) : 'n/a'), 'Precio de venta estimado (interno): ' + mUF(c.sale)];
       var doc = pdfSimple('Simulación Inversión Circular', 'Proyección a 5 años', [
-        { t: x.props.length > 1 ? 'Tus propiedades' : 'Tu propiedad', rows: (x.props.length > 1 ? x.props.map(function (p) { return [p.name, 'Tasación ' + money(p.value) + ' · arriendo ' + money(p.rent) + ' · dividendo ' + money(p.pay) + (p.debt ? ' · deuda ' + money(p.debt) : '')]; }) : []).concat([['Valor comercial' + (x.props.length > 1 ? ' total' : ''), money(x.value)], ['Arriendo mensual', money(x.rent)], ['Dividendo mensual', money(x.oldpayment)], ['Deuda a prepagar', money(x.debt)]]) },
-        { t: 'Lo esencial', rows: [['Tu ingreso mensual hoy*', money(u.flujoActual)], ['Tu nuevo ingreso mensual con Pulso Inversor', money(c.monthly), 'pos'], [x.frequency === 'quarterly' ? 'Pago efectivo trimestral' : 'Pago mensual', money(x.frequency === 'quarterly' ? c.payout : c.monthly)], ['Capital a invertir', money(c.inv)], ['Retiro en efectivo', c.ret ? money(c.ret) : 'Sin retiro']] },
-        { t: 'Tu primer año', rows: [['Hoy, con tus arriendos*', money(u.flujoActual * 12) + ' al año'], ['Con Pulso Inversor', money(c.monthly * 12) + ' al año', 'pos'], ['Diferencia en tu primer año', money((c.monthly - u.flujoActual) * 12)]] },
+        { t: x.props.length > 1 ? 'Tus propiedades' : 'Tu propiedad', rows: (x.props.length > 1 ? x.props.map(function (p) { return [p.name, 'Tasación ' + mUF(p.value) + ' · arriendo ' + mUF(p.rent) + ' · dividendo ' + mUF(p.pay) + (p.debt ? ' · deuda ' + mUF(p.debt) : '')]; }) : []).concat([['Valor comercial' + (x.props.length > 1 ? ' total' : ''), mUF(x.value)], ['Arriendo mensual', mUF(x.rent)], ['Dividendo mensual', mUF(x.oldpayment)], ['Deuda a prepagar', mUF(x.debt)]]) },
+        { t: 'Lo esencial', rows: [['Tu ingreso mensual hoy*', mUF(u.flujoActual)], ['Tu nuevo ingreso mensual con Pulso Inversor', mUF(c.monthly), 'pos'], [x.frequency === 'quarterly' ? 'Pago efectivo trimestral' : 'Pago mensual', mUF(x.frequency === 'quarterly' ? c.payout : c.monthly)], ['Capital a invertir', mUF(c.inv)], ['Retiro en efectivo', c.ret ? mUF(c.ret) : 'Sin retiro']] },
+        { t: 'Tu primer año', rows: [['Hoy, con tus arriendos*', mUF(u.flujoActual * 12) + ' al año'], ['Con Pulso Inversor', mUF(c.monthly * 12) + ' al año', 'pos'], ['Diferencia en tu primer año', mUF((c.monthly - u.flujoActual) * 12)]] },
         { t: 'Resumen', text: $('#ic-summary').textContent },
-        u.barrasPulso && { t: '¿Con cuánto terminas en ' + anios(x.years) + '?', rows: [['Si conservas y arriendas', compact(c.end[0] + c.totals[0])], ['Si vendes e inviertes en Pulso Inversor', compact(c.end[1] + c.totals[1])]].concat(u.n === 3 && u.cicloOk ? [['Si vendes, inviertes y compras otra', compact(c.end[2] + c.totals[2])]] : []) },
+        u.barrasPulso && { t: '¿Con cuánto terminas en ' + anios(x.years) + '?', rows: [['Si conservas y arriendas', cUF(c.end[0] + c.totals[0])], ['Si vendes e inviertes en Pulso Inversor', cUF(c.end[1] + c.totals[1])]].concat(u.n === 3 && u.cicloOk ? [['Si vendes, inviertes y compras otra', cUF(c.end[2] + c.totals[2])]] : []) },
         u.tirPulso && { t: 'TIR anual efectiva', rows: filasTir },
         { t: 'Tus próximos pasos', proximos: true },
-        { t: 'Supuestos', small: true, text: 'Esta es una simulación referencial: los valores son estimados y se pueden ajustar a tu caso. Si tienes dudas, contacta a un asesor de Pulso Inversor. ' + $('#ic-base').textContent + ' *El ingreso actual por arriendo corresponde a condiciones normales y puede disminuir por vacancia, mantenciones o contribuciones. El precio de venta considera un descuento sobre la tasación para lograr una venta ágil. Inflación 3% anual; arriendo reajustado 3% anual; mantención, vacancia y reparaciones estimadas. Proyectar diez años exige continuidad de tasa, condiciones y cumplimiento de pagos. La nueva compra es opcional y se evalúa por separado. ' + DISCLAIMER }
+        { t: 'Supuestos', small: true, text: 'Esta es una simulación referencial: los valores son estimados y se pueden ajustar a tu caso. Si tienes dudas, contacta a un asesor de Pulso Inversor. ' + ufHoy() + ' ' + $('#ic-base').textContent + ' *El ingreso actual por arriendo corresponde a condiciones normales y puede disminuir por vacancia, mantenciones o contribuciones. El precio de venta considera un descuento sobre la tasación para lograr una venta ágil. Inflación 3% anual; arriendo reajustado 3% anual; mantención, vacancia y reparaciones estimadas. Proyectar diez años exige continuidad de tasa, condiciones y cumplimiento de pagos. La nueva compra es opcional y se evalúa por separado. ' + DISCLAIMER }
       ].filter(Boolean), { tipo: 'Inversión Inmobiliaria Circular', monto: c.inv });
       enviarCorreo('circular', doc, 'Simulacion_InversionCircular', resumenIC, st, btn, c.inv, internoIC);
     });
