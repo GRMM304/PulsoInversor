@@ -2222,10 +2222,10 @@ body[data-dir="prev"] { --pi-in: -1; }
     svg.setAttribute('viewBox', `0 0 ${box.offsetWidth} ${box.offsetHeight}`);
     const c = n => { const e = box.querySelector(n); return [e.offsetLeft + e.offsetWidth / 2, e.offsetTop + e.offsetHeight / 2]; };
     const [t, r, b, l] = ['.cy-1', '.cy-2', '.cy-3', '.cy-4'].map(c);
-    const cx = (l[0] + r[0]) / 2, cy = (t[1] + b[1]) / 2, rx = (r[0] - l[0]) / 2, ry = (b[1] - t[1]) / 2;
+    const cx = box.offsetWidth / 2, cy = box.offsetHeight / 2, rx = cx - 46, ry = cy - 46;
     const ring = svg.querySelector('.cy-ring');
     ring.setAttribute('cx', cx); ring.setAttribute('cy', cy); ring.setAttribute('rx', rx); ring.setAttribute('ry', ry);
-    const rects = ['.cy-1', '.cy-2', '.cy-3', '.cy-4', '.cy-hub'].map(n => { const e = box.querySelector(n); return [e.offsetLeft - 16, e.offsetTop - 16, e.offsetLeft + e.offsetWidth + 16, e.offsetTop + e.offsetHeight + 16]; });
+    const rects = ['.cy-1', '.cy-2', '.cy-3', '.cy-4', '.cy-hub'].map(n => { const e = box.querySelector(n); return [e.offsetLeft - 34, e.offsetTop - 54, e.offsetLeft + e.offsetWidth + 34, e.offsetTop + e.offsetHeight + 34]; });
     const free = d => { const a = d * Math.PI / 180, x = cx + rx * Math.cos(a), y = cy + ry * Math.sin(a); return !rects.some(([x1, y1, x2, y2]) => x > x1 && x < x2 && y > y1 && y < y2); };
     [[-90, 0], [0, 90], [90, 180], [180, 270]].map(([d1, d2]) => { const ok = []; for (let d = d1; d <= d2; d++) if (free(d)) ok.push(d); return ok.length ? ok[Math.floor(ok.length / 2)] : (d1 + d2) / 2; }).forEach((deg, k) => {
       const a = deg * Math.PI / 180, x = cx + rx * Math.cos(a), y = cy + ry * Math.sin(a);
