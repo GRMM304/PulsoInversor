@@ -105,7 +105,7 @@ function formatear(enc, v) {
 const clave = (hoja, nombre) => `${hoja.trim().toLowerCase()}|${nombre.trim().toLowerCase().replace(/\s+/g, ' ')}`;
 const pie = 'Aviso automático de Pulso Inversor sobre el Excel Propiedades_Pulso_Inversor.xlsm.';
 // Propiedades que siguen en el Excel pero ya no van en el portafolio: se marcan en naranjo en el recordatorio y en el panel.
-const NO_VA = ['fundo alhué', 'santa rosa'];
+const NO_VA = ['santa rosa'];
 const noVa = (nombre) => NO_VA.includes(nombre.trim().toLowerCase().replace(/\s+/g, ' '));
 const MARCA = 'background:#fde3c8;color:#8a3b00;border-radius:6px;padding:2px 8px;font-weight:bold';
 const resumenHojas = (cartera) => cartera.map((h) => `${esc(h.hoja)}: <strong style="color:${C.verde}">${h.filas.length}</strong>` +
