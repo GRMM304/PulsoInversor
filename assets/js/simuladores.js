@@ -715,6 +715,7 @@
       var valores = camposMonto().map(function (el) { return el.dataset.txt === el.value && el.dataset.pesos ? Number(el.dataset.pesos) : leerMonto(el.value); });
       UNIDAD = u;
       camposMonto().forEach(function (el, i) { el.value = escribirMonto(valores[i]); el.dataset.pesos = valores[i]; el.dataset.txt = el.value; el.setAttribute('inputmode', u === 'uf' ? 'decimal' : 'numeric'); });
+      $$('#ic-form [data-ej]').forEach(function (el) { el.placeholder = ejemplo(Number(el.dataset.ej)); });
       $$('#ic-form .money-in > span').forEach(function (s) { s.textContent = u === 'uf' ? 'UF' : '$'; });
       $$('[data-ic-unidad]').forEach(function (b) { var on = b.getAttribute('data-ic-unidad') === u; b.classList.toggle('is-active', on); b.setAttribute('aria-pressed', on); });
     }
@@ -840,7 +841,9 @@
       ultimo = { x: x, c: c, c5: c5, c10: c10, n: n, cicloOk: cicloOk, flujoActual: flujoActual, conMeta: conMeta, barrasPulso: barrasPulso, tirPulso: tirPulso, best: best ? nombres[best.i] : '' };
     }
     // Propiedades: una tarjeta por propiedad; se pueden agregar y quitar.
-    function moneyIn(f, ph) { return '<div class="money-in"><span>' + (UNIDAD === 'uf' ? 'UF' : '$') + '</span><input data-f="' + f + '" inputmode="' + (UNIDAD === 'uf' ? 'decimal' : 'numeric') + '" autocomplete="off" placeholder="' + ph + '"></div><small class="ic-inuf" data-uf-de="' + f + '"></small>'; }
+    // Ejemplo del campo (en pesos) mostrado en la unidad elegida: Ej. 40.000.000 <-> Ej. 965 (UF).
+    function ejemplo(pesos) { return 'Ej. ' + (UNIDAD === 'uf' ? Math.round(pesos / UF).toLocaleString('es-CL') : Math.round(pesos).toLocaleString('es-CL')); }
+    function moneyIn(f, ph) { var ej = typeof ph === 'number'; return '<div class="money-in"><span>' + (UNIDAD === 'uf' ? 'UF' : '$') + '</span><input data-f="' + f + '" inputmode="' + (UNIDAD === 'uf' ? 'decimal' : 'numeric') + '" autocomplete="off"' + (ej ? ' data-ej="' + ph + '"' : '') + ' placeholder="' + (ej ? ejemplo(ph) : ph) + '"></div><small class="ic-inuf" data-uf-de="' + f + '"></small>'; }
     function ufCampos() {
       var eq = function (n) { return n ? '≈ ' + (UNIDAD === 'uf' ? money(n) : ufN(n)) : ''; };
       $$('#ic-props .ic-prop').forEach(function (c) { $$('[data-uf-de]', c).forEach(function (s) { s.textContent = eq(leerMonto(c.querySelector('[data-f="' + s.getAttribute('data-uf-de') + '"]').value)); }); });
@@ -853,7 +856,7 @@
         '<div data-basefields hidden><label class="pro-label">Valor de tasación</label>' + moneyIn('value', '0') +
         '<label class="pro-label">Arriendo al mes</label>' + moneyIn('rent', '0') + '</div>' +
         '<div class="ic-sub" data-debtfields hidden><label class="pro-label">¿Cuánto pagas de dividendo al mes?</label>' + moneyIn('pay', '0') +
-        '<label class="pro-label">¿Cuánto debes hoy? <small>Saldo de prepago que informa tu banco.</small></label>' + moneyIn('debt', 'Ej. 40.000.000') +
+        '<label class="pro-label">¿Cuánto debes hoy? <small>Saldo de prepago que informa tu banco.</small></label>' + moneyIn('debt', 40000000) +
         '<label class="pro-label">¿Cuántas cuotas te quedan?</label><input data-f="months" type="number" inputmode="numeric" min="1" max="600" placeholder="Ej. 225"></div>';
       $('#ic-props').appendChild(el); numerar(); return el;
     }
@@ -869,7 +872,7 @@
       });
     }
     tarjeta();
-    window.addEventListener('pulso:uf', function () { render(); });
+    window.addEventListener('pulso:uf', function () { $$('#ic-form [data-ej]').forEach(function (el) { el.placeholder = ejemplo(Number(el.dataset.ej)); }); render(); });
     $('#ic-add').addEventListener('click', function () { var el = tarjeta(); render(); el.querySelector('[data-debt]').focus(); });
     $('#ic-props').addEventListener('click', function (e) {
       var d = e.target.closest('[data-debt]');
