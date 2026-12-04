@@ -58,9 +58,9 @@ const PUBLICO_FB = {
     `Hola, gracias por plantearlo: antes de invertir es clave verificar. En Pulso Inversor puedes conocer nuestras oficinas y a nuestro equipo, y revisar la propiedad y los documentos de cada operación. Escríbele a Lorenzo por WhatsApp y te da el detalle: ${WA_LINK}`,
   ],
   pregunta: [
-    `¡Hola! Buena pregunta 🙌 Escríbele a Lorenzo por WhatsApp y te da el detalle: ${WA_LINK}`,
-    `¡Hola! Gracias por tu consulta. Lorenzo te ayuda por WhatsApp: ${WA_LINK} 😊`,
-    `¡Hola! Para darte el detalle con calma, escríbele a Lorenzo por WhatsApp: ${WA_LINK}`,
+    `¡Hola! Buena pregunta 🙌 Escríbele a Lorenzo por WhatsApp y él te podrá resolver todas tus dudas: ${WA_LINK}`,
+    `¡Hola! Gracias por tu consulta 😊 Escríbele a Lorenzo por WhatsApp y él te podrá resolver todas tus dudas: ${WA_LINK}`,
+    `¡Hola! Muy buena pregunta. Lorenzo te puede resolver todas tus dudas por WhatsApp: ${WA_LINK} 🙌`,
   ],
   positivo: [
     `¡Gracias por tu comentario! 🙌 Si quieres más información, Lorenzo te ayuda por WhatsApp: ${WA_LINK}`,
