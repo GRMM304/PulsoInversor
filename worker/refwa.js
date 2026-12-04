@@ -1,5 +1,5 @@
-// Referencia de WhatsApp de las landings de campaña (t1 = Oscar, t2 = Fadi).
-// 1) Al hacer clic en WhatsApp, la landing agrega "(ref. T1-4F7K)" al mensaje y envía aquí la referencia
+// Referencia de WhatsApp de las landings de campaña (t1 = Oscar, t2 = Fadi: "ref. Oscar-XXXX" / "ref. Fadi-XXXX").
+// 1) Al hacer clic en WhatsApp, la landing agrega "(ref. Oscar-4F7K)" al mensaje y envía aquí la referencia
 //    junto con el clic del anuncio de Meta (_fbc/_fbp): POST /api/ref-wa.
 // 2) Cuando el mensaje llega a respond.io, el webhook (crm.js) busca la referencia en los mensajes del cliente
 //    y la deja en su ficha de Brevo: REF_WA, LANDING_ORIGEN, META_FBC y META_FBP.
@@ -7,7 +7,7 @@
 //    así Meta lo atribuye al anuncio aunque el teléfono de WhatsApp no sea el de Facebook.
 import { brevoApi } from './crm.js';
 
-export const PATRON_REF = /ref\.?\s*((?:T\d|P)-[A-Z0-9]{4})\b/i;
+export const PATRON_REF = /ref\.?\s*([a-z0-9]{1,10}-[a-z0-9]{4})\b/i;
 const ORIGENES_OK = /^https:\/\/([a-z0-9-]+\.)?pulsoinversor\.cl$/;
 const limpio = (v, n, re) => { const s = String(v || '').trim().slice(0, n); return re && !re.test(s) ? '' : s; };
 
@@ -24,7 +24,7 @@ export async function guardarRefWa(request, env) {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors, 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'content-type' } });
   if (request.method !== 'POST') return new Response(null, { status: 405 });
   let d; try { d = JSON.parse((await request.text()).slice(0, 4000)); } catch (e) { return new Response(null, { status: 400, headers: cors }); }
-  const ref = limpio(d.ref, 7, /^(T\d|P)-[A-Z0-9]{4}$/).toUpperCase();
+  const ref = limpio(d.ref, 15, /^[A-Za-z0-9]{1,10}-[A-Z0-9]{4}$/).toUpperCase();
   if (!ref) return new Response(null, { status: 400, headers: cors });
   await tabla(env);
   await env.DB.prepare('INSERT OR IGNORE INTO wa_ref (ref, landing, fbc, fbp, utm, creado) VALUES (?, ?, ?, ?, ?, ?)')
