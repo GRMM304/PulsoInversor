@@ -47,6 +47,31 @@ const PUBLICO = {
 };
 PUBLICO.neutro = PUBLICO.positivo;
 
+// Facebook: Messenger de la página lo controla respond.io y Meta bloquea el mensaje interno de esta app
+// ("otra app está controlando esta conversación", subcódigo 2018300). Allí solo va la respuesta pública,
+// que invita a escribir a Lorenzo por WhatsApp, y la conversación sigue en respond.io.
+const WA_LINK = `https://wa.me/${WHATSAPP}`;
+const PUBLICO_FB = {
+  negativo: [
+    `¡Hola! Entendemos tu desconfianza: cuando se trata de dinero, es importante saber con quién estás tratando. En Pulso Inversor llevamos 10 años trabajando con inversionistas, cada inversión está vinculada a una propiedad concreta y todo queda en documentos legales que puedes revisar antes de invertir. Si quieres conocer el detalle, escríbele a Lorenzo por WhatsApp: ${WA_LINK} 🙌`,
+    `¡Hola! Es muy válido preguntarse con quién se invierte. Pulso Inversor trabaja hace 10 años con inversionistas, tiene oficinas en Las Condes y cada operación está vinculada a una propiedad concreta, con documentos que puedes revisar antes de decidir. Lorenzo te cuenta todo por WhatsApp: ${WA_LINK}`,
+    `Hola, gracias por plantearlo: antes de invertir es clave verificar. En Pulso Inversor puedes conocer nuestras oficinas y a nuestro equipo, y revisar la propiedad y los documentos de cada operación. Escríbele a Lorenzo por WhatsApp y te da el detalle: ${WA_LINK}`,
+  ],
+  pregunta: [
+    `¡Hola! Buena pregunta 🙌 Escríbele a Lorenzo por WhatsApp y te da el detalle: ${WA_LINK}`,
+    `¡Hola! Gracias por tu consulta. Lorenzo te ayuda por WhatsApp: ${WA_LINK} 😊`,
+    `¡Hola! Para darte el detalle con calma, escríbele a Lorenzo por WhatsApp: ${WA_LINK}`,
+  ],
+  positivo: [
+    `¡Gracias por tu comentario! 🙌 Si quieres más información, Lorenzo te ayuda por WhatsApp: ${WA_LINK}`,
+    `¡Hola! Gracias por escribirnos. Escríbele a Lorenzo por WhatsApp y te cuenta todo: ${WA_LINK} 😊`,
+    `¡Gracias! Para más información, escríbele a Lorenzo por WhatsApp: ${WA_LINK}`,
+  ],
+};
+PUBLICO_FB.neutro = PUBLICO_FB.positivo;
+// La red recibe mensaje interno automático (Facebook no: ver arriba).
+export const CON_INTERNO = { facebook: false, instagram: true };
+
 const PRIVADO_NEGATIVO = `¡Hola! Entendemos tu desconfianza. Cuando se trata de dinero, es importante saber con quién estás tratando y qué respalda tu inversión.
 
 En Pulso Inversor llevamos 10 años trabajando con inversionistas y contamos con oficinas donde puedes conocer personalmente a nuestro equipo.
@@ -283,8 +308,9 @@ async function procesar(env, c) {
     if (previo && previo.n > 0) estado = 'ya_atendido';
     else {
       const nombre = c.red === 'facebook' ? String(c.autor).split(/\s+/)[0] : '';
-      try { await responderPublico(env, c, elegir(PUBLICO[cl.tipo], c.id)); publico = 1; } catch (e) { errores.push('Pública: ' + e.message); }
-      try { await enviarInterno(env, c, cl.tipo, nombre); privado = 1; } catch (e) { errores.push('Interno: ' + e.message); }
+      const textos = c.red === 'facebook' ? PUBLICO_FB : PUBLICO;
+      try { await responderPublico(env, c, elegir(textos[cl.tipo], c.id)); publico = 1; } catch (e) { errores.push('Pública: ' + e.message); }
+      if (CON_INTERNO[c.red]) { try { await enviarInterno(env, c, cl.tipo, nombre); privado = 1; } catch (e) { errores.push('Interno: ' + e.message); } }
       estado = publico || privado ? 'respondido' : 'error';
     }
   }
@@ -292,7 +318,7 @@ async function procesar(env, c) {
     .bind(cl.tipo, cl.motivo, cl.via, publico, privado, estado, errores.join(' | ').slice(0, 900) || null, new Date().toISOString(), c.id).run();
 
   if (cl.tipo === 'negativo' && env.BREVO_API_KEY) {
-    const hecho = estado === 'respondido' ? `Se respondió en público${privado ? ' y por mensaje interno' : ''}.` : estado === 'solo_registro' ? 'No se respondió: la respuesta automática está en pausa.' : estado === 'ya_atendido' ? 'No se respondió de nuevo: a esta persona ya se le contestó en esa publicación.' : 'No se pudo responder: revisa el error en el portal.';
+    const hecho = estado === 'respondido' ? `Se respondió en público${privado ? ' y por mensaje interno' : c.red === 'facebook' ? ', invitando a escribir a Lorenzo por WhatsApp' : ''}.` : estado === 'solo_registro' ? 'No se respondió: la respuesta automática está en pausa.' : estado === 'ya_atendido' ? 'No se respondió de nuevo: a esta persona ya se le contestó en esa publicación.' : 'No se pudo responder: revisa el error en el portal.';
     await brevo(env, {
       sender: { email: env.SENDER_EMAIL || DEFAULT_SENDER, name: 'Pulso Inversor' },
       to: AVISO_NEGATIVOS.map((email) => ({ email })),
@@ -323,7 +349,7 @@ export async function vistaComentarios(env, url) {
   const tabla = filas.length ? `<div class="tabla"><table><thead><tr><th>Fecha</th><th>Red</th><th>Persona</th><th>Comentario</th><th>Clasificación</th><th>Qué se hizo</th></tr></thead><tbody>${filas.map((f) => `<tr data-fila>
 <td>${esc(new Date(f.creado).toLocaleString('es-CL', { timeZone: 'America/Santiago', dateStyle: 'short', timeStyle: 'short' }))}</td><td>${esc(RED_TXT[f.red] || f.red)}</td><td>${esc(f.autor)}</td>
 <td style="min-width:260px">${esc(f.texto)}</td><td>${pill(f.tipo)}<br><small style="color:var(--g)">${esc(f.motivo || '')}${f.via === 'palabras' ? ' (por palabras clave)' : ''}</small></td>
-<td>${esc(estadoTxt[f.estado] || f.estado)}${f.estado === 'respondido' ? `<br><small>${f.publico ? '✓ pública' : '✗ pública'} · ${f.privado ? '✓ interno' : '✗ interno'}</small>` : ''}${f.error ? `<br><small style="color:#9b2c22">${esc(f.error)}</small>` : ''}${f.estado === 'respondido' && !f.privado && f.tipo !== 'spam' && Date.now() - Date.parse(f.creado) < 7 * 864e5 ? `<form method="post" action="/asesores/comentarios/reenviar" style="margin-top:8px"><input type="hidden" name="id" value="${esc(f.id)}"><button class="btn peq">Reenviar mensaje interno</button></form>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="vacio">Todavía no llegan comentarios. Aparecerán aquí apenas la app de Meta quede conectada.</p>';
+<td>${esc(estadoTxt[f.estado] || f.estado)}${f.estado === 'respondido' ? `<br><small>${f.publico ? '✓ pública' : '✗ pública'}${CON_INTERNO[f.red] ? ` · ${f.privado ? '✓ interno' : '✗ interno'}` : ' · invita a WhatsApp'}</small>` : ''}${f.error ? `<br><small style="color:#9b2c22">${esc(f.error)}</small>` : ''}${f.estado === 'respondido' && !f.privado && f.tipo !== 'spam' && CON_INTERNO[f.red] && Date.now() - Date.parse(f.creado) < 7 * 864e5 ? `<form method="post" action="/asesores/comentarios/reenviar" style="margin-top:8px"><input type="hidden" name="id" value="${esc(f.id)}"><button class="btn peq">Reenviar mensaje interno</button></form>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="vacio">Todavía no llegan comentarios. Aparecerán aquí apenas la app de Meta quede conectada.</p>';
   return `<h1>Comentarios de Facebook e Instagram</h1>
 <p class="sub">Claude clasifica cada comentario nuevo. Negativos: respuesta pública corta y mensaje interno con el respaldo. Preguntas, positivos y neutros: respuesta pública breve y mensaje interno que explica Pulso Inversor. El spam no se responde.</p>
 ${faltan.length ? `<div class="aviso">Falta configurar en Cloudflare: ${faltan.map(([k, t]) => `<b>${k}</b> (${t})`).join(', ')}.</div>` : ''}
@@ -350,7 +376,7 @@ export async function rutaComentariosAdmin(request, env, url) {
   if (url.pathname === '/asesores/comentarios/reenviar') {
     await esquema(env);
     const f2 = await env.DB.prepare('SELECT * FROM comentarios WHERE id = ?').bind(String(f.get('id') || '')).first();
-    if (!f2 || f2.privado) return ir();
+    if (!f2 || f2.privado || !CON_INTERNO[f2.red]) return ir();
     const nombre = f2.red === 'facebook' ? String(f2.autor).split(/\s+/)[0] : '';
     try {
       await enviarInterno(env, f2, f2.tipo, nombre);
