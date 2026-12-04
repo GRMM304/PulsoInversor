@@ -63,3 +63,52 @@
     else if (a.getAttribute('data-medir') === 'resenas_google') medir('clic_resenas_google', { origen: a.classList.contains('lpg-google') ? 'hero' : 'seccion' });
   });
 })();
+
+/* Referencia de WhatsApp (t1 = Oscar, t2 = Fadi y demás landings de campaña).
+   Cada visita recibe un código corto que se agrega al mensaje: "(ref. T1-4F7K)". Al hacer clic se envía al
+   servidor junto con el clic del anuncio de Meta (_fbc/_fbp). Cuando el mensaje llega a respond.io, el CRM une
+   ese contacto con el anuncio y Meta puede atribuirle la reunión o la inversión (worker/refwa.js). */
+(function () {
+  var marca = document.querySelector('[data-vc]');
+  if (!marca) return;
+  // "Testimonio Oscar" → testimonio-oscar
+  var landing = marca.getAttribute('data-vc').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  var PREFIJO = { 'testimonio-oscar': 'T1', 'testimonio-fadi': 'T2' };
+  var ABC = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+  function nuevoCodigo() {
+    var c = '';
+    var n = new Uint8Array(4); (window.crypto || window.msCrypto).getRandomValues(n);
+    for (var i = 0; i < 4; i++) c += ABC[n[i] % ABC.length];
+    return (PREFIJO[landing] || 'P') + '-' + c;
+  }
+  var clave = 'pulso_ref_' + landing, ref;
+  try { ref = sessionStorage.getItem(clave); if (!ref) { ref = nuevoCodigo(); sessionStorage.setItem(clave, ref); } } catch (e) { ref = nuevoCodigo(); }
+  function galleta(n) { var m = document.cookie.match('(?:^|; )' + n + '=([^;]*)'); return m ? decodeURIComponent(m[1]) : ''; }
+  function clicAnuncio() {
+    var fbc = galleta('_fbc');
+    var id = new URLSearchParams(location.search).get('fbclid');
+    if (!fbc && id) fbc = 'fb.1.' + Date.now() + '.' + id;
+    return fbc;
+  }
+  var enviado = false;
+  function enviar() {
+    if (enviado) return; enviado = true;
+    var q = new URLSearchParams(location.search), utm = [];
+    ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content'].forEach(function (k) { if (q.get(k)) utm.push(k.slice(4) + '=' + q.get(k)); });
+    var datos = JSON.stringify({ ref: ref, landing: landing, fbc: clicAnuncio(), fbp: galleta('_fbp'), utm: utm.join('&') });
+    try {
+      if (!(navigator.sendBeacon && navigator.sendBeacon('https://www.pulsoinversor.cl/api/ref-wa', new Blob([datos], { type: 'text/plain' }))))
+        fetch('https://www.pulsoinversor.cl/api/ref-wa', { method: 'POST', body: datos, keepalive: true, mode: 'no-cors' });
+    } catch (e) {}
+  }
+  // Fase de captura: corre antes de que el navegador abra WhatsApp y antes de la medición de main.js.
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href*="wa.me"]');
+    if (!a) return;
+    try {
+      var u = new URL(a.href), t = u.searchParams.get('text') || '';
+      if (t.indexOf('(ref. ') < 0) { u.search = '?text=' + encodeURIComponent((t ? t + ' ' : '') + '(ref. ' + ref + ')'); a.href = u.toString(); }
+    } catch (x) {}
+    enviar();
+  }, true);
+})();
