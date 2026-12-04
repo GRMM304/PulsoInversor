@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="logos/pulso-inversor/isotipo-color.png">
+<title>Kit de marca Pulso</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;800;900&family=Open+Sans:wght@400;600;700&family=Playfair+Display:wght@700&display=swap">
+<style>
+/* VOICE work: a brand kit people use while making pieces
+   IDEA the brand's own swatch book and asset drawer, in its own colors and type
+   PICTURE the palette itself, drawn large as colour chips you click to copy
+   COLOUR white ground, Verde Pulso ink, Oliva and Lima as working colours, Dorado for the one action
+   TYPE Nunito Sans 800/900 + Open Sans
+   LAYOUT laptop: header row with actions, sticky section nav, chip rows full width; phone: everything stacks, chips two per row */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1a16);--ink:light-dark(#1f2523,#eef2ee);--soft:light-dark(#4e5a56,#b7c2bd);--line:light-dark(#e3e8e2,#2a3a33);--panel:light-dark(#f5f7f3,#16241f);--verde:light-dark(#224c3f,#c4d45b);--oliva:#96a724}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Open Sans',Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,.btn,.tab,.nm{font-family:'Nunito Sans',Arial,sans-serif}
+h1{font-size:clamp(34px,5vw,52px);font-weight:900;line-height:1.05;letter-spacing:-.02em;margin:0;color:var(--verde)}
+h2{font-size:30px;font-weight:900;letter-spacing:-.01em;margin:0;color:var(--verde)}
+h3{font-size:19px;font-weight:800;margin:0}
+p{margin:0}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.lead{color:var(--soft);max-width:62ch;margin-top:10px}
+header .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:end}
+.logo{height:110px;width:auto;margin:-24px 0 4px -14px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
+.btn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:999px;padding:11px 20px;font-size:15px;font-weight:800;cursor:pointer;text-decoration:none;background:var(--panel);color:var(--ink);border:1.5px solid var(--line)}
+.btn:hover{border-color:var(--oliva)}
+.btn.main{background:#c4d45b;color:#224c3f;border-color:#c4d45b}
+.btn.main:hover{background:#d3e070}
+.btn:focus-visible,.chip:focus-visible,.tab:focus-visible{outline:3px solid #ffc33f;outline-offset:2px}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-block:1px solid var(--line)}
+nav .wrap{display:flex;gap:6px;overflow-x:auto;padding-block:8px;scrollbar-width:none}
+nav button{flex:none;border:0;background:none;cursor:pointer;padding:8px 16px;border-radius:999px;color:var(--soft);font:800 15px 'Nunito Sans',sans-serif}
+nav button:hover{background:var(--panel);color:var(--ink)}
+nav button[aria-current=true]{background:var(--verde);color:var(--bg)}
+.brandbar{display:flex;justify-content:flex-start;margin-bottom:22px}
+body.pp .btn.main{background:#bbf512;color:#000;border-color:#bbf512}
+body.pp #toast{background:#000}
+body.pp .btn:hover,body.pp .v:hover,body.pp .dl:hover{border-color:#007dff}
+main{min-height:60vh}
+section{scroll-margin-top:64px}
+.sh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px 24px;margin-bottom:22px}
+.tabs{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px}
+.tab{border:0;background:none;color:var(--soft);font-size:15px;font-weight:800;padding:8px 16px;border-radius:999px;cursor:pointer}
+.tab[aria-selected=true]{background:var(--verde);color:var(--bg)}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px}
+.chip{border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--bg);text-align:left;padding:0;cursor:pointer;color:var(--ink);font:inherit}
+.chip .sw{height:120px;display:flex;align-items:flex-end;padding:12px 14px;font:800 13px 'Nunito Sans',sans-serif}
+
+.chip .tx{padding:12px 14px 14px}
+.nm{font-size:18px;font-weight:800}
+.vals{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.v{font:600 13px/1 ui-monospace,Menlo,monospace;padding:6px 8px;border-radius:8px;background:var(--panel);border:1px solid var(--line);cursor:pointer;color:var(--ink)}
+.v:hover{border-color:var(--oliva)}
+.use{font-size:13px;color:var(--soft);margin-top:8px}
+.note{font-size:14px;color:var(--soft);margin-top:14px}
+.fonts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.font{border:1px solid var(--line);border-radius:18px;padding:20px 22px;display:flex;flex-direction:column;gap:10px}
+.aa{font-size:64px;line-height:1;color:var(--verde)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.card{border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;background:var(--bg)}
+.card .pv{height:150px;display:flex;align-items:center;justify-content:center;padding:22px}
+.card .pv img{max-height:100%;max-width:100%;object-fit:contain}
+.card .pv.ph{padding:0}
+.card .pv.ph img{width:100%;height:100%;object-fit:cover;max-height:none}
+.card .ft{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px 12px 16px;border-top:1px solid var(--line)}
+.card .ft p{font-size:14px;font-weight:600}
+.card .ft small{display:block;color:var(--soft);font-weight:400;font-size:13px}
+.dl{flex:none;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;width:40px;height:40px;display:grid;place-items:center;cursor:pointer}
+.dl:hover{border-color:var(--oliva)}
+.nodl .dl,.nodl .needdl{display:none}
+.dlmsg{display:none;font-size:14px;color:var(--soft);margin-top:8px}
+.nodl .dlmsg{display:block}
+.grp{margin-top:34px}
+.grp:first-of-type{margin-top:0}
+.grp>h3{margin-bottom:12px}
+.prompts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:14px}
+.pr{border:1px solid var(--line);border-radius:18px;padding:18px 20px;display:flex;flex-direction:column;gap:10px;background:var(--bg)}
+.pr .top{display:flex;justify-content:space-between;gap:12px;align-items:start}
+.pr .use{margin:0}
+.pr pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:13.5px/1.55 ui-monospace,Menlo,monospace;background:var(--panel);border-radius:12px;padding:12px 14px;color:var(--ink)}
+.cp{flex:none;border:0;border-radius:999px;padding:8px 14px;background:var(--verde);color:var(--bg);font:800 14px 'Nunito Sans',sans-serif;cursor:pointer}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px;margin-top:14px}
+.rule{background:var(--panel);border-radius:16px;padding:16px 18px}
+.rule p{font-size:15px;color:var(--soft);margin-top:4px}
+body.pp{--verde:light-dark(#000000,#bbf512)}
+footer{border-top:1px solid var(--line);color:var(--soft);font-size:14px}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;background:#224c3f;color:#fff;font:800 15px 'Nunito Sans',sans-serif;padding:10px 18px;border-radius:999px;transition:.2s;pointer-events:none;z-index:9}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+@media(max-width:700px){header .wrap{grid-template-columns:1fr}.acts{justify-content:flex-start}.chips{grid-template-columns:repeat(2,minmax(0,1fr))}.chip .sw{height:96px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.card .pv{height:110px;padding:14px}}
+.card .ft .two{display:flex;gap:6px;flex:none}
+.fmt{border:1.5px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:7px 11px;font:800 12px 'Nunito Sans',sans-serif;cursor:pointer}
+.fmt:hover{border-color:var(--oliva)}
+.nodl .fmt{display:none}
+.card .pv.el{height:190px;padding:18px}
+.dots{display:flex;gap:6px;padding:10px 16px 0}
+.dot{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}
+.dot[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px}
+.grp>.lead{margin:-4px 0 14px;font-size:15px}
+</style>
+</head>
+<body>
+
+
+<header class="band" style="padding-bottom:28px">
+  <div class="wrap brandbar"><div class="tabs" role="tablist" aria-label="Marca"><button class="tab" role="tab" data-b="pi">Pulso Inversor</button><button class="tab" role="tab" data-b="pp">Pulso Propiedades</button></div></div>
+  <div class="wrap">
+    <div>
+      <img class="logo" id="hlogo" src="logos/pulso-inversor/horizontal-color.png" alt="Pulso Inversor">
+      <h1>Kit de marca</h1>
+      <p class="lead" id="hlead"></p>
+    </div>
+    <div class="acts">
+      <button class="btn main needdl" id="all">↓ Descargar todo (.zip)</button>
+      
+    </div>
+  </div>
+  
+</header>
+
+<nav aria-label="Secciones"><div class="wrap" id="nav"></div></nav>
+
+<main>
+<section data-v="pi-colores" class="band" hidden><div class="wrap">
+  <div class="sh"><div><h2>Colores</h2><p class="lead">Toca un color para copiar su HEX, o toca cualquier valor para copiar ese valor.</p></div></div>
+  <div id="pal-pi"></div>
+  <p class="note">Proporción en una pieza: Blanco 55 %, Oliva 15 %, Verde Pulso 12 %, Lima 8 %, Dorado 5 %, Negro 5 %. El verde no debe predominar. Pantone y CMYK son referenciales: confirmar con prueba de color en imprenta.</p>
+</div></section>
+
+<section data-v="pi-tipografia" class="band" hidden><div class="wrap">
+  <div class="sh"><div><h2>Tipografía</h2><p class="lead">Dos familias sin serif, gratuitas en Google Fonts. Los títulos nunca llevan punto final.</p></div></div>
+  <div class="fonts" id="fonts-pi"></div>
+</div></section>
+
+<section data-v="pi-logos" class="band" hidden><div class="wrap">
+  <div class="sh"><div><h2>Logos</h2><p class="lead">PNG con fondo transparente. Usa la versión en blanco sobre fotos o fondos oscuros. Toda pieza de Pulso Inversor lleva también a Grupo Matchmaking: etiqueta, logo o isotipo, según el espacio.</p></div></div>
+  <div id="logos-pi"></div>
+</div></section>
+
+<section data-v="pi-elementos" class="band" hidden><div class="wrap">
+  <div class="sh"><div><h2>Elementos gráficos</h2><p class="lead">Círculos, flechas, latido, formas con degradado y líneas. En SVG (se agrandan sin perder calidad) o en PNG transparente. Una sola figura luminosa por pieza, cortada por el borde y detrás del texto.</p></div></div>
+  <div id="el-pi"></div>
+</div></section>
+
+<section data-v="pi-recursos" class="band" hidden><div class="wrap">
+  <div class="sh"><div><h2>Fondos e ilustraciones</h2><p class="lead">Fondos de marca para piezas sin foto e ilustraciones de Santiago en formato 4:5. Se usan completos, sin recolorear ni girar, con el texto en la zona lisa.</p></div></div>
+  <div id="res-pi"></div>
+</div></section>
+
+<section data-v="pi-imagenes" class="band" hidden><div class="wrap">
+  <div class="sh"><div><h2>Prompts de imágenes</h2><p class="lead">Para ChatGPT, Midjourney, Gemini u otra herramienta de imágenes. Están en inglés porque así funcionan mejor; copia el prompt y cambia lo que va entre corchetes.</p></div></div>
+  <div class="prompts" id="pimg"></div>
+  <div class="rules">
+    <div class="rule"><h3>Siempre</h3><p>Buen paisaje: cielo despejado, áreas verdes o cordillera. Luz natural y encuadre horizontal recto.</p></div>
+    <div class="rule"><h3>Nunca</h3><p>Billetes, monedas, gráficos que suben, filtros de color, viñetas ni retoques que cambien la propiedad.</p></div>
+    <div class="rule"><h3>Con texto encima</h3><p>Pon la imagen sobre el Degradado Pulso con la opacidad bajada, y el texto en el lado más liso.</p></div>
+  </div>
+</div></section>
+
+<section data-v="pi-video" class="band" hidden><div class="wrap">
+  <div class="sh"><div><h2>Prompts de video</h2><p class="lead">Tres formatos con una misma línea gráfica. Gancho en los primeros 3 segundos, un solo mensaje y cierre con logo.</p></div></div>
+  <div class="prompts" id="pvid"></div>
+  <div class="rules">
+    <div class="rule"><h3>Subtítulos</h3><p>Open Sans ExtraBold blanca con sombra, sin caja. La palabra que se dice se enciende en Dorado #FFC33F.</p></div>
+    <div class="rule"><h3>Cierre</h3><p>Logo, llamado a la acción y aviso de riesgo en pantalla.</p></div>
+    <div class="rule"><h3>Personajes con IA</h3><p>Si el video tiene personas generadas con IA, se indica en la descripción de la publicación.</p></div>
+  </div>
+</div></section>
+
+<section data-v="pp-colores" class="band" hidden><div class="wrap">
+  <div class="sh"><div><h2>Colores</h2><p class="lead">Toca un color para copiar su HEX, o toca cualquier valor para copiar ese valor.</p></div></div>
+  <div id="pal-pp"></div>
+  <p class="note">El texto sobre Oliva va en blanco.</p>
+</div></section>
+
+<section data-v="pp-tipografia" class="band" hidden><div class="wrap">
+  <div class="sh"><div><h2>Tipografía</h2><p class="lead">Familias gratuitas en Google Fonts. La serif se usa solo en titulares de redes sociales. Los títulos nunca llevan punto final.</p></div></div>
+  <div class="fonts" id="fonts-pp"></div>
+</div></section>
+
+<section data-v="pp-logos" class="band" hidden><div class="wrap">
+  <div class="sh"><div><h2>Logos</h2><p class="lead">PNG con fondo transparente. Usa la versión en blanco sobre fotos o fondos oscuros.</p></div></div>
+  <div id="logos-pp"></div>
+</div></section>
+<section data-v="pp-elementos" class="band" hidden><div class="wrap">
+  <div class="sh"><div><h2>Elementos gráficos</h2><p class="lead">Figuras geométricas siempre rellenas, sin contorno ni sombra. Elige el color de cada figura y descárgala en SVG o PNG transparente.</p></div></div>
+  <div id="el-pp"></div>
+</div></section>
+</main>
+
+<footer class="band"><div class="wrap" id="foot"></div></footer>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+{
+const PAL={
+ pi:{note:'Proporción en una pieza: Blanco 55 %, Oliva 15 %, Verde Pulso 12 %, Lima 8 %, Dorado 5 %, Negro 5 %. El verde no debe predominar.',cols:[
+  ['Blanco','#FFFFFF','CMYK 0 0 0 0','Fondo principal',1],['Oliva','#96A724','CMYK 45 15 100 5 · Pantone 383 C','Logo, antetítulos y titulares',1],
+  ['Verde Pulso','#224C3F','CMYK 85 40 75 40 · Pantone 3435 C','Títulos, textos y portadas',0],['Lima','#C4D45B','CMYK 25 0 80 0 · Pantone 584 C','Botones y detalles de luz',0],
+  ['Dorado','#FFC33F','CMYK 0 25 85 0 · Pantone 123 C','Destacados sobre Verde Pulso',0],['Negro','#030303','Pantone Black 6 C','Textos largos',0]],
+  grads:[['Degradado Pulso','linear-gradient(135deg, #96A724, #224C3F)','Portadas y fondos de foto'],['Degradado oscuro','linear-gradient(135deg, #96A724, #224C3F, #030303)','Fotos con velo'],['Degradado acción','linear-gradient(90deg, #C4D45B, #FFC33F)','Botones y franja al pie. Nunca de fondo']]},
+ pp:{note:'Pulso Propiedades es una marca propia: no se mezcla con la paleta de Pulso Inversor. El texto sobre Oliva va en blanco.',cols:[
+  ['Negro','#000000','','Fondo y textos',1],['Lima','#BBF512','','Acento principal',1],['Azul','#007DFF','','Figuras y enlaces',0],
+  ['Oliva','#97A725','','Figuras y destacados',0],['Marfil','#FFFFE7','','Fondo claro',0],['Blanco','#FFFFFF','','Fondo y textos',0]],grads:[]}
+};
+const FONTS_PI=[['Nunito Sans','800','Títulos, botones y cifras','ExtraBold 800 y Black 900'],['Open Sans','400','Textos y subtítulos de video','Regular 400 y SemiBold 600']];
+const FONTS_PP=[['Nunito Sans','800','Titulares y botones','ExtraBold 800 y Black 900'],['Open Sans','400','Textos','Regular 400 y SemiBold 600'],['Playfair Display','700','Solo titulares de posts e historias en redes sociales','Bold 700']];
+const LOGOS=[
+ ['Pulso Inversor','logos/pulso-inversor/',[['horizontal-color','Horizontal a color'],['horizontal-color-eslogan','Horizontal con eslogan'],['horizontal-blanco','Horizontal blanco'],['horizontal-blanco-eslogan','Horizontal blanco con eslogan'],['horizontal-negro','Horizontal negro'],['horizontal-negro-eslogan','Horizontal negro con eslogan'],['vertical-color','Vertical a color'],['vertical-color-eslogan','Vertical con eslogan'],['vertical-blanco','Vertical blanco'],['vertical-blanco-eslogan','Vertical blanco con eslogan'],['vertical-negro','Vertical negro'],['vertical-negro-eslogan','Vertical negro con eslogan'],['isotipo-color','Isotipo a color'],['isotipo-blanco','Isotipo blanco'],['isotipo-negro','Isotipo negro'],['pulso-con-grupo-matchmaking-color','Con Grupo Matchmaking'],['pulso-con-grupo-matchmaking-blanco','Con Grupo Matchmaking, blanco']]],
+ ['Grupo Matchmaking','logos/grupo-matchmaking/',[['etiqueta-color','Etiqueta «una empresa de»'],['etiqueta-blanca','Etiqueta blanca'],['logo-color','Logo a color'],['logo-blanco','Logo blanco'],['isotipo','Isotipo']]],
+ ['Pulso Propiedades','logos/pulso-propiedades/',[['pp-largo','Horizontal'],['pp-largo-web','Horizontal con dominio'],['pp-largo-blanco','Horizontal blanco'],['pp-largo-negro','Horizontal negro'],['pp-vertical','Vertical'],['pp-vertical-blanco','Vertical blanco'],['pp-vertical-dominio','Vertical con dominio'],['pp-iso','Isotipo']]]];
+const RES=[
+ ['Fondos de marca','fondos/',[['fondo-luz','Luz superior'],['fondo-diagonal','Luz diagonal'],['fondo-claro','Fondo claro'],['fondo-horizonte','Horizonte'],['fondo-ondas','Ondas'],['fondo-eclipse','Eclipse']]],
+ ['Ilustraciones','ilustraciones/',[['ilu-plano','Plano y propiedad'],['ilu-puente','Puente'],['ilu-crecimiento','Crecimiento'],['ilu-skyline','Santiago de noche'],['ilu-barrio','Casas y edificios'],['ilu-ubicacion','Barrio con ubicación'],['ilu-lima','Edificios sobre Lima'],['ilu-local','Local sobre Marfil']]],
+ ['Imágenes de referencia hechas con IA','imagenes-ia/',[['foto-vitacura','Oficinas y cordillera'],['foto-nunoa','Edificio de barrio'],['foto-centro','Centro de Santiago']]]];
+const BASE='Realistic architectural photography, natural daylight, clear blue sky, straight verticals, horizontal framing, calm and premium mood, true-to-life colors. No text, no logos, no money, no coins, no charts, no color filters, no vignette.';
+const PIMG=[
+ ['Santiago y cordillera','Portadas, presentaciones e institucional','Wide photograph of Santiago, Chile at golden hour: modern glass office towers in [Vitacura / Las Condes] in the foreground and the snow-capped Andes behind. '+BASE+' --ar 16:9'],
+ ['Edificio de barrio','Propietarios, propiedad usada y Renta de Capital','Eye-level photograph of a [three-storey brick residential building] on a quiet tree-lined street in [Ñuñoa], Santiago, Chile, sunny afternoon, green trees, clean sidewalk, no people. '+BASE+' --ar 4:3'],
+ ['Centro de Santiago','Trámites, notaría, firma y respaldo legal','Street-level photograph of a classic office building on a corner in downtown Santiago, Chile, a few pedestrians softly blurred, morning light. '+BASE+' --ar 4:3'],
+ ['Casa con jardín','Garantía y respaldo: la propiedad como protagonista','Photograph of a [single-family house with garden] in the outskirts of Santiago, Chile, well-kept lawn, trees, the Andes far in the background, afternoon light. '+BASE+' --ar 4:3'],
+ ['Interior ordenado','Posts y fichas de propiedad','Photograph of a bright, tidy living room in a Santiago apartment, large window with daylight, neutral tones with olive green accents, a few plants, no people. '+BASE+' --ar 4:5'],
+ ['Mejorar una foto real','Cuando el entorno no acompaña (sube tu foto junto al prompt)','Edit this photo. Keep the property exactly as it is: same architecture, materials, colors and proportions. Only improve the surroundings: replace the sky with a clear blue sky, add healthy green trees where there is bare ground, remove cables, trash and parked cars, straighten the verticals. Photorealistic, no text.'],
+ ['Ilustración de marca','Explicar productos y procesos sin fotografía','Flat vector illustration of [Santiago, Chile: houses and buildings] in simple geometric planes, deep green #224C3F sky, buildings in olive #96A724 and dark green tones, lit windows and thin line details in lime #C4D45B, one thin lime arc marking the focal point, horizon in the lower third and a large empty sky for text. No people, no text, no outlines, no drop shadows. --ar 4:5'],
+ ['Fondo de marca','Piezas sin foto: portadas, posts y cierres','Minimal abstract background, flat deep green #224C3F with a soft glow of lime #C4D45B light coming from the [top right corner], smooth falloff, subtle fine grain, no shapes, no objects, no text. --ar 4:5']];
+const VSTY='Brand palette in scene: deep green #224C3F, olive #96A724, lime #C4D45B, small gold #FFC33F accents. Clean, calm, trustworthy, no exaggeration. No text or subtitles on screen (they are added in editing).';
+const PVID=[
+ ['IA · Primera persona','Un personaje que informa · 9:16, 30 a 60 s','Vertical 9:16 realistic video. A friendly Chilean adult in their [30s-40s] speaks directly to camera, explaining [what a real guarantee is] in a calm, confident tone. Medium close-up, bright tidy living room or home office in Santiago, daylight from a window, plants and olive green details in the background, smart-casual neutral clothes, steady camera, shallow depth of field. '+VSTY],
+ ['IA · Tercera persona','Una situación que se observa · 9:16 o 16:9','Cinematic realistic video. [A woman reviews the mortgage documents of a property with an advisor] at a table in a bright office overlooking Santiago and the Andes. Observational camera, slow dolly-in, natural daylight, close-ups of hands signing and of the house photo on the documents, then a calm smile. Problem, solution, close. '+VSTY],
+ ['Animación · Voz en off','Un concepto que se explica · 9:16, 20 a 45 s','Vertical 9:16 3D motion graphics, no characters. Deep green #224C3F background with a soft radial light and thin glowing lime rings in one corner. Clean 3D icons with soft volume and soft shadows, [investor figure, promissory note, house], appear one by one on white rounded pedestals, linked by small lime arrows, in sync with a voice-over. Smooth easing, slow camera push-in. '+VSTY],
+ ['Guion para la voz en off','Pide el texto antes de generar el video','Write a voice-over script in Chilean Spanish, 30 seconds, for Pulso Inversor (private real estate debt investments backed by a promissory note, a registered mortgage or a property in the investor\'s name). Topic: [what a real guarantee is]. Structure: hook in the first 3 seconds, one single message, close with "Conoce más en pulsoinversor.cl". Calm, close and clear tone. No promises of returns. Always say "garantía real y respaldo patrimonial".']];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)).join(' ');
+const dark=h=>{const [r,g,b]=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));return (r*299+g*587+b*114)/1000<150};
+let tt;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),1600)};
+async function copy(txt){try{await navigator.clipboard.writeText(txt);toast('Copiado: '+(txt.length>40?txt.slice(0,40)+'…':txt))}catch(e){const a=document.createElement('textarea');a.value=txt;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}a.remove();toast(ok?'Copiado':'No se pudo copiar: selecciona el texto')}}
+function pal(k){
+ const p=PAL[k];
+ const chips=p.cols.map(([n,h,x,u])=>`<div class="chip" role="button" tabindex="0" data-copy="${h}"><div class="sw" style="background:${h};color:${dark(h)?'#fff':'#1f2523'};${h==='#FFFFFF'||h==='#FFFFE7'?'border-bottom:1px solid var(--line)':''}">${h}</div><div class="tx"><p class="nm">${esc(n)}</p><div class="vals"><span class="v" data-copy="${h}">${h}</span><span class="v" data-copy="rgb(${rgb(h).replaceAll(' ',', ')})">RGB ${rgb(h)}</span>${x?`<span class="v" data-copy="${esc(x)}">${esc(x)}</span>`:''}</div><p class="use">${esc(u)}</p></div></div>`).join('');
+ const gr=p.grads.length?`<h3 style="margin:28px 0 12px">Degradados</h3><div class="chips">${p.grads.map(([n,c,u])=>`<div class="chip" role="button" tabindex="0" data-copy="background: ${c};"><div class="sw" style="background:${c};color:${n==='Degradado acción'?'#224c3f':'#fff'}">${esc(n)}</div><div class="tx"><div class="vals"><span class="v" data-copy="background: ${c};">Copiar CSS</span></div><p class="use">${esc(c.replace('linear-gradient','').replace(/[()]/g,''))} · ${esc(u)}</p></div></div>`).join('')}</div>`:'';
+ $('#pal-'+k).innerHTML=`<div class="chips">${chips}</div>${gr}`;
+}
+pal('pi');pal('pp');
+const fonts=F=>F.map(([f,w,u,s])=>`<div class="font"><p class="aa" style="font-family:'${f}';font-weight:${w}">Aa</p><h3>${f}</h3><p class="use" style="margin:0">${esc(u)} · ${esc(s)}</p><div class="vals"><span class="v" data-copy="font-family: '${f}', sans-serif;">Copiar CSS</span><span class="v" data-copy="https://fonts.google.com/specimen/${f.replaceAll(' ','+')}">Copiar enlace de descarga</span></div></div>`).join('');
+$('#fonts-pi').innerHTML=fonts(FONTS_PI);$('#fonts-pp').innerHTML=fonts(FONTS_PP);
+const card=(dir,f,n,ext,photo)=>{const dk=/blanco/.test(f);const bg=photo?'':dk?(dir.includes('propiedades')?'#000':'#224C3F'):'var(--bg)';const lbl=dk&&!photo?'#fff':'';return `<div class="card"><div class="pv${photo?' ph':''}" style="background:${bg}"><img loading="lazy" src="${dir}${f}.${ext}" alt="${esc(n)}"></div><div class="ft"><p>${esc(n)}<small>${f}.${ext}</small></p><button class="dl" aria-label="Descargar ${esc(n)}" data-dl="${dir}${f}.${ext}" data-name="${f}.${ext}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button></div></div>`};
+const lg=L=>L.map(([g,d,items])=>`<div class="grp${g==='Pulso Propiedades'?' ppg':''}"><h3>${g}</h3><div class="grid">${items.map(([f,n])=>card(d,f,n,'png',false)).join('')}</div></div>`).join('');
+$('#logos-pi').innerHTML=lg(LOGOS.slice(0,2));$('#logos-pp').innerHTML=lg(LOGOS.slice(2));
+$('#res-pi').innerHTML=RES.map(([g,d,items])=>`<div class="grp"><h3>${g}</h3><div class="grid">${items.map(([f,n])=>card(d,f,n,'webp',true)).join('')}</div></div>`).join('');
+
+const EL_PI=[
+ ['Círculos concéntricos','El pulso que se expande. Se usan grandes, desde una esquina, sobre fondo plano Verde Pulso o Negro.',[['circulos-lima','Anillos Lima','#224C3F'],['circulos-lima-dorado','Anillos Lima a Dorado','#224C3F']]],
+ ['Flechas','Avance y crecimiento. Una sola flecha ancha que se enciende hacia la punta.',[['flecha-lima','Flecha Lima','#030303'],['flecha-blanca','Flecha blanca','#224C3F'],['flecha-oliva','Flecha Oliva','#FFFFFF']]],
+ ['Latido','El pulso del isotipo en trazo grueso, cortado por el borde.',[['latido','Latido Verde a Lima','#FFFFFF'],['latido-lima','Latido Lima a Dorado','#224C3F']]],
+ ['Formas con degradado','Círculos y cápsulas que se superponen. Van sobre blanco y el texto nunca queda encima.',[['formas-degradado','Composición','#FFFFFF'],['circulo-lima-dorado','Círculo Lima a Dorado','#FFFFFF'],['circulo-degradado-pulso','Círculo Degradado Pulso','#FFFFFF'],['capsula-dorado-lima','Cápsula Dorado a Lima','#FFFFFF']]],
+ ['Líneas que encuadran','Líneas finas con esquinas redondeadas que enmarcan el texto y salen por los bordes.',[['lineas-encuadre','Líneas Lima y blanca','#224C3F']]]];
+const PPC=[['azul','#007DFF','Azul'],['lima','#BBF512','Lima'],['negro','#000000','Negro'],['oliva','#97A725','Oliva']];
+const EL_PP=[
+ ['Figuras base','Cuadrado, cuarto de círculo, medio círculo, triángulo y círculo.',[['cuadrado','Cuadrado'],['cuarto-circulo','Cuarto de círculo'],['medio-circulo','Medio círculo'],['triangulo','Triángulo'],['circulo','Círculo']]],
+ ['Figuras con degradado a blanco','Para mosaicos de figuras juntas.',[['triangulo-degradado-lima','Triángulo Lima a blanco',''],['cuarto-circulo-degradado-azul','Cuarto de círculo Azul a blanco','']]],
+ ['Composiciones','Tres formas de combinar las figuras, listas para usar como fondo.',[['composicion-espaciado','Espaciado',''],['composicion-superposicion','Superposición',''],['composicion-figuras-juntas','Figuras juntas','']]]];
+const two=(p,f)=>`<div class="two needdl"><button class="fmt" data-dl="${p}" data-name="${f}.svg">SVG</button><button class="fmt" data-png="${p}" data-name="${f}.png">PNG</button></div>`;
+const elc=(p,f,n,bg,extra='')=>`<div class="card"><div class="pv el" style="background:${bg||'var(--panel)'};${bg==='#FFFFFF'?'':''}"><img loading="lazy" src="${p}" alt="${esc(n)}"></div>${extra}<div class="ft"><p>${esc(n)}<small>${f}</small></p>${two(p,f)}</div></div>`;
+$('#el-pi').innerHTML=EL_PI.map(([g,d,it])=>`<div class="grp"><h3>${g}</h3><p class="lead">${esc(d)}</p><div class="grid">${it.map(([f,n,bg])=>elc('elementos/pi/'+f+'.svg',f,n,bg)).join('')}</div></div>`).join('');
+$('#el-pp').innerHTML=EL_PP.map(([g,d,it],gi)=>`<div class="grp"><h3>${g}</h3><p class="lead">${esc(d)}</p><div class="grid">${it.map(([f,n])=>gi?elc('elementos/pp/'+f+'.svg',f,n,gi===1?'#000000':'var(--panel)'):`<div class="card" data-fig="${f}"><div class="pv el" style="background:#FFFFE7"><img loading="lazy" src="elementos/pp/${f}-azul.svg" alt="${esc(n)} Azul"></div><div class="dots">${PPC.map(([k,h,cn],i)=>`<button class="dot" style="background:${h}" aria-label="${cn}" aria-pressed="${!i}" data-col="${k}"></button>`).join('')}</div><div class="ft"><p>${esc(n)}<small>${f}-azul</small></p>${two('elementos/pp/'+f+'-azul.svg',f+'-azul')}</div></div>`).join('')}</div></div>`).join('');
+$('#el-pp').addEventListener('click',e=>{const d=e.target.closest('.dot');if(!d)return;const c=d.closest('[data-fig]'),f=c.dataset.fig+'-'+d.dataset.col,p='elementos/pp/'+f+'.svg';
+ c.querySelectorAll('.dot').forEach(x=>x.setAttribute('aria-pressed',x===d));c.querySelector('img').src=p;c.querySelector('img').alt=c.querySelector('.ft p').firstChild.textContent+' '+d.getAttribute('aria-label');c.querySelector('small').textContent=f;
+ const [s,g]=c.querySelectorAll('.fmt');s.dataset.dl=p;s.dataset.name=f+'.svg';g.dataset.png=p;g.dataset.name=f+'.png'});
+async function png(path,name){if(!DL)return;try{const t=await (await fetch(path)).text();const vb=(t.match(/viewBox="([^"]+)"/)||[])[1].split(/\s+/).map(Number);const W=2000,H=Math.round(W*vb[3]/vb[2]);
+ const u=URL.createObjectURL(new Blob([t.replace('<svg ',`<svg width="${W}" height="${H}" `)],{type:'image/svg+xml'}));const im=new Image();await new Promise((r,j)=>{im.onload=r;im.onerror=j;im.src=u});
+ const cv=document.createElement('canvas');cv.width=W;cv.height=H;cv.getContext('2d').drawImage(im,0,0,W,H);URL.revokeObjectURL(u);const b=await new Promise(r=>cv.toBlob(r,'image/png'));
+ await DL.save({filename:name,data:b});toast('Descargado: '+name)}catch(e){if(e&&e.code==='declined')return;toast('No se pudo descargar')}}
+const pr=a=>a.map(([t,u,p])=>`<div class="pr"><div class="top"><div><h3>${esc(t)}</h3><p class="use">${esc(u)}</p></div><button class="cp" data-copy="${esc(p)}">Copiar</button></div><pre>${esc(p)}</pre></div>`).join('');
+$('#pimg').innerHTML=pr(PIMG);$('#pvid').innerHTML=pr(PVID);
+document.addEventListener('click',e=>{const c=e.target.closest('[data-copy]');if(c){e.stopPropagation();copy(c.dataset.copy);return}const d=e.target.closest('[data-dl]');if(d){download(d.dataset.dl,d.dataset.name);return}const q=e.target.closest('[data-png]');if(q)png(q.dataset.png,q.dataset.name)});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.chip')){e.preventDefault();copy(e.target.dataset.copy)}});
+let DL=null;document.body.classList.add('nodl');
+const up=Promise.resolve({save:async({filename,data})=>{const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return{status:'saved'}}});
+up.then(d=>{DL=d;if(d)document.body.classList.remove('nodl')}).catch(()=>{});
+const files=L=>L.flatMap(([g,d,it])=>it.map(([f])=>d+f+'.png'));
+const ALLB={pi:[...files(LOGOS.slice(0,2)),...['elementos/pi/capsula-dorado-lima.svg','elementos/pi/circulo-degradado-pulso.svg','elementos/pi/circulo-lima-dorado.svg','elementos/pi/circulos-lima-dorado.svg','elementos/pi/circulos-lima.svg','elementos/pi/flecha-blanca.svg','elementos/pi/flecha-lima.svg','elementos/pi/flecha-oliva.svg','elementos/pi/formas-degradado.svg','elementos/pi/latido-lima.svg','elementos/pi/latido.svg','elementos/pi/lineas-encuadre.svg'],...RES.flatMap(([g,d,it])=>it.map(([f])=>d+f+'.webp'))],pp:[...files(LOGOS.slice(2)),...['elementos/pp/circulo-azul.svg','elementos/pp/circulo-lima.svg','elementos/pp/circulo-negro.svg','elementos/pp/circulo-oliva.svg','elementos/pp/composicion-espaciado.svg','elementos/pp/composicion-figuras-juntas.svg','elementos/pp/composicion-superposicion.svg','elementos/pp/cuadrado-azul.svg','elementos/pp/cuadrado-lima.svg','elementos/pp/cuadrado-negro.svg','elementos/pp/cuadrado-oliva.svg','elementos/pp/cuarto-circulo-azul.svg','elementos/pp/cuarto-circulo-degradado-azul.svg','elementos/pp/cuarto-circulo-lima.svg','elementos/pp/cuarto-circulo-negro.svg','elementos/pp/cuarto-circulo-oliva.svg','elementos/pp/medio-circulo-azul.svg','elementos/pp/medio-circulo-lima.svg','elementos/pp/medio-circulo-negro.svg','elementos/pp/medio-circulo-oliva.svg','elementos/pp/triangulo-azul.svg','elementos/pp/triangulo-degradado-lima.svg','elementos/pp/triangulo-lima.svg','elementos/pp/triangulo-negro.svg','elementos/pp/triangulo-oliva.svg']]};
+const SECS={pi:[['colores','Colores'],['tipografia','Tipografía'],['logos','Logos'],['elementos','Elementos gráficos'],['recursos','Fondos e ilustraciones'],['imagenes','Prompts de imágenes'],['video','Prompts de video']],pp:[['colores','Colores'],['tipografia','Tipografía'],['logos','Logos'],['elementos','Elementos gráficos']]};
+const HEAD={pi:['logos/pulso-inversor/horizontal-color.png','Pulso Inversor','Todo para hacer una pieza de Pulso Inversor: colores para copiar, logos, elementos gráficos y recursos para descargar, y los prompts para generar imágenes y videos con IA.','Pulso Inversor SpA, una empresa de Grupo Matchmaking · pulsoinversor.cl','pulso-inversor'],pp:['logos/pulso-propiedades/pp-largo.png','Pulso Propiedades','Todo para hacer una pieza de Pulso Propiedades: colores para copiar, tipografía, logos y elementos gráficos para descargar.','Pulso Propiedades · pulsopropiedades.cl','pulso-propiedades']};
+let B='pi';
+function go(b,s,push){if(!SECS[b])b='pi';if(!SECS[b].some(x=>x[0]===s))s=SECS[b][0][0];B=b;document.body.classList.toggle('pp',b==='pp');
+ const h=HEAD[b];$('#hlogo').src=h[0];$('#hlogo').alt=h[1];$('#hlead').textContent=h[2];$('#foot').textContent=h[3];
+ document.querySelectorAll('.brandbar .tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.b===b));
+ $('#nav').innerHTML=SECS[b].map(([k,n])=>`<button data-s="${k}" aria-current="${k===s}">${n}</button>`).join('');
+ document.querySelectorAll('main section').forEach(x=>x.hidden=x.dataset.v!==b+'-'+s);
+ if(push&&location.hash!=='#'+b+'-'+s)history.replaceState(null,'','#'+b+'-'+s);
+ if(push)window.scrollTo({top:Math.min(window.scrollY,$('nav').offsetTop)});}
+$('#nav').addEventListener('click',e=>{const t=e.target.closest('[data-s]');if(t)go(B,t.dataset.s,true)});
+document.querySelectorAll('.brandbar .tab').forEach(t=>t.onclick=()=>go(t.dataset.b,'colores',true));
+const fromHash=()=>{const m=(location.hash||'').match(/^#(pi|pp)-([a-z]+)$/);go(m?m[1]:'pi',m?m[2]:'colores',false)};
+addEventListener('hashchange',fromHash);fromHash();
+const ALL=null;
+$('#all').onclick=async()=>{if(!DL)return;if(!window.JSZip){toast('No se pudo preparar el .zip');return}const b=$('#all'),t=b.textContent;b.disabled=true;try{const z=new JSZip();let n=0;const LIST=ALLB[B];for(const p of LIST){const r=await fetch(p);if(!r.ok)throw 0;z.file(p,await r.blob());b.textContent='Preparando '+(++n)+' de '+LIST.length+'…'}b.textContent='Comprimiendo…';const blob=await z.generateAsync({type:'blob',compression:'STORE'});const zn='kit-'+HEAD[B][4]+'.zip';await DL.save({filename:zn,data:blob});toast('Descargado: '+zn)}catch(e){if(!(e&&e.code==='declined'))toast(e&&e.code==='extension_not_enabled'?'El .zip no está disponible aquí: descarga los archivos uno a uno':'No se pudo descargar')}b.textContent=t;b.disabled=false};
+async function download(path,name){if(!DL)return;try{const r=await fetch(path);if(!r.ok)throw 0;const b=await r.blob();await DL.save({filename:name,data:b});toast('Descargado: '+name)}catch(e){if(e&&e.code==='declined')return;toast(e&&e.code==='rate_limited'?'Espera un momento e intenta de nuevo':'No se pudo descargar')}}
+}
+</script>
+
+</body>
+</html>

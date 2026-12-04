@@ -16,6 +16,7 @@
     { "pattern": "portafolio.pulsoinversor.cl", "custom_domain": true },
     { "pattern": "garantia.pulsoinversor.cl", "custom_domain": true },
     { "pattern": "simuladorcircular.pulsoinversor.cl", "custom_domain": true },
+    { "pattern": "kitdemarca.pulsoinversor.cl", "custom_domain": true },
     { "pattern": "www.pulsoinversor.cl/*", "zone_name": "pulsoinversor.cl" },
     { "pattern": "pulsoinversor.cl/*", "zone_name": "pulsoinversor.cl" }
   ],

@@ -366,6 +366,22 @@ export default {
       }
       return new Response('No encontrado', { status: 404, headers: { ...cab, 'content-type': 'text/plain; charset=utf-8' } });
     }
+    // Kit de marca (Pulso Inversor y Pulso Propiedades): solo en kitdemarca.pulsoinversor.cl, abierto con el enlace, no indexado
+    // ni enlazado desde el sitio. Archivos en /kitdemarca (index.html + logos, elementos, fondos, ilustraciones, imagenes-ia).
+    if (url.hostname === 'kitdemarca.pulsoinversor.cl') {
+      if (url.pathname === '/robots.txt') return new Response('User-agent: *\nDisallow: /\n', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
+      const cab = { 'x-robots-tag': 'noindex, nofollow' };
+      if (url.pathname === '/' || url.pathname === '/index.html') {
+        const r = await env.ASSETS.fetch(new Request(new URL('/kitdemarca/', url)));
+        return new Response(r.body, { status: r.status, headers: { ...cab, 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' } });
+      }
+      if (/^\/(logos|elementos|fondos|ilustraciones|imagenes-ia)\/([a-z0-9-]+\/)?[a-z0-9-]+\.(png|svg|webp)$/.test(url.pathname)) {
+        const r = await env.ASSETS.fetch(new Request(new URL('/kitdemarca' + url.pathname, url)));
+        const h = new Headers(r.headers); h.set('x-robots-tag', cab['x-robots-tag']); h.set('cache-control', 'public, max-age=86400');
+        return new Response(r.body, { status: r.status, headers: h });
+      }
+      return new Response('No encontrado', { status: 404, headers: { ...cab, 'content-type': 'text/plain; charset=utf-8' } });
+    }
     // Presentación "Garantía Hipotecaria": solo en garantia.pulsoinversor.cl, sin clave (abierta con el enlace), no indexada
     // ni enlazada desde el sitio. Fuente fuera del repo (~/Documents/PulsoInversor-privado). En los otros dominios no existe.
     if (url.hostname === 'garantia.pulsoinversor.cl') {
@@ -376,6 +392,10 @@ export default {
         return new Response(r.body, { status: r.status, headers: { ...cab, 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' } });
       }
       return new Response('No encontrado', { status: 404, headers: { ...cab, 'content-type': 'text/plain; charset=utf-8' } });
+    }
+    if (/^\/kitdemarca(\/|$)/.test(url.pathname)) {
+      const r = await env.ASSETS.fetch(new Request(new URL('/404', url)));
+      return new Response(r.body, { status: 404, headers: { 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'noindex' } });
     }
     if (/^\/garantia(\/|$)/.test(url.pathname)) {
       const r = await env.ASSETS.fetch(new Request(new URL('/404', url)));
