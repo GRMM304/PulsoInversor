@@ -13,8 +13,10 @@ async function sha256(texto) {
 }
 
 // Datos de la persona normalizados y cifrados (SHA-256), como pide Meta.
-async function datosPersona({ email, telefono, nombre }) {
+async function datosPersona({ email, telefono, nombre, fbc, fbp }) {
   const ud = { country: [await sha256('cl')] };
+  if (fbc) ud.fbc = fbc;   // sin cifrar, como los pide Meta
+  if (fbp) ud.fbp = fbp;
   const em = String(email || '').trim().toLowerCase();
   if (em) { ud.em = [await sha256(em)]; ud.external_id = [await sha256(em)]; }
   let ph = String(telefono || '').replace(/\D/g, '');

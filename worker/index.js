@@ -18,6 +18,7 @@ import { cartera } from './cartera.js';
 import { eventoMeta, datosWeb } from './meta.js';
 import { whatsappSimulacion, telefonoChile } from './respondio.js';
 import { recibirRespondio, avanzarNegocio, marcarSitio } from './crm.js';
+import { guardarRefWa } from './refwa.js';
 import { avisoWhatsapp, esPrueba, DEFAULT_SENDER, EQUIPO, MAX_PDF_BYTES, ORIGENES, TIPOS, ASESORES, asesoresPara, json, esc, clp, brevo, plantilla, boton, bloqueResumen, P, C, WHATSAPP } from './comun.js';
 import { programarSeguimiento, rutaSeguimiento, HORAS_SEGUIMIENTO } from './seguimiento.js';
 import { rutaPanel } from './panel.js';
@@ -431,6 +432,7 @@ export default {
     }
     if (url.pathname === '/api/uf') return ufDelDia(request, ctx);
     if (url.pathname === '/api/respondio-webhook') return recibirRespondio(request, env, url);
+    if (url.pathname === '/api/ref-wa') return guardarRefWa(request, env);
     // Comentarios de Facebook e Instagram: webhook de la app de Meta (worker/comentarios.js).
     if (url.pathname === '/api/meta-comentarios') return webhookComentarios(request, env, ctx);
     if (url.pathname === '/api/meta-lead') {

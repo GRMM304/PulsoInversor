@@ -55,6 +55,8 @@ export async function conversionesCrm(env, { forzar = false, simular = false } =
         email: c && correoValido(c.email) ? c.email : '',
         telefono: a.SMS || a.WHATSAPP || a.TELEFONO || '',
         nombre: [a.NOMBRE || a.FIRSTNAME, a.APELLIDOS || a.LASTNAME].filter(Boolean).join(' '),
+        // Clic del anuncio guardado por la referencia de WhatsApp de las landings (worker/refwa.js).
+        fbc: a.META_FBC || '', fbp: a.META_FBP || '',
       };
       if (!persona.email && !persona.telefono) { resumen.sinContacto++; await marcar('sin contacto'); continue; }
       // Reuniones que vinieron de la agenda de Brevo: ya las informaron reuniones.js (Schedule) y seguimiento.js (realizada).

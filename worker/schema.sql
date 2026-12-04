@@ -84,3 +84,6 @@ CREATE TABLE IF NOT EXISTS noticias_medios (id INTEGER PRIMARY KEY AUTOINCREMENT
 
 -- Eventos del CRM de Brevo ya informados a Meta (worker/conversiones.js). estado: enviado, antiguo, sin contacto, de agenda.
 CREATE TABLE IF NOT EXISTS meta_crm (evento_id TEXT PRIMARY KEY, estado TEXT, fecha TEXT);
+
+-- Referencias de WhatsApp de las landings de campaña (worker/refwa.js)
+CREATE TABLE IF NOT EXISTS wa_ref (ref TEXT PRIMARY KEY, landing TEXT, fbc TEXT, fbp TEXT, utm TEXT, creado TEXT, contacto TEXT, vinculado TEXT);

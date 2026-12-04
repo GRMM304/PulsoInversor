@@ -3,6 +3,7 @@
 // Secretos: RESPONDIO_TOKEN (API respond.io), BREVO_CRM_KEY (Brevo con permiso de contactos), WEBHOOK_RESPONDIO (clave de la URL).
 import { json } from './comun.js';
 import { telefonoChile } from './respondio.js';
+import { vincularRefWa } from './refwa.js';
 
 export const LISTA_LEADS = 7;   // Brevo › Contactos › PULSO INVERSOR › "Leads Pulso Inversor (respond.io)"
 export const LISTA_SITIO = 8;   // Brevo › Contactos › PULSO INVERSOR › "Sitio · Dejaron sus datos en los simuladores"
@@ -149,6 +150,10 @@ export async function recibirRespondio(request, env, url) {
   try {
     const r = await sincronizarContacto(env, id, { canal });
     await registrarHistorial(env, d, d.event_type || d.event || d.type, canal, r).catch((e) => console.error('crm historial', e.message));
+    // Landings de campaña: si el primer mensaje trae "(ref. T1-XXXX)", se une el contacto al clic del anuncio.
+    // Se revisa en cualquier aviso, pero solo mientras haya referencias sin vincular de los últimos 3 días.
+    const v = await vincularRefWa(env, r.id, r.brevoId);
+    if (v) console.log('ref wa vinculada', v.ref, v.landing, 'contacto', id);
     console.log('respondio → brevo', id, JSON.stringify({ ok: r.ok, conCorreo: r.conCorreo, negocio: r.negocio }));
     return json({ ok: true });
   } catch (e) {
