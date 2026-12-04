@@ -65,7 +65,7 @@
 })();
 
 /* Referencia de WhatsApp (t1 = Oscar, t2 = Fadi y demás landings de campaña).
-   Cada visita recibe un código corto que se agrega al mensaje: "(ref. T1-4F7K)". Al hacer clic se envía al
+   Cada visita recibe un código corto que se agrega al mensaje: "(ref. Oscar-4F7K)". Al hacer clic se envía al
    servidor junto con el clic del anuncio de Meta (_fbc/_fbp). Cuando el mensaje llega a respond.io, el CRM une
    ese contacto con el anuncio y Meta puede atribuirle la reunión o la inversión (worker/refwa.js). */
 (function () {
@@ -73,13 +73,13 @@
   if (!marca) return;
   // "Testimonio Oscar" → testimonio-oscar
   var landing = marca.getAttribute('data-vc').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  var PREFIJO = { 'testimonio-oscar': 'T1', 'testimonio-fadi': 'T2' };
+  var PREFIJO = { 'testimonio-oscar': 'Oscar', 'testimonio-fadi': 'Fadi' };
   var ABC = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
   function nuevoCodigo() {
     var c = '';
     var n = new Uint8Array(4); (window.crypto || window.msCrypto).getRandomValues(n);
     for (var i = 0; i < 4; i++) c += ABC[n[i] % ABC.length];
-    return (PREFIJO[landing] || 'P') + '-' + c;
+    return (PREFIJO[landing] || 'Pulso') + '-' + c;
   }
   var clave = 'pulso_ref_' + landing, ref;
   try { ref = sessionStorage.getItem(clave); if (!ref) { ref = nuevoCodigo(); sessionStorage.setItem(clave, ref); } } catch (e) { ref = nuevoCodigo(); }
