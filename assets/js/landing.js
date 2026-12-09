@@ -38,9 +38,10 @@
   // Video del testimonio.
   document.querySelectorAll('.lpg-video video').forEach(function (v) {
     var hechos = {};
-    v.addEventListener('play', function () { if (!hechos.inicio) { hechos.inicio = 1; medir('video_inicio'); } });
+    // En las landings de embudo el video parte solo y en silencio: solo se mide desde que la persona activa el sonido.
+    v.addEventListener('play', function () { if (v.muted) return; if (!hechos.inicio) { hechos.inicio = 1; medir('video_inicio'); } });
     v.addEventListener('timeupdate', function () {
-      if (!v.duration) return;
+      if (!v.duration || v.muted) return;
       var pct = v.currentTime / v.duration * 100;
       [25, 50, 75].forEach(function (m) { if (pct >= m && !hechos[m]) { hechos[m] = 1; medir('video_progreso', { porcentaje: m }); if (m === 25) marcarInteres('video 25%'); } });
     });
