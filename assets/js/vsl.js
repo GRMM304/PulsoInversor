@@ -1,5 +1,5 @@
 /* Landings de embudo (t1 Oscar, t2 Fadi): el video parte solo, en silencio y en bucle.
-   El "falso play" lo reinicia desde el principio con sonido; al terminar queda solo el botón de WhatsApp. */
+   Al tocarlo (aviso "activar el sonido") vuelve al inicio con sonido; al terminar queda solo el botón de WhatsApp. */
 (function () {
   var f = document.querySelector('.lpg-vsl'); if (!f) return;
   var v = f.querySelector('video'), b = f.querySelector('.vsl-play'), fin = f.querySelector('.vsl-fin'), otra = f.querySelector('.vsl-otra');

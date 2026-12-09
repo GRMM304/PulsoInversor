@@ -2517,12 +2517,10 @@ iframe[title="Webchat Widget"]{z-index:2147483000!important}
 .footer-embudo p{margin:0 0 6px;max-width:760px;margin-inline:auto}
 .lpg-vsl .vsl-marco{position:relative;width:fit-content;max-width:100%;margin:0 auto}
 .lpg-vsl video{display:block}
-.vsl-play{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;border:0;border-radius:var(--radius-xl);background:rgba(8,26,23,.28);color:#fff;cursor:pointer;font:inherit}
-.vsl-icono{display:grid;place-items:center;width:92px;height:92px;border-radius:50%;background:var(--lime);color:var(--dark);box-shadow:0 0 0 0 rgba(199,217,93,.6);animation:vsl-pulso 1.8s ease-out infinite}
-.vsl-icono svg{width:44px;height:44px;margin-left:6px}
-.vsl-texto{background:rgba(0,0,0,.62);padding:8px 16px;border-radius:999px;font-weight:800;font-size:16px}
-.vsl-play:hover .vsl-icono{transform:scale(1.06)}
-@keyframes vsl-pulso{70%{box-shadow:0 0 0 22px rgba(199,217,93,0)}100%{box-shadow:0 0 0 0 rgba(199,217,93,0)}}
+.vsl-play{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:0 0 22px;border:0;border-radius:var(--radius-xl);background:none;color:#fff;cursor:pointer;font:inherit}
+.vsl-texto{display:inline-flex;align-items:center;gap:8px;background:rgba(0,0,0,.66);padding:9px 16px;border-radius:999px;font-weight:800;font-size:15px;animation:vsl-aviso 2.4s ease-in-out infinite}
+.vsl-texto svg{width:20px;height:20px}
+@keyframes vsl-aviso{50%{transform:scale(1.05)}}
 .vsl-fin{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;border-radius:var(--radius-xl);background:rgba(8,26,23,.86);color:#fff;text-align:center}
 .vsl-fin[hidden]{display:none}
 .vsl-fin p{font-size:20px;font-weight:800;margin:0}
@@ -2534,4 +2532,4 @@ iframe[title="Webchat Widget"]{z-index:2147483000!important}
   .lpg-embudo .lpg-video.lpg-vertical video{max-height:68vh}
   .lpg-embudo .lpg-video figcaption{display:none}
 }
-@media (prefers-reduced-motion:reduce){.vsl-icono{animation:none}}
+@media (prefers-reduced-motion:reduce){.vsl-texto{animation:none}}

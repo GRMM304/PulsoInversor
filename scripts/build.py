@@ -1628,10 +1628,10 @@ def lp_gonzalo(slug, titulo, desc, kicker, h1, bajada, wa_texto, nombre_vc, chip
     wa = whatsapp(wa_texto)
     google = f'{_ESTRELLAS} <strong>{GOOGLE_NOTA}</strong> en Google · {GOOGLE_TOTAL} opiniones'
     if embudo:
-        # Video que parte solo y en silencio; el "falso play" lo reinicia desde el inicio con sonido.
+        # Video que parte solo y en silencio; al tocarlo (aviso "activar el sonido") vuelve al inicio con sonido.
         corto = alt.split()[0]
         video = f'''<figure class="lpg-video lpg-vertical lpg-vsl"><div class="vsl-marco"><video autoplay muted loop playsinline preload="auto" poster="assets/media/{medio}.jpg"><source src="assets/media/{medio}.mp4" type="video/mp4"></video>
-  <button class="vsl-play" type="button" aria-label="Ver el video de {corto} con sonido"><span class="vsl-icono" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg></span><span class="vsl-texto">Toca para escuchar a {corto}</span></button>
+  <button class="vsl-play" type="button" aria-label="Activar el sonido del video de {corto}"><span class="vsl-texto"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Toca para activar el sonido</span></button>
   <div class="vsl-fin" hidden><p>¿Quieres saber si esto es para ti?</p><a class="btn btn-primary" href="{wa}" target="_blank" rel="noopener" data-origen="video">{_ICONO_WA} Habla con Lorenzo por WhatsApp</a><button class="vsl-otra" type="button">Ver de nuevo</button></div></div>
   <figcaption>{video_txt}</figcaption></figure>'''
         google_html = f'<span class="lpg-google">{google}</span>'
