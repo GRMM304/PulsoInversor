@@ -220,6 +220,10 @@ src="https://www.facebook.com/tr?id=4384764601785320&ev=PageView&noscript=1"
     if slug in AGENDA_POR_PAGINA:
         html = html.replace(AGENDA_URL, AGENDA_POR_PAGINA[slug])
     html = seo.html_final(html, slug)
+    if embudo:
+        # Landings de testimonios: sin datos estructurados ni textos de "inversiones" en la cabecera.
+        html = re.sub(r'<script type="application/ld\+json">.*?</script>\n?', '', html, flags=re.S)
+        html = html.replace('Pulso Inversor: inversiones respaldadas por propiedades', 'Pulso Inversor')
     open(os.path.join(R, slug), 'w').write(html)
 
 def hero(crumb, h1, p, eyebrow=None):
@@ -1624,58 +1628,23 @@ def lp_barra(wa):
 
 def lp_gonzalo(slug, titulo, desc, kicker, h1, bajada, wa_texto, nombre_vc, chips,
                quien='Gonzalo, kinesiólogo, invierte con Pulso Inversor', medio='testimonio-gonzalo',
-               alt='Gonzalo', video_txt='Mira la historia completa de Gonzalo (1 minuto).', embudo=False):
+               alt='Gonzalo', video_txt='Mira la historia completa de Gonzalo (1 minuto).'):
     wa = whatsapp(wa_texto)
-    google = f'{_ESTRELLAS} <strong>{GOOGLE_NOTA}</strong> en Google · {GOOGLE_TOTAL} opiniones'
-    nota = 'Te responde de inmediato. Sin compromiso: no te pedimos decidir en la conversación.'
-    paso1 = 'Te responde Lorenzo, el asistente de Pulso Inversor, para entender lo que buscas.'
-    lorenzo = ''
-    if embudo:
-        lorenzo = f'''<section class="section lz-quien-sec"><div class="container" style="max-width:860px">
-<div class="lz-quien"><div class="lz-inicial" aria-hidden="true">L</div><div>
-<span class="eyebrow">Tu primer contacto</span>
-<h2>¿Quién es Lorenzo?</h2>
-<p class="lead">Lorenzo es el asesor de inversiones de Pulso Inversor. Te atiende por WhatsApp las 24 horas, los 7 días de la semana, para que no tengas que esperar un horario de oficina.</p>
-<ul class="lz-lista">
-<li>{_CHECK}<span>Resuelve tus consultas sobre cómo funciona invertir con Pulso Inversor.</span></li>
-<li>{_CHECK}<span>Conoce tus objetivos y el monto que te interesa invertir.</span></li>
-<li>{_CHECK}<span>Cuando quieras dar el siguiente paso, coordina tu reunión con un asesor del equipo.</span></li>
-</ul>
-<a class="btn btn-primary btn-xl" href="{wa}" target="_blank" rel="noopener" data-origen="lorenzo">Habla con Lorenzo por WhatsApp</a>
-</div></div></div></section>'''
-        nota = 'Te atiende Lorenzo, nuestro asesor de inversiones, disponible las 24 horas, los 7 días de la semana. Sin compromiso: no te pedimos decidir en la conversación.'
-        paso1 = 'Te atiende Lorenzo, nuestro asesor de inversiones, disponible las 24 horas, los 7 días de la semana. Conoce tus objetivos y resuelve tus primeras consultas.'
-    if embudo:
-        # Video que parte solo y en silencio; al tocarlo (aviso "activar el sonido") vuelve al inicio con sonido.
-        corto = alt.split()[0]
-        video = f'''<figure class="lpg-video lpg-vertical lpg-vsl"><div class="vsl-marco"><video autoplay muted loop playsinline preload="auto" poster="assets/media/{medio}.jpg"><source src="assets/media/{medio}.mp4" type="video/mp4"></video>
-  <button class="vsl-play" type="button" aria-label="Activar el sonido del video de {corto}"><span class="vsl-texto"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Toca para activar el sonido</span></button>
-  <div class="vsl-fin" hidden><p>¿Quieres saber si esto es para ti?</p><span class="vsl-sub">Lorenzo, nuestro asesor de inversiones, te atiende 24/7.</span><a class="btn btn-primary" href="{wa}" target="_blank" rel="noopener" data-origen="video">{_ICONO_WA} Habla con Lorenzo por WhatsApp</a><button class="vsl-otra" type="button">Ver de nuevo</button></div></div>
-  <figcaption>{video_txt}</figcaption></figure>'''
-        google_html = f'<span class="lpg-google">{google}</span>'
-        cierre = f'''<p style="display:flex;justify-content:center;margin-top:30px"><a class="btn btn-primary btn-xl" href="{wa}" target="_blank" rel="noopener" data-origen="pasos">Habla con Lorenzo por WhatsApp</a></p>
-<p class="small" style="text-align:center;margin-top:14px">{LEGAL_LP}</p>'''
-    else:
-        video = f'''<figure class="lpg-video{" lpg-vertical" if medio != "testimonio-gonzalo" else ""}"><video controls playsinline preload="none" poster="assets/media/{medio}.jpg"><source src="assets/media/{medio}.mp4" type="video/mp4"></video>
-  <figcaption>{video_txt}</figcaption></figure>'''
-        google_html = f'<a class="lpg-google" href="{GOOGLE_PERFIL}" target="_blank" rel="noopener" data-medir="resenas_google">{google}</a>'
-        cierre = f'''<p style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:30px"><a class="btn btn-primary btn-xl" href="{wa}" target="_blank" rel="noopener" data-origen="pasos">Habla con Lorenzo por WhatsApp</a> <a class="btn btn-outline btn-xl" href="simuladores.html" data-origen="pasos">Simular con mis números</a></p>
-<p class="small" style="text-align:center;margin-top:14px">{LEGAL_LP} <a href="verifica-a-pulso.html">Verifica a Pulso Inversor</a>.</p>'''
     ch = ''.join(f'<li>{_CHECK}<span>{c}</span></li>' for c in chips)
     body = f'''<div data-vc="{nombre_vc}" hidden></div>
-<section class="lpg-hero{" lpg-embudo" if embudo else ""}"><div class="container lpg-grid">
+<section class="lpg-hero"><div class="container lpg-grid">
   <div class="lpg-copy">
     <div class="lpg-quien"><img src="assets/media/{medio}{"-avatar" if medio != "testimonio-gonzalo" else ""}.jpg" alt="{alt}" width="72" height="72" fetchpriority="high"><span><strong>{kicker}</strong>{quien}</span></div>
     <h1>{h1}</h1>
     <p class="lpg-bajada">{bajada}</p>
     <a class="btn btn-primary btn-xl lpg-cta" href="{wa}" target="_blank" rel="noopener" data-origen="hero">{_ICONO_WA} Habla con Lorenzo por WhatsApp</a>
-    <p class="lpg-nota">{nota}</p>
+    <p class="lpg-nota">Te responde de inmediato. Sin compromiso: no te pedimos decidir en la conversación.</p>
     <ul class="lpg-confianza">{ch}</ul>
-    {google_html}
+    <a class="lpg-google" href="{GOOGLE_PERFIL}" target="_blank" rel="noopener" data-medir="resenas_google">{_ESTRELLAS} <strong>{GOOGLE_NOTA}</strong> en Google · {GOOGLE_TOTAL} opiniones</a>
   </div>
-  {video}
+  <figure class="lpg-video{" lpg-vertical" if medio != "testimonio-gonzalo" else ""}"><video controls playsinline preload="none" poster="assets/media/{medio}.jpg"><source src="assets/media/{medio}.mp4" type="video/mp4"></video>
+  <figcaption>{video_txt}</figcaption></figure>
 </div></section>
-{lorenzo}
 <section class="section" id="ejemplo"><div class="container" style="max-width:980px">
 <div class="title center"><span class="eyebrow">Qué respalda tu dinero</span><h2>Antes de invertir, deberías poder responder tres preguntas</h2>
 <p class="lead">Si alguien te ofrece invertir y no te las responde con documentos, no firmes. Tampoco con nosotros.</p></div>
@@ -1684,16 +1653,17 @@ def lp_gonzalo(slug, titulo, desc, kicker, h1, bajada, wa_texto, nombre_vc, chip
 <div class="card"><div class="card-icon">{icon('documento')}</div><h3>¿Qué queda a mi favor?</h3><p>Según el monto: un pagaré (desde $5 millones), una hipoteca inscrita (desde $25 millones) o la propiedad a tu nombre (desde $100 millones).</p></div>
 <div class="card"><div class="card-icon">{icon('reloj')}</div><h3>¿Cómo recupero mi dinero?</h3><p>Con un calendario de pagos por escrito, antes de firmar. Plazos de 12 a 27 meses, según la alternativa.</p></div>
 </div></div></section>
-{lp_resenas(embudo)}
+{lp_resenas()}
 <section class="section section-soft"><div class="container" style="max-width:860px">
 <div class="title center"><span class="eyebrow">Cómo empezar</span><h2>Así de simple, y sin apuro</h2></div>
-{pasos([('Nos escribes por WhatsApp', paso1),
+{pasos([('Nos escribes por WhatsApp', 'Te responde Lorenzo, el asistente de Pulso Inversor, para entender lo que buscas.'),
         ('Conversas con un asesor', 'Con nombre y apellido. Revisa tu situación y te dice con honestidad si esto es para ti hoy.'),
         ('Revisas una operación real', 'La propiedad, su tasación y los documentos. Te los llevas y los revisas con tu abogado.'),
         ('Firmas ante notario, solo si decides avanzar', 'Después recibes tus pagos en las fechas pactadas y un reporte cada trimestre.')])}
-{cierre}
+<p style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:30px"><a class="btn btn-primary btn-xl" href="{wa}" target="_blank" rel="noopener" data-origen="pasos">Habla con Lorenzo por WhatsApp</a> <a class="btn btn-outline btn-xl" href="simuladores.html" data-origen="pasos">Simular con mis números</a></p>
+<p class="small" style="text-align:center;margin-top:14px">{LEGAL_LP} <a href="verifica-a-pulso.html">Verifica a Pulso Inversor</a>.</p>
 </div></section>'''
-    page(slug, titulo, desc, body, scripts=VC_DIFERIDO + (VSL_JS if embudo else ''), landing=wa, embudo=embudo)
+    page(slug, titulo, desc, body, scripts=VC_DIFERIDO, landing=wa)
 
 VSL_JS = '\n<script src="assets/js/vsl.js" defer></script>'
 _CHIPS_LP = ['Desde $5 millones', 'Una propiedad real detrás de tu dinero', 'Firma ante notario']
@@ -1721,24 +1691,73 @@ lp_gonzalo('hipoteca-a-tu-favor.html', 'Una hipoteca a tu favor',
 
 
 # Testimonios de la campaña de tráfico de diciembre: t1.pulsoinversor.cl (Oscar) y t2.pulsoinversor.cl (Fadi).
-lp_gonzalo('testimonio-oscar.html', 'Oscar invierte con Pulso Inversor',
-           'Oscar es inversionista vigente de Pulso Inversor: le han cumplido los pagos y ya lo recomendó a sus cercanos. Conoce cómo invertir desde $5 millones con una propiedad real que respalda tu dinero.',
-           'Inversionista vigente de Pulso Inversor',
-           '“Me han cumplido los pagos.” <span class="accent">Todo ha salido como lo contraté.</span>',
-           'Oscar sigue invirtiendo con Pulso Inversor y ya se lo recomendó a sus cercanos. Tu dinero financia una operación concreta, respaldada por una propiedad real, y puedes empezar desde $5 millones.',
-           'Hola, vi el video de Oscar y quiero saber cómo invertir con Pulso Inversor.',
-           'Testimonio Oscar', _CHIPS_LP,
-           quien='Oscar, inversionista de Pulso Inversor', medio='testimonio-oscar', alt='Oscar',
-           video_txt='Mira el testimonio completo de Oscar (1 minuto).', embudo=True)
-lp_gonzalo('testimonio-fadi.html', 'Fadi eligió Pulso Inversor',
-           'Fadi buscó con pinza entre muchas alternativas y eligió Pulso Inversor por la transparencia y la confianza. Conoce cómo invertir desde $5 millones con una propiedad real que respalda tu dinero.',
-           'Buscó con pinza antes de invertir',
-           '“Busqué con pinza entre miles de empresas.” <span class="accent">Eligió Pulso Inversor.</span>',
-           'Para Fadi lo que más pesa es la transparencia y la confianza: conocer al equipo, uno por uno, y revisar todo antes de firmar. Puedes empezar desde $5 millones.',
-           'Hola, vi el video de Fadi y quiero saber cómo invertir con Pulso Inversor.',
-           'Testimonio Fadi', _CHIPS_LP,
-           quien='Fadi Layous, inversionista de Pulso Inversor', medio='testimonio-fadi', alt='Fadi Layous',
-           video_txt='Mira el testimonio completo de Fadi (1 minuto).', embudo=True)
+# ---------------- Landings de embudo de los testimonios (t1 Oscar, t2 Fadi) ----------------
+# Solo hablan de confianza: no mencionan inversión, montos, rentabilidad, plazos ni garantías (decisión de la empresa).
+# Sin menú ni enlaces de salida; la única acción es WhatsApp con Lorenzo. Video que parte solo (assets/js/vsl.js).
+def lp_testimonio(slug, titulo, desc, kicker, quien, h1, bajada, wa_texto, nombre_vc, medio, nombre, video_txt):
+    wa = whatsapp(wa_texto)
+    chips = ['Un equipo con nombre y apellido', 'Todo por escrito, ante notario', 'Atención 24/7 por WhatsApp']
+    ch = ''.join(f'<li>{_CHECK}<span>{c}</span></li>' for c in chips)
+    body = f'''<div data-vc="{nombre_vc}" hidden></div>
+<section class="lpg-hero lpg-embudo"><div class="container lpg-grid">
+  <div class="lpg-copy">
+    <div class="lpg-quien"><img src="assets/media/{medio}-avatar.jpg" alt="{nombre}" width="72" height="72" fetchpriority="high"><span><strong>{kicker}</strong>{quien}</span></div>
+    <h1>{h1}</h1>
+    <p class="lpg-bajada">{bajada}</p>
+    <a class="btn btn-primary btn-xl lpg-cta" href="{wa}" target="_blank" rel="noopener" data-origen="hero">{_ICONO_WA} Habla con Lorenzo por WhatsApp</a>
+    <p class="lpg-nota">Te atiende Lorenzo, nuestro asesor, disponible las 24 horas, los 7 días de la semana. Sin compromiso.</p>
+    <ul class="lpg-confianza">{ch}</ul>
+    <span class="lpg-google">{_ESTRELLAS} <strong>{GOOGLE_NOTA}</strong> en Google · {GOOGLE_TOTAL} opiniones</span>
+  </div>
+  <figure class="lpg-video lpg-vertical lpg-vsl"><div class="vsl-marco"><video autoplay muted loop playsinline preload="auto" poster="assets/media/{medio}.jpg"><source src="assets/media/{medio}.mp4" type="video/mp4"></video>
+  <button class="vsl-play" type="button" aria-label="Activar el sonido del video de {nombre}"><span class="vsl-texto"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Toca para activar el sonido</span></button>
+  <div class="vsl-fin" hidden><p>¿Quieres conocernos?</p><span class="vsl-sub">Lorenzo, nuestro asesor, te atiende 24/7.</span><a class="btn btn-primary" href="{wa}" target="_blank" rel="noopener" data-origen="video">{_ICONO_WA} Habla con Lorenzo por WhatsApp</a><button class="vsl-otra" type="button">Ver de nuevo</button></div></div>
+  <figcaption>{video_txt}</figcaption></figure>
+</div></section>
+<section class="section lz-quien-sec"><div class="container" style="max-width:860px">
+<div class="lz-quien"><div class="lz-inicial" aria-hidden="true">L</div><div>
+<span class="eyebrow">Tu primer contacto</span>
+<h2>¿Quién es Lorenzo?</h2>
+<p class="lead">Lorenzo es el asesor de Pulso Inversor. Te atiende por WhatsApp las 24 horas, los 7 días de la semana, para que no tengas que esperar un horario de oficina.</p>
+<ul class="lz-lista">
+<li>{_CHECK}<span>Resuelve tus consultas sobre Pulso Inversor y nuestro equipo.</span></li>
+<li>{_CHECK}<span>Conoce lo que buscas y te orienta con claridad.</span></li>
+<li>{_CHECK}<span>Cuando quieras dar el siguiente paso, coordina tu reunión con un asesor del equipo.</span></li>
+</ul>
+<a class="btn btn-primary btn-xl" href="{wa}" target="_blank" rel="noopener" data-origen="lorenzo">Habla con Lorenzo por WhatsApp</a>
+</div></div></div></section>
+<section class="section"><div class="container" style="max-width:980px">
+<div class="title center"><span class="eyebrow">Por qué confían en nosotros</span><h2>La confianza se construye conociéndonos</h2></div>
+<div class="lp-tres">
+<div class="card"><div class="card-icon">{icon('manos')}</div><h3>Personas reales</h3><p>Conversas con un equipo con nombre y apellido, que puedes conocer en persona antes de tomar cualquier decisión.</p></div>
+<div class="card"><div class="card-icon">{icon('documento')}</div><h3>Todo por escrito</h3><p>Cada acuerdo queda en documentos firmados ante notario, que puedes revisar con calma y con tu abogado.</p></div>
+<div class="card"><div class="card-icon">{icon('reloj')}</div><h3>Sin apuro</h3><p>Nadie te pide decidir en la primera conversación. Tú defines los tiempos.</p></div>
+</div>
+<p style="text-align:center;margin-top:26px;font-size:17px"><span class="lpg-estrellas" aria-hidden="true">★★★★★</span> <strong>{GOOGLE_NOTA} de 5 en Google</strong>, con {GOOGLE_TOTAL} opiniones de personas que nos conocen.</p>
+</div></section>
+<section class="section section-soft"><div class="container" style="max-width:860px">
+<div class="title center"><span class="eyebrow">Cómo empezar</span><h2>Así de simple, y sin apuro</h2></div>
+{pasos([('Nos escribes por WhatsApp', 'Te atiende Lorenzo, nuestro asesor, disponible las 24 horas, los 7 días de la semana.'),
+        ('Conversas con un asesor del equipo', 'Con nombre y apellido. Resuelve tus dudas con calma y te cuenta cómo trabajamos.'),
+        ('Decides con toda la información', 'Revisas todo con tranquilidad, si quieres con tu abogado. Tú decides si avanzar.')])}
+<p style="display:flex;justify-content:center;margin-top:30px"><a class="btn btn-primary btn-xl" style="text-decoration:none" href="{wa}" target="_blank" rel="noopener" data-origen="pasos">Habla con Lorenzo por WhatsApp</a></p>
+</div></section>'''
+    page(slug, titulo, desc, body, scripts=VC_DIFERIDO + VSL_JS, landing=wa, embudo=True)
+
+lp_testimonio('testimonio-oscar.html', 'Oscar confió en Pulso Inversor',
+              'Oscar confió en Pulso Inversor y hoy nos recomienda a sus cercanos. Mira su testimonio y conversa con Lorenzo, nuestro asesor, por WhatsApp.',
+              'Confió en Pulso Inversor', 'Oscar, cliente de Pulso Inversor',
+              '“Todo ha salido como lo contraté.” <span class="accent">Oscar confió en nosotros.</span>',
+              'Oscar conoció a nuestro equipo, revisó todo con calma y decidió confiar en Pulso Inversor. Hoy nos recomienda a sus cercanos.',
+              'Hola, vi el video de Oscar y quiero conocer más de Pulso Inversor.',
+              'Testimonio Oscar', 'testimonio-oscar', 'Oscar', 'Mira el testimonio completo de Oscar (1 minuto).')
+lp_testimonio('testimonio-fadi.html', 'Fadi eligió confiar en Pulso Inversor',
+              'Fadi buscó con pinza y eligió confiar en Pulso Inversor por la transparencia y por conocer al equipo. Mira su testimonio y conversa con Lorenzo, nuestro asesor, por WhatsApp.',
+              'Buscó con pinza antes de decidir', 'Fadi Layous, cliente de Pulso Inversor',
+              '“Busqué con pinza entre miles de empresas.” <span class="accent">Fadi eligió confiar en nosotros.</span>',
+              'Para Fadi lo que más pesa es la transparencia y la confianza: conocer al equipo, uno por uno, y revisar todo antes de firmar.',
+              'Hola, vi el video de Fadi y quiero conocer más de Pulso Inversor.',
+              'Testimonio Fadi', 'testimonio-fadi', 'Fadi', 'Mira el testimonio completo de Fadi (1 minuto).')
 
 # ---------------- Enlaces del perfil de Instagram (/instagram) ----------------
 # Página simple para el enlace de la biografía de @pulsoinversorcl: sin menú, pie ni chat, pensada para celular.
