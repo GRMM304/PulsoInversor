@@ -16,6 +16,22 @@ class Cabeza { element(e) { e.prepend(STUB, { html: true }); } }
 class Cuerpo { element(e) { e.append(ETIQUETA, { html: true }); } }
 class Quitar { element(e) { e.remove(); } }
 
+// Los archivos estáticos de Workers no responden pedidos parciales (Range). Safari en iPhone los exige para
+// reproducir video, así que los .mp4 se recortan aquí y se responden con 206.
+async function conRango(request, res) {
+  if (res.status !== 200 || !/\.mp4$/i.test(new URL(request.url).pathname)) return res;
+  const h = new Headers(res.headers); h.set('Accept-Ranges', 'bytes');
+  const m = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get('Range') || '');
+  if (!m || (m[1] === '' && m[2] === '')) return new Response(res.body, { status: 200, headers: h });
+  const buf = await res.arrayBuffer(), total = buf.byteLength;
+  let ini, fin;
+  if (m[1] === '') { ini = Math.max(0, total - Number(m[2])); fin = total - 1; }
+  else { ini = Number(m[1]); fin = m[2] === '' ? total - 1 : Math.min(Number(m[2]), total - 1); }
+  if (ini >= total || ini > fin) { h.set('Content-Range', `bytes */${total}`); return new Response(null, { status: 416, headers: h }); }
+  h.set('Content-Range', `bytes ${ini}-${fin}/${total}`); h.set('Content-Length', String(fin - ini + 1));
+  return new Response(buf.slice(ini, fin + 1), { status: 206, headers: h });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -43,9 +59,9 @@ export default {
         return r;
       }
       if (!esArchivo) return Response.redirect('https://www.pulsoinversor.cl' + url.pathname + url.search, 302);
-      return env.ASSETS.fetch(request);
+      return conRango(request, await env.ASSETS.fetch(request));
     }
-    const res = await env.ASSETS.fetch(request);
+    const res = await conRango(request, await env.ASSETS.fetch(request));
     const r = new Response(res.body, res);
     r.headers.set('X-Robots-Tag', 'noindex, nofollow');
     r.headers.set('Cache-Control', 'no-store');
