@@ -224,6 +224,11 @@ src="https://www.facebook.com/tr?id=4384764601785320&ev=PageView&noscript=1"
         # Landings de testimonios: sin datos estructurados ni textos de "inversiones" en la cabecera.
         html = re.sub(r'<script type="application/ld\+json">.*?</script>\n?', '', html, flags=re.S)
         html = html.replace('Pulso Inversor: inversiones respaldadas por propiedades', 'Pulso Inversor')
+        # Vista previa al compartir (WhatsApp, redes): imagen propia del testimonio y URL de su dominio (t1/t2).
+        dominio = {'testimonio-oscar.html': 'https://t1.pulsoinversor.cl', 'testimonio-fadi.html': 'https://t2.pulsoinversor.cl'}.get(slug)
+        if dominio:
+            html = html.replace(seo.OG_IMAGEN, f'{dominio}/assets/img/og-{slug[:-5]}.jpg')
+            html = html.replace(seo.url_de(slug), dominio + '/')
     open(os.path.join(R, slug), 'w').write(html)
 
 def hero(crumb, h1, p, eyebrow=None):
@@ -1744,14 +1749,14 @@ def lp_testimonio(slug, titulo, desc, kicker, quien, h1, bajada, wa_texto, nombr
 </div></section>'''
     page(slug, titulo, desc, body, scripts=VC_DIFERIDO + VSL_JS, landing=wa, embudo=True)
 
-lp_testimonio('testimonio-oscar.html', 'Oscar confió en Pulso Inversor',
+lp_testimonio('testimonio-oscar.html', 'Oscar confió en nosotros',
               'Oscar confió en Pulso Inversor y hoy nos refiere a sus cercanos. Mira su testimonio y conversa con Lorenzo, nuestro asesor, por WhatsApp.',
               'Confió en Pulso Inversor', 'Oscar, cliente de Pulso Inversor',
               '“Todo ha salido como lo contraté.” <span class="accent">Oscar confió en nosotros.</span>',
               'Oscar conoció a nuestro equipo, revisó todo con calma y decidió confiar en Pulso Inversor. Hoy nos refiere a sus cercanos.',
               'Hola, vi el video de Oscar y quiero conocer más de Pulso Inversor.',
               'Testimonio Oscar', 'testimonio-oscar', 'Oscar', 'Mira el testimonio completo de Oscar (1 minuto).')
-lp_testimonio('testimonio-fadi.html', 'Fadi eligió confiar en Pulso Inversor',
+lp_testimonio('testimonio-fadi.html', 'Fadi eligió confiar en nosotros',
               'Fadi buscó con pinza y eligió confiar en Pulso Inversor por la transparencia y por conocer al equipo. Mira su testimonio y conversa con Lorenzo, nuestro asesor, por WhatsApp.',
               'Buscó con pinza antes de decidir', 'Fadi Layous, cliente de Pulso Inversor',
               '“Busqué con pinza entre miles de empresas.” <span class="accent">Fadi eligió confiar en nosotros.</span>',
