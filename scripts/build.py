@@ -1629,7 +1629,20 @@ def lp_gonzalo(slug, titulo, desc, kicker, h1, bajada, wa_texto, nombre_vc, chip
     google = f'{_ESTRELLAS} <strong>{GOOGLE_NOTA}</strong> en Google · {GOOGLE_TOTAL} opiniones'
     nota = 'Te responde de inmediato. Sin compromiso: no te pedimos decidir en la conversación.'
     paso1 = 'Te responde Lorenzo, el asistente de Pulso Inversor, para entender lo que buscas.'
+    lorenzo = ''
     if embudo:
+        lorenzo = f'''<section class="section lz-quien-sec"><div class="container" style="max-width:860px">
+<div class="lz-quien"><div class="lz-inicial" aria-hidden="true">L</div><div>
+<span class="eyebrow">Tu primer contacto</span>
+<h2>¿Quién es Lorenzo?</h2>
+<p class="lead">Lorenzo es el asesor de inversiones de Pulso Inversor. Te atiende por WhatsApp las 24 horas, los 7 días de la semana, para que no tengas que esperar un horario de oficina.</p>
+<ul class="lz-lista">
+<li>{_CHECK}<span>Resuelve tus consultas sobre cómo funciona invertir con Pulso Inversor.</span></li>
+<li>{_CHECK}<span>Conoce tus objetivos y el monto que te interesa invertir.</span></li>
+<li>{_CHECK}<span>Cuando quieras dar el siguiente paso, coordina tu reunión con un asesor del equipo.</span></li>
+</ul>
+<a class="btn btn-primary btn-xl" href="{wa}" target="_blank" rel="noopener" data-origen="lorenzo">Habla con Lorenzo por WhatsApp</a>
+</div></div></div></section>'''
         nota = 'Te atiende Lorenzo, nuestro asesor de inversiones, disponible las 24 horas, los 7 días de la semana. Sin compromiso: no te pedimos decidir en la conversación.'
         paso1 = 'Te atiende Lorenzo, nuestro asesor de inversiones, disponible las 24 horas, los 7 días de la semana. Conoce tus objetivos y resuelve tus primeras consultas.'
     if embudo:
@@ -1662,6 +1675,7 @@ def lp_gonzalo(slug, titulo, desc, kicker, h1, bajada, wa_texto, nombre_vc, chip
   </div>
   {video}
 </div></section>
+{lorenzo}
 <section class="section" id="ejemplo"><div class="container" style="max-width:980px">
 <div class="title center"><span class="eyebrow">Qué respalda tu dinero</span><h2>Antes de invertir, deberías poder responder tres preguntas</h2>
 <p class="lead">Si alguien te ofrece invertir y no te las responde con documentos, no firmes. Tampoco con nosotros.</p></div>

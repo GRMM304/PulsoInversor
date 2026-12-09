@@ -2534,3 +2534,12 @@ iframe[title="Webchat Widget"]{z-index:2147483000!important}
   .lpg-embudo .lpg-video figcaption{display:none}
 }
 @media (prefers-reduced-motion:reduce){.vsl-texto{animation:none}}
+.lz-quien-sec{padding-bottom:0}
+.lz-quien{display:flex;gap:28px;align-items:flex-start;background:#fff;border:1px solid var(--gray-200);border-radius:var(--radius-xl);padding:32px;box-shadow:var(--shadow-soft)}
+.lz-inicial{flex:none;display:grid;place-items:center;width:76px;height:76px;border-radius:50%;background:var(--green-900);color:var(--lime);font-size:34px;font-weight:900}
+.lz-quien h2{margin:6px 0 10px}
+.lz-quien .lead{margin-bottom:16px}
+.lz-lista{list-style:none;padding:0;margin:0 0 22px;display:grid;gap:10px}
+.lz-lista li{display:flex;gap:10px;align-items:flex-start;font-size:16px}
+.lz-lista svg{width:18px;height:18px;flex:none;margin-top:3px;color:var(--green-700,#2f6b4f)}
+@media (max-width:860px){.lz-quien{flex-direction:column;gap:14px;padding:24px 20px}.lz-inicial{width:60px;height:60px;font-size:26px}.lz-quien .btn{width:100%}}
