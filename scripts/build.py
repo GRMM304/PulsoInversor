@@ -1627,12 +1627,17 @@ def lp_gonzalo(slug, titulo, desc, kicker, h1, bajada, wa_texto, nombre_vc, chip
                alt='Gonzalo', video_txt='Mira la historia completa de Gonzalo (1 minuto).', embudo=False):
     wa = whatsapp(wa_texto)
     google = f'{_ESTRELLAS} <strong>{GOOGLE_NOTA}</strong> en Google · {GOOGLE_TOTAL} opiniones'
+    nota = 'Te responde de inmediato. Sin compromiso: no te pedimos decidir en la conversación.'
+    paso1 = 'Te responde Lorenzo, el asistente de Pulso Inversor, para entender lo que buscas.'
+    if embudo:
+        nota = 'Te atiende Lorenzo, nuestro asesor de inversiones, disponible las 24 horas, los 7 días de la semana. Sin compromiso: no te pedimos decidir en la conversación.'
+        paso1 = 'Te atiende Lorenzo, nuestro asesor de inversiones, disponible las 24 horas, los 7 días de la semana. Conoce tus objetivos y resuelve tus primeras consultas.'
     if embudo:
         # Video que parte solo y en silencio; al tocarlo (aviso "activar el sonido") vuelve al inicio con sonido.
         corto = alt.split()[0]
         video = f'''<figure class="lpg-video lpg-vertical lpg-vsl"><div class="vsl-marco"><video autoplay muted loop playsinline preload="auto" poster="assets/media/{medio}.jpg"><source src="assets/media/{medio}.mp4" type="video/mp4"></video>
   <button class="vsl-play" type="button" aria-label="Activar el sonido del video de {corto}"><span class="vsl-texto"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Toca para activar el sonido</span></button>
-  <div class="vsl-fin" hidden><p>¿Quieres saber si esto es para ti?</p><a class="btn btn-primary" href="{wa}" target="_blank" rel="noopener" data-origen="video">{_ICONO_WA} Habla con Lorenzo por WhatsApp</a><button class="vsl-otra" type="button">Ver de nuevo</button></div></div>
+  <div class="vsl-fin" hidden><p>¿Quieres saber si esto es para ti?</p><span class="vsl-sub">Lorenzo, nuestro asesor de inversiones, te atiende 24/7.</span><a class="btn btn-primary" href="{wa}" target="_blank" rel="noopener" data-origen="video">{_ICONO_WA} Habla con Lorenzo por WhatsApp</a><button class="vsl-otra" type="button">Ver de nuevo</button></div></div>
   <figcaption>{video_txt}</figcaption></figure>'''
         google_html = f'<span class="lpg-google">{google}</span>'
         cierre = f'''<p style="display:flex;justify-content:center;margin-top:30px"><a class="btn btn-primary btn-xl" href="{wa}" target="_blank" rel="noopener" data-origen="pasos">Habla con Lorenzo por WhatsApp</a></p>
@@ -1651,7 +1656,7 @@ def lp_gonzalo(slug, titulo, desc, kicker, h1, bajada, wa_texto, nombre_vc, chip
     <h1>{h1}</h1>
     <p class="lpg-bajada">{bajada}</p>
     <a class="btn btn-primary btn-xl lpg-cta" href="{wa}" target="_blank" rel="noopener" data-origen="hero">{_ICONO_WA} Habla con Lorenzo por WhatsApp</a>
-    <p class="lpg-nota">Te responde de inmediato. Sin compromiso: no te pedimos decidir en la conversación.</p>
+    <p class="lpg-nota">{nota}</p>
     <ul class="lpg-confianza">{ch}</ul>
     {google_html}
   </div>
@@ -1668,7 +1673,7 @@ def lp_gonzalo(slug, titulo, desc, kicker, h1, bajada, wa_texto, nombre_vc, chip
 {lp_resenas(embudo)}
 <section class="section section-soft"><div class="container" style="max-width:860px">
 <div class="title center"><span class="eyebrow">Cómo empezar</span><h2>Así de simple, y sin apuro</h2></div>
-{pasos([('Nos escribes por WhatsApp', 'Te responde Lorenzo, el asistente de Pulso Inversor, para entender lo que buscas.'),
+{pasos([('Nos escribes por WhatsApp', paso1),
         ('Conversas con un asesor', 'Con nombre y apellido. Revisa tu situación y te dice con honestidad si esto es para ti hoy.'),
         ('Revisas una operación real', 'La propiedad, su tasación y los documentos. Te los llevas y los revisas con tu abogado.'),
         ('Firmas ante notario, solo si decides avanzar', 'Después recibes tus pagos en las fechas pactadas y un reporte cada trimestre.')])}
