@@ -1745,10 +1745,10 @@ def lp_testimonio(slug, titulo, desc, kicker, quien, h1, bajada, wa_texto, nombr
     page(slug, titulo, desc, body, scripts=VC_DIFERIDO + VSL_JS, landing=wa, embudo=True)
 
 lp_testimonio('testimonio-oscar.html', 'Oscar confió en Pulso Inversor',
-              'Oscar confió en Pulso Inversor y hoy nos recomienda a sus cercanos. Mira su testimonio y conversa con Lorenzo, nuestro asesor, por WhatsApp.',
+              'Oscar confió en Pulso Inversor y hoy nos refiere a sus cercanos. Mira su testimonio y conversa con Lorenzo, nuestro asesor, por WhatsApp.',
               'Confió en Pulso Inversor', 'Oscar, cliente de Pulso Inversor',
               '“Todo ha salido como lo contraté.” <span class="accent">Oscar confió en nosotros.</span>',
-              'Oscar conoció a nuestro equipo, revisó todo con calma y decidió confiar en Pulso Inversor. Hoy nos recomienda a sus cercanos.',
+              'Oscar conoció a nuestro equipo, revisó todo con calma y decidió confiar en Pulso Inversor. Hoy nos refiere a sus cercanos.',
               'Hola, vi el video de Oscar y quiero conocer más de Pulso Inversor.',
               'Testimonio Oscar', 'testimonio-oscar', 'Oscar', 'Mira el testimonio completo de Oscar (1 minuto).')
 lp_testimonio('testimonio-fadi.html', 'Fadi eligió confiar en Pulso Inversor',
