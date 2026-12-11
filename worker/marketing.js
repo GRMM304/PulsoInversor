@@ -184,7 +184,7 @@ export async function sincronizarMarketing(env, { forzar = false, maxContactos =
   const ahora = Date.now();
   const hace = (min) => new Date(ahora - min * 6e4).toISOString();
   const nuevos = (await env.DB.prepare('SELECT COUNT(*) n FROM mkt_chats WHERE revisado IS NULL').first()).n || 0;
-  if (nuevos > maxContactos) maxContactos = Math.min(150, nuevos); // primera carga: más chats por pasada
+  if (nuevos > maxContactos) maxContactos = Math.min(100, nuevos); // primera carga: más chats por pasada
   const pendientes = (await env.DB.prepare(`SELECT contacto FROM mkt_chats WHERE creado >= ? AND (
       revisado IS NULL OR sucio = 1
       OR (ultimo_msg >= ? AND revisado < ?)
@@ -204,9 +204,10 @@ export async function sincronizarMarketing(env, { forzar = false, maxContactos =
     } catch (e) {
       out.errores++;
       console.error('marketing chat', contacto, e.message);
-      await env.DB.prepare('UPDATE mkt_chats SET revisado=? WHERE contacto=?').bind(new Date().toISOString(), contacto).run().catch(() => {});
+      // No se marca como revisado: se reintenta en la próxima pasada. Si respond.io está frenando, se corta aquí.
+      if (/429/.test(e.message)) break;
     }
-    await espera(250);
+    await espera(400);
   }
   // 3) Meta Ads (una vez por hora).
   if (forzar) Object.assign(out, await actualizarFuentes(env, { forzar: true }));
