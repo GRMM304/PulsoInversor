@@ -23,7 +23,7 @@ const ADMINS = [
   { email: 'ibarboza@grupomm.cl', nombre: 'Iván Barboza' },
   { email: 'frojas@grupomm.cl', nombre: 'Felipe Rojas' },
   { email: 'carlos@startlabweb.com', nombre: 'Carlos' },
-  { email: 'ebarria@grupomm.cl', nombre: 'ebarria' },
+  { email: 'ebarria@grupomm.cl', nombre: 'Eric Barría' },
 ];
 // Personas de Grupo MM que venden Pulso Inversor sin tramo de edad asignado (todavía sin leads ni agenda propia).
 const MARKETING = [
