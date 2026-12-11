@@ -12,17 +12,24 @@ import { vistaComentarios, rutaComentariosAdmin } from './comentarios.js';
 import { informeAsesor, PERIODOS_INFORME, vistaMarketing, vistaChatsPortal, sincronizarMarketing, listaPresenciales, bloquePresenciales, guardarPresencial, estadoPresencial } from './marketing.js';
 import { ASESORES, AGENDA_BREVO, RESENAS_GOOGLE, asesorDeReunion, esPrueba, SITIO, DEFAULT_SENDER, P, esc, clp, brevo, boton, plantilla } from './comun.js';
 
-// Quiénes entran. Los asesores salen de ASESORES (grupo 0 = Renato, grupo 1 = Pamela).
-// Por ahora (19-nov-2026) solo entran los administradores: Renato y Pamela quedan sin acceso (acceso: false)
-// hasta confirmar sus correos. Más adelante, cualquier persona @grupomm.cl podrá tener su espacio como asesor.
+// Quiénes entran (perfiles definidos por la usuaria el 2026-12-11):
+// - Administradora general (Erika, general: true): ve todo y puede "ver como" cualquier persona del portal.
+// - Administradores: ven todos los datos y gestionan (confirmar reuniones, inversiones, recursos).
+// - Marketing (rol 'admin' + perfil 'marketing'): ven todos los datos, presupuesto y estadísticas y publican noticias;
+//   no modifican registros de venta ni recursos.
+// - Asesores: solo sus propios leads, chats, reuniones y recursos.
 const ADMINS = [
-  { email: 'eorrego@grupomm.cl', nombre: 'Erika' },
+  { email: 'eorrego@grupomm.cl', nombre: 'Erika', general: true },
   { email: 'ibarboza@grupomm.cl', nombre: 'Iván Barboza' },
   { email: 'frojas@grupomm.cl', nombre: 'Felipe Rojas' },
   { email: 'carlos@startlabweb.com', nombre: 'Carlos' },
   { email: 'ebarria@grupomm.cl', nombre: 'ebarria' },
 ];
 // Personas de Grupo MM que venden Pulso Inversor sin tramo de edad asignado (todavía sin leads ni agenda propia).
+const MARKETING = [
+  { email: 'jortega@grupomm.cl', nombre: 'Jorge Ortega', perfil: 'marketing' },
+  { email: 'pcarasco@grupomm.cl', nombre: 'pcarasco', perfil: 'marketing' },
+];
 const VENDEDORES = [
   { email: 'jvalenzuela@grupomm.cl', nombre: 'Jessica Valenzuela', cargo: 'Asesora de inversiones', grupo: 3 }, // turno tarde, fines de semana y festivos
 ];
@@ -31,7 +38,11 @@ export const EQUIPO_PORTAL = [
   ...[0, 1].map((g) => ({ ...ASESORES[g].personas[0], grupo: g, rol: 'asesor', acceso: true })),
   ...VENDEDORES.map((v) => ({ ...v, rol: 'asesor', acceso: true })),
   ...ADMINS.map((a) => ({ ...a, rol: 'admin', acceso: true })),
+  ...MARKETING.map((a) => ({ ...a, rol: 'admin', acceso: true })),
 ];
+// Quién puede modificar registros de venta y recursos (administradores, no marketing).
+const gestiona = (yo) => yo.rol === 'admin' && yo.perfil !== 'marketing';
+const PERFIL_TXT = (p) => (p.general ? 'Administradora general' : p.perfil === 'marketing' ? 'Marketing' : p.rol === 'admin' ? 'Administrador' : 'Asesor');
 const persona = (email) => EQUIPO_PORTAL.find((p) => p.acceso && p.email === String(email || '').trim().toLowerCase()) || null;
 const ASESORES_PORTAL = EQUIPO_PORTAL.filter((p) => p.rol === 'asesor');
 
@@ -108,12 +119,21 @@ function ok(){b.textContent='¡Copiado!';setTimeout(function(){b.textContent=o},
 if(navigator.clipboard)navigator.clipboard.writeText(t).then(ok,function(){prompt('Copia el texto:',t)});else prompt('Copia el texto:',t)});
 var q=document.getElementById('buscar');if(q)q.addEventListener('input',function(){var v=q.value.toLowerCase();document.querySelectorAll('[data-fila]').forEach(function(f){f.style.display=f.textContent.toLowerCase().indexOf(v)>-1?'':'none'})});</script>`;
 
+function barraComo(yo) {
+  const real = yo._real || yo;
+  if (!real.general) return '';
+  const ops = EQUIPO_PORTAL.filter((x) => x.acceso).map((x) => `<option value="${esc(x.email)}"${x.email === yo.email ? ' selected' : ''}>${esc(x.nombre)} · ${PERFIL_TXT(x)}</option>`).join('');
+  return `<div style="background:${yo._real ? '#FFF3C4' : '#EEF2EC'};border-bottom:1px solid var(--b)"><div style="max-width:1200px;margin:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 16px;font-size:14px">
+<form method="get" action="/asesores/como" style="display:flex;gap:8px;align-items:center;margin:0"><label for="como" style="margin:0">Ver como</label><select id="como" name="e" style="width:auto;padding:6px 10px" onchange="this.form.submit()">${ops}</select><noscript><button class="btn peq">Ver</button></noscript></form>
+${yo._real ? `<span>Estás viendo el portal como <strong>${esc(yo.nombre)}</strong> (${PERFIL_TXT(yo)}). Solo lectura.</span><a class="btn peq" href="/asesores/como">Volver a mi vista</a>` : ''}</div></div>`;
+}
+
 function marco(yo, vista, cuerpo, q = '') {
   const tabs = [['inicio', 'Inicio'], ['chats', yo.rol === 'admin' ? 'Chats' : 'Mis chats'], ['reuniones', 'Reuniones'], ['leads', 'Leads'], ...(yo.rol === 'admin' ? [['marketing', 'Marketing'], ['encuestas', 'Encuestas']] : []), ['recursos', 'Recursos de venta'], ...(yo.rol === 'admin' ? [['noticias', 'Noticias'], ['comentarios', 'Comentarios']] : [])];
   return html(`<!DOCTYPE html><html lang="es-CL"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
 <title>Portal de asesores · Pulso Inversor</title><link rel="icon" href="/assets/img/favicon-32.png"><style>${CSS}</style></head><body>
 <header><div class="in"><div class="marca">Pulso Inversor · <span>Portal de asesores</span></div><div class="yo">${esc(yo.nombre)} · <a href="/asesores/salir">Salir</a></div></div></header>
-<nav><div class="in">${tabs.map(([k, t]) => `<a href="/asesores?v=${k}${q}" class="${k === vista ? 'on' : ''}">${t}</a>`).join('')}</div></nav>
+${barraComo(yo)}<nav><div class="in">${tabs.map(([k, t]) => `<a href="/asesores?v=${k}${q}" class="${k === vista ? 'on' : ''}">${t}</a>`).join('')}</div></nav>
 <main>${cuerpo}</main>${SCRIPT}</body></html>`);
 }
 
@@ -302,7 +322,7 @@ function bloqueAgenda(a) {
 
 function vistaReuniones(yo, ver, datos, dias, q) {
   const d = deAsesor(datos, ver), m = metricas(d, dias), equipo = !ver;
-  const puede = (r) => yo.rol === 'admin' || r.asesorNombre === yo.nombre;
+  const puede = (r) => gestiona(yo) || r.asesorNombre === yo.nombre;
   const hist = d.reus.filter((r) => Date.parse(r.fin || r.inicio) < Date.now() && Date.parse(r.inicio) >= Date.now() - dias * 864e5 && (r.realizada || r.cancelada));
   return `<h1>Reuniones</h1><p class="sub">${ver ? esc(ver.nombre) : 'Todo el equipo'}</p>
 <div class="barra">${selectorPeriodo('reuniones', dias, q)}${selectorAsesor(yo, 'reuniones', dias, ver)}</div>
@@ -463,7 +483,7 @@ function tarjetaRecurso(r, admin) {
 
 async function vistaRecursos(env, yo, ver) {
   const todos = [...recursosBase(ver || yo), ...(await recursosExtra(env))];
-  const admin = yo.rol === 'admin';
+  const admin = gestiona(yo);
   const cats = CATEGORIAS.filter((c) => todos.some((r) => r.categoria === c)).concat([...new Set(todos.map((r) => r.categoria))].filter((c) => !CATEGORIAS.includes(c)));
   let cuerpo = `<h1>Recursos de venta</h1><p class="sub">Todo lo que necesitas para acompañar a cada persona. Los mensajes ya traen tu nombre y tu enlace de agenda: solo completa lo que está entre [corchetes].</p>
 <input id="buscar" type="search" placeholder="Buscar recurso…" style="max-width:420px;margin:0 0 6px">`;
@@ -514,7 +534,7 @@ async function acceso(env, url) {
 async function confirmarDesdePortal(env, yo, url) {
   const rid = parseInt(url.searchParams.get('rid'), 10), r = url.searchParams.get('r') === 'no' ? 'no' : 'si';
   const rec = await env.DB.prepare('SELECT * FROM recordatorios WHERE id = ?').bind(rid).first();
-  if (!rec || (yo.rol !== 'admin' && asesorDe(rec) !== yo.nombre)) return ir('/asesores?v=reuniones');
+  if (!rec || (!gestiona(yo) && asesorDe(rec) !== yo.nombre)) return ir('/asesores?v=reuniones');
   const { firmar } = await import('./seguimiento.js');
   return ir(`/seguimiento/reunion?r=${r}&t=${encodeURIComponent(await firmar(env, { rid, f: Date.now() }))}`);
 }
@@ -523,7 +543,7 @@ async function invirtio(request, env, yo) {
   const f = await request.formData();
   const id = parseInt(f.get('id'), 10);
   const s = await env.DB.prepare('SELECT id, grupo FROM simulaciones WHERE id = ?').bind(id).first();
-  if (s && (yo.rol === 'admin' || Number(s.grupo) === yo.grupo)) {
+  if (s && (gestiona(yo) || Number(s.grupo) === yo.grupo)) {
     const { registrarInversion } = await import('./panel.js');
     await registrarInversion(env, id);
   }
@@ -550,12 +570,22 @@ export async function rutaAsesores(request, env, url) {
   if (p === '/asesores/entrar' && m === 'POST') return enviarAcceso(request, env);
   if (p === '/asesores/acceso') return acceso(env, url);
   if (p === '/asesores/salir') return ir('/asesores', { 'set-cookie': 'asesor_ses=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax' });
-  const yo = await sesionAsesor(request, env);
-  if (!yo) return pantallaLogin();
+  const real = await sesionAsesor(request, env);
+  if (!real) return pantallaLogin();
+  // "Ver como": la administradora general mira el portal exactamente como lo ve otra persona (solo lectura).
+  if (p === '/asesores/como' && real.general) {
+    const e = String(url.searchParams.get('e') || '').trim().toLowerCase();
+    const otro = e && e !== real.email ? persona(e) : null;
+    return ir('/asesores', { 'set-cookie': otro ? `asesor_como=${encodeURIComponent(otro.email)}; Path=/asesores; Max-Age=43200; HttpOnly; Secure; SameSite=Lax` : 'asesor_como=; Path=/asesores; Max-Age=0; HttpOnly; Secure; SameSite=Lax' });
+  }
+  const como = real.general && (request.headers.get('cookie') || '').match(/(?:^|;\s*)asesor_como=([^;]+)/);
+  const otro = como ? persona(decodeURIComponent(como[1])) : null;
+  const yo = otro && otro.email !== real.email ? { ...otro, _real: real } : real;
+  if (yo._real && (m !== 'GET' || p === '/asesores/reunion')) return marco(yo, 'inicio', '<h1>Solo lectura</h1><p class="sub">Estás viendo el portal como ' + esc(yo.nombre) + '. Para hacer cambios, vuelve a tu vista.</p>');
   if (p === '/asesores/reunion') return confirmarDesdePortal(env, yo, url);
   if (p === '/asesores/invirtio' && m === 'POST') return invirtio(request, env, yo);
-  if (p === '/asesores/recursos' && m === 'POST' && yo.rol === 'admin') return agregarRecurso(request, env, yo);
-  if (p === '/asesores/recursos/borrar' && m === 'POST' && yo.rol === 'admin') {
+  if (p === '/asesores/recursos' && m === 'POST' && gestiona(yo)) return agregarRecurso(request, env, yo);
+  if (p === '/asesores/recursos/borrar' && m === 'POST' && gestiona(yo)) {
     const f = await request.formData();
     await env.DB.prepare('DELETE FROM recursos WHERE id = ?').bind(parseInt(f.get('id'), 10)).run().catch(() => {});
     return ir('/asesores?v=recursos');

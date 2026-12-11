@@ -726,7 +726,7 @@ export async function estadoPresencial(request, env, yo) {
   const id = parseInt(f.get('id'), 10), e = String(f.get('estado') || '');
   if (!['realizada', 'no_asistio', 'cancelada'].includes(e)) return;
   const p = await env.DB.prepare('SELECT asesor FROM presenciales WHERE id = ?').bind(id).first();
-  if (p && (yo.rol === 'admin' || p.asesor === yo.nombre)) await env.DB.prepare('UPDATE presenciales SET estado = ? WHERE id = ?').bind(e, id).run();
+  if (p && ((yo.rol === 'admin' && yo.perfil !== 'marketing') || p.asesor === yo.nombre)) await env.DB.prepare('UPDATE presenciales SET estado = ? WHERE id = ?').bind(e, id).run();
 }
 
 /* ---------- Informe del asesor (botón en el portal: diario, semanal o mensual) ----------
