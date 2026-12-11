@@ -1,0 +1,307 @@
+// Pulso Inversor · Formularios de Meta (Lead Ads) → consolidado, match con asesor y mensajes.
+//
+// Meta avisa cada respuesta de formulario al mismo webhook de la app de Meta (/api/meta-comentarios, campo "leadgen"
+// de la página). Por cada respuesta (pedido de la usuaria 2026-12-11):
+//   1) Se guarda en D1 (tabla formularios) → pestaña "Formularios" del portal de asesores.
+//   2) Match con el asesor igual que el simulador: por edad (Renato hasta el corte, Pamela desde el corte) y Jessica
+//      en su turno (hábiles 18:00–23:59, fines de semana y festivos). Sin edad en el formulario → Lorenzo pregunta la
+//      edad (plantilla pulso_formulario_meta_edad) y deriva, como se hacía a mano.
+//   3) respond.io: contacto con etiqueta "Formulario Meta", conversación asignada al asesor y WhatsApp al lead con la
+//      plantilla PLANTILLA_ASESOR (solo si está aprobada; mientras no lo esté, el asesor recibe el aviso y escribe él).
+//   4) Correo al asesor con los datos del formulario.
+// Si la persona ya está en conversación con alguien en respond.io, no se reasigna ni se le escribe: solo se registra.
+// Si Meta o respond.io fallan, el cron lo reintenta (hasta 5 veces).
+//
+// Requisitos en Meta (developers.facebook.com, app de comentarios): Webhooks › Page › campo "leadgen" suscrito;
+// token de la página con permiso leads_retrieval; la página suscrita a la app con el campo leadgen (botón en el portal).
+
+import { VERSION } from './meta.js';
+import { ASESORES, asesoresPara, enTurnoJessica, brevo, plantilla, P, boton, esc, DEFAULT_SENDER, SITIO } from './comun.js';
+import { telefonoChile, CANAL_WHATSAPP, USUARIO_LORENZO } from './respondio.js';
+
+export const PLANTILLA_ASESOR = 'pulso_formulario_asesor';
+const PLANTILLA_EDAD = 'pulso_formulario_meta_edad';
+const USUARIOS_RIO = { 'Renato Vargas': 76274645, 'Pamela Herrera': 76274731, 'Jessica Valenzuela': 76253648 };
+const ETIQUETA = 'Formulario Meta';
+const RIO = 'https://api.respond.io/v2';
+
+let tablaLista = false;
+export async function tablaFormularios(env) {
+  if (tablaLista) return;
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS formularios (
+    leadgen_id TEXT PRIMARY KEY, creado TEXT, recibido TEXT, form_id TEXT, form_nombre TEXT, ad_id TEXT, ad_nombre TEXT, campana TEXT,
+    nombre TEXT, telefono TEXT, email TEXT, edad TEXT, monto TEXT, respuestas TEXT, asesor TEXT, estado TEXT, detalle TEXT,
+    intentos INTEGER DEFAULT 0, contacto TEXT, historico INTEGER DEFAULT 0)`).run();
+  tablaLista = true;
+}
+
+/* ---------- Meta ---------- */
+let tokenPagina = null;
+async function token(env) {
+  if (tokenPagina) return tokenPagina;
+  try {
+    const r = await fetch(`https://graph.facebook.com/${VERSION}/${env.META_PAGE_ID}?fields=access_token&access_token=${encodeURIComponent(env.META_PAGE_TOKEN)}`);
+    const d = await r.json();
+    tokenPagina = d.access_token || env.META_PAGE_TOKEN;
+  } catch (e) { tokenPagina = env.META_PAGE_TOKEN; }
+  return tokenPagina;
+}
+async function graph(env, ruta, { metodo = 'GET', cuerpo, tok } = {}) {
+  const t = tok || await token(env);
+  const sep = ruta.includes('?') ? '&' : '?';
+  const r = await fetch(`https://graph.facebook.com/${VERSION}/${ruta}${metodo === 'GET' ? sep + 'access_token=' + encodeURIComponent(t) : ''}`, metodo === 'GET' ? {} : {
+    method: metodo, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...(cuerpo || {}), access_token: t }),
+  });
+  const txt = await r.text();
+  if (!r.ok) throw new Error(`Meta ${r.status}: ${txt.replace(/EAA\w+/g, '[token]').slice(0, 300)}`);
+  return txt ? JSON.parse(txt) : {};
+}
+
+// Avisos "leadgen" dentro del webhook de la página.
+export function leadsDelAviso(d) {
+  const lista = [];
+  if (!d || d.object !== 'page') return lista;
+  for (const e of d.entry || []) for (const ch of e.changes || []) {
+    if (ch.field === 'leadgen' && ch.value && ch.value.leadgen_id) lista.push(String(ch.value.leadgen_id));
+  }
+  return lista;
+}
+
+const formNombres = new Map();
+async function nombreFormulario(env, id) {
+  if (!id) return '';
+  if (!formNombres.has(id)) formNombres.set(id, await graph(env, `${id}?fields=name`).then((f) => f.name || '', () => ''));
+  return formNombres.get(id);
+}
+
+// Lee los campos del formulario sin depender de cómo se llamen las preguntas.
+export function leerCampos(fieldData) {
+  const campos = (fieldData || []).map((f) => [String(f.name || ''), (f.values || []).join(', ')]);
+  const busca = (re) => (campos.find(([n]) => re.test(n.toLowerCase())) || [])[1] || '';
+  const nombre = busca(/^full_name$|nombre_completo|^nombre$/) || [busca(/^first_name$|^nombre$/), busca(/^last_name$|apellido/)].filter(Boolean).join(' ');
+  return {
+    nombre: nombre.trim(),
+    telefono: busca(/phone|tel[eé]fono|celular|whatsapp/),
+    email: busca(/e-?mail|correo/),
+    edad: busca(/edad|age|años/),
+    monto: busca(/monto|invertir|inversi[oó]n|capital/),
+    respuestas: campos,
+  };
+}
+
+// "Hasta 40" → 30; "41 a 50" → 41; "51 y más" → 51; "35" → 35. Sin número → null.
+export function edadDesdeTexto(t) {
+  const s = String(t || '').toLowerCase();
+  if (!s) return null;
+  if (/hasta|menos de|menor/.test(s)) return 30;
+  const n = s.match(/\d{2}/);
+  return n ? parseInt(n[0], 10) : null;
+}
+
+/* ---------- respond.io ---------- */
+async function rio(env, metodo, ruta, cuerpo) {
+  const r = await fetch(RIO + ruta, {
+    method: metodo, headers: { Authorization: 'Bearer ' + env.RESPONDIO_TOKEN, 'content-type': 'application/json', accept: 'application/json' },
+    body: cuerpo ? JSON.stringify(cuerpo) : undefined,
+  });
+  const t = await r.text();
+  if (r.status === 404 && metodo === 'GET') return null;
+  if (!r.ok) throw new Error(`respond.io ${metodo} ${ruta.split('/').slice(0, 3).join('/')} ${r.status}: ${t.slice(0, 200)}`);
+  try { return JSON.parse(t); } catch (e) { return {}; }
+}
+let cachePlantillas = null;
+export async function plantillasAprobadas(env) {
+  if (cachePlantillas && Date.now() - cachePlantillas.t < 10 * 60e3) return cachePlantillas.v;
+  const d = await rio(env, 'GET', `/space/channel/${CANAL_WHATSAPP}/template`);
+  const v = new Map(((d && d.items) || []).filter((t) => t.status === 'approved').map((t) => [t.name, t.languageCode || 'es_CL']));
+  cachePlantillas = { t: Date.now(), v };
+  return v;
+}
+
+/* ---------- Proceso de una respuesta ---------- */
+// historico = true: solo se guarda en el consolidado (importación de respuestas antiguas, sin mensajes ni asignación).
+export async function procesarLead(env, leadgenId, { historico = false } = {}) {
+  await tablaFormularios(env);
+  const ahora = new Date().toISOString();
+  await env.DB.prepare('INSERT OR IGNORE INTO formularios (leadgen_id, recibido, estado, intentos, historico) VALUES (?, ?, ?, 0, ?)').bind(leadgenId, ahora, 'recibido', historico ? 1 : 0).run();
+  const fila = await env.DB.prepare('SELECT estado, intentos, historico FROM formularios WHERE leadgen_id = ?').bind(leadgenId).first();
+  if (!fila || !['recibido', 'error'].includes(fila.estado)) return { omitido: 'ya procesado' };
+  const guardar = (campos) => {
+    const k = Object.keys(campos);
+    return env.DB.prepare(`UPDATE formularios SET ${k.map((x) => x + ' = ?').join(', ')} WHERE leadgen_id = ?`).bind(...k.map((x) => campos[x]), leadgenId).run();
+  };
+  let lead;
+  try {
+    lead = await graph(env, `${leadgenId}?fields=created_time,field_data,ad_id,ad_name,adset_name,campaign_name,form_id,platform`);
+  } catch (e) {
+    await guardar({ estado: 'error', detalle: 'No se pudo leer en Meta: ' + e.message.slice(0, 250), intentos: (fila.intentos || 0) + 1 });
+    return { error: e.message };
+  }
+  const c = leerCampos(lead.field_data);
+  const edadNum = edadDesdeTexto(c.edad);
+  const fono = telefonoChile(c.telefono);
+  const base = {
+    creado: lead.created_time ? new Date(lead.created_time).toISOString() : ahora, form_id: lead.form_id || '', form_nombre: await nombreFormulario(env, lead.form_id),
+    ad_id: lead.ad_id || '', ad_nombre: lead.ad_name || '', campana: lead.campaign_name || '', nombre: c.nombre.slice(0, 120),
+    telefono: fono ? fono.slice(3) : String(c.telefono || '').slice(0, 30), email: String(c.email || '').trim().toLowerCase().slice(0, 160),
+    edad: c.edad.slice(0, 60), monto: c.monto.slice(0, 80), respuestas: JSON.stringify(c.respuestas).slice(0, 4000),
+  };
+  if (fila.historico || historico) {
+    // Respuestas antiguas: se busca quién la atiende hoy en respond.io (si ya existe), sin tocar nada.
+    let asesor = '';
+    if (fono) { const ch = await env.DB.prepare('SELECT asesor, asignado FROM mkt_chats WHERE telefono = ? LIMIT 1').bind(fono.slice(3)).first().catch(() => null); asesor = (ch && (ch.asesor || ch.asignado)) || ''; }
+    await guardar({ ...base, asesor, estado: 'historico', detalle: 'Importado (sin mensajes)' });
+    return { ok: true, historico: true };
+  }
+
+  // Match (igual que el simulador). Sin edad y fuera del turno de Jessica → Lorenzo pregunta la edad y deriva.
+  const turno = enTurnoJessica(Date.now());
+  const persona = turno || edadNum != null ? asesoresPara(edadNum || 0, Date.now())[0] : null;
+  const asesor = persona ? persona.nombre : 'Lorenzo';
+  const pasos = [];
+  let estado = 'asignado', detalle = '';
+  try {
+    if (!env.RESPONDIO_TOKEN) throw new Error('falta RESPONDIO_TOKEN');
+    if (!fono) { estado = 'sin_telefono'; detalle = 'El teléfono del formulario no parece un celular chileno: no se pudo escribir por WhatsApp.'; }
+    else {
+      const id = encodeURIComponent('phone:' + fono);
+      const actual = await rio(env, 'GET', `/contact/${id}`);
+      const ocupado = actual && actual.assignee && actual.assignee.id && Number(actual.assignee.id) !== USUARIO_LORENZO;
+      if (ocupado) {
+        // Ya conversa con alguien del equipo: no se reasigna ni se le escribe de nuevo.
+        const quien = [actual.assignee.firstName, actual.assignee.lastName].filter(Boolean).join(' ');
+        await rio(env, 'POST', `/contact/${id}/tag`, [ETIQUETA]).catch(() => {});
+        await guardar({ ...base, asesor: quien || asesor, contacto: String(actual.id || ''), estado: 'ya_en_conversacion', detalle: `Ya estaba en conversación con ${quien || 'otra persona'} en respond.io: no se reasignó ni se le escribió.` });
+        await avisoAsesor(env, { ...base, asesor: quien }, 'ya_en_conversacion').catch((e) => console.error('formulario aviso', e.message));
+        return { ok: true, estado: 'ya_en_conversacion' };
+      }
+      const partes = (c.nombre || '').trim().split(/\s+/);
+      const contacto = await rio(env, 'POST', `/contact/create_or_update/${id}`, {
+        firstName: partes[0] || '', lastName: partes.slice(1).join(' '), phone: fono, email: base.email || undefined, language: 'es', countryCode: 'CL',
+      });
+      pasos.push('contacto');
+      await rio(env, 'POST', `/contact/${id}/tag`, [ETIQUETA]).then(() => pasos.push('etiqueta'), (e) => console.error('formulario etiqueta', e.message));
+      const aprobadas = await plantillasAprobadas(env);
+      const nombrePila = partes[0] || 'Hola';
+      if (persona && aprobadas.has(PLANTILLA_ASESOR)) {
+        await rio(env, 'POST', `/contact/${id}/message`, { channelId: CANAL_WHATSAPP, message: { type: 'whatsapp_template', template: {
+          name: PLANTILLA_ASESOR, languageCode: aprobadas.get(PLANTILLA_ASESOR),
+          components: [{ type: 'body', parameters: [{ type: 'text', text: nombrePila }, { type: 'text', text: `${persona.nombre}, ${String(persona.cargo || 'asesor de inversiones').toLowerCase()}` }] }],
+        } } });
+        pasos.push('mensaje');
+      } else if (!persona && aprobadas.has(PLANTILLA_EDAD)) {
+        await rio(env, 'POST', `/contact/${id}/message`, { channelId: CANAL_WHATSAPP, message: { type: 'whatsapp_template', template: { name: PLANTILLA_EDAD, languageCode: aprobadas.get(PLANTILLA_EDAD), components: [] } } });
+        pasos.push('mensaje lorenzo');
+      } else { estado = 'asignado_sin_mensaje'; detalle = `La plantilla ${PLANTILLA_ASESOR} aún no está aprobada: el asesor debe escribirle.`; }
+      const uid = persona ? USUARIOS_RIO[persona.nombre] : USUARIO_LORENZO;
+      if (uid) await rio(env, 'POST', `/contact/${id}/conversation/assignee`, { assignee: uid }).then(() => pasos.push('asignado'), (e) => { pasos.push('sin asignar'); console.error('formulario asignar', e.message); });
+      if (persona) await rio(env, 'POST', `/contact/${id}/lifecycle/update`, { name: 'Derivado a asesor' }).then(() => pasos.push('etapa'), () => {});
+      base.contacto = String((contacto && (contacto.contactId || contacto.id)) || (actual && actual.id) || '');
+    }
+  } catch (e) {
+    await guardar({ ...base, asesor, estado: 'error', detalle: (pasos.join(' > ') + ' · ' + e.message).slice(0, 300), intentos: (fila.intentos || 0) + 1 });
+    return { error: e.message };
+  }
+  await guardar({ ...base, asesor, estado, detalle: detalle || pasos.join(' > ') });
+  if (persona) await avisoAsesor(env, { ...base, asesor }, estado).catch((e) => console.error('formulario aviso', e.message));
+  return { ok: true, estado, asesor, pasos };
+}
+
+const ESTADO_TXT = {
+  asignado: 'Asignado y WhatsApp enviado', asignado_sin_mensaje: 'Asignado · falta escribirle', ya_en_conversacion: 'Ya estaba en conversación',
+  sin_telefono: 'Sin celular válido', error: 'Error (se reintenta)', recibido: 'Recibido', historico: 'Importado',
+};
+export const estadoTxt = (e) => ESTADO_TXT[e] || e || '';
+
+async function avisoAsesor(env, f, estado) {
+  const p = ASESORES.flatMap((g) => g.personas || []).find((x) => x.nombre === f.asesor);
+  if (!p || !p.email) return;
+  const filas = JSON.parse(f.respuestas || '[]').map(([n, v]) => `<tr><td style="padding:6px 8px;color:#4E5A56;font-size:13px;border-bottom:1px solid #E3E8E1">${esc(n.replace(/_/g, ' '))}</td><td style="padding:6px 8px;font-size:14px;border-bottom:1px solid #E3E8E1"><strong>${esc(v)}</strong></td></tr>`).join('');
+  const qué = estado === 'asignado' ? 'Ya le escribimos por WhatsApp presentándote como su asesor. Revisa el chat en respond.io y sigue la conversación.'
+    : estado === 'ya_en_conversacion' ? 'Esta persona ya estaba conversando contigo en respond.io: completó además un formulario. No le enviamos otro mensaje.'
+    : estado === 'sin_telefono' ? 'El celular del formulario no es válido, así que no pudimos escribirle por WhatsApp. Contáctala por correo o llamada.'
+    : 'Quedó asignada a ti en respond.io, pero todavía no le escribimos: envíale un mensaje (plantilla "hola_comoestas") y preséntate.';
+  await brevo(env, {
+    sender: { name: 'Pulso Inversor', email: env.SENDER_EMAIL || DEFAULT_SENDER }, to: [{ email: p.email, name: p.nombre }],
+    subject: `Nuevo lead de formulario Meta: ${f.nombre || 'sin nombre'}`,
+    htmlContent: plantilla({
+      preheader: `${f.nombre || 'Una persona'} completó un formulario de Meta y quedó asignada a ti.`,
+      eyebrow: 'Formulario de Meta', titulo: `${esc(f.nombre || 'Nuevo lead')} quedó asignado a ti`,
+      cuerpo: P(qué) + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 16px">${filas}</table>`
+        + P(`<span style="color:#4E5A56;font-size:13px">Formulario: ${esc(f.form_nombre || '—')} · Anuncio: ${esc(f.ad_nombre || '—')}</span>`),
+      botones: boton('Abrir respond.io', 'https://app.respond.io/') + ' ' + boton('Ver en el portal', `${SITIO}/asesores?v=formularios`, false),
+      pie: 'Aviso interno del equipo de Pulso Inversor.',
+    }),
+    tags: ['formulario-meta'],
+  }, f.email);
+}
+
+// Cron: reintenta las respuestas con error (máx. 5 intentos).
+export async function reintentarFormularios(env) {
+  await tablaFormularios(env);
+  const r = await env.DB.prepare("SELECT leadgen_id FROM formularios WHERE estado IN ('error', 'recibido') AND intentos < 5 AND recibido < ? LIMIT 10").bind(new Date(Date.now() - 2 * 60e3).toISOString()).all();
+  const ids = (r.results || []).map((x) => x.leadgen_id);
+  for (const id of ids) await procesarLead(env, id).catch((e) => console.error('formulario reintento', id, e.message));
+  return ids.length ? { reintentados: ids.length } : null;
+}
+
+/* ---------- Diagnóstico y configuración (portal, solo administradores) ---------- */
+export async function diagnostico(env) {
+  const r = { faltan: ['META_PAGE_TOKEN', 'META_PAGE_ID', 'META_APP_SECRET', 'META_WEBHOOK_TOKEN', 'RESPONDIO_TOKEN'].filter((k) => !env[k]) };
+  if (r.faltan.length) return r;
+  const t = await token(env);
+  r.permisos = await graph(env, `debug_token?input_token=${encodeURIComponent(t)}`, { tok: t }).then((d) => (d.data && d.data.scopes) || [], (e) => 'error: ' + e.message.slice(0, 160));
+  r.suscripcion = await graph(env, `${env.META_PAGE_ID}/subscribed_apps`).then((d) => (d.data || []).map((a) => ({ app: a.name || a.id, campos: a.subscribed_fields || [] })), (e) => 'error: ' + e.message.slice(0, 160));
+  r.formularios = await graph(env, `${env.META_PAGE_ID}/leadgen_forms?fields=id,name,status,leads_count&limit=100`).then((d) => d.data || [], (e) => 'error: ' + e.message.slice(0, 200));
+  r.plantilla = await plantillasAprobadas(env).then((m) => m.has(PLANTILLA_ASESOR), () => null);
+  await tablaFormularios(env);
+  r.ultimo = await env.DB.prepare('SELECT MAX(recibido) u, COUNT(*) n FROM formularios WHERE historico = 0').first();
+  return r;
+}
+
+// Suscribe la página a la app con el campo leadgen, sin quitar los campos que ya tenía (feed para comentarios, etc.).
+export async function activarLeadgen(env) {
+  const d = await graph(env, `${env.META_PAGE_ID}/subscribed_apps`);
+  const actuales = new Set(((d.data || [])[0] || {}).subscribed_fields || ['feed']);
+  actuales.add('leadgen');
+  return graph(env, `${env.META_PAGE_ID}/subscribed_apps`, { metodo: 'POST', cuerpo: { subscribed_fields: [...actuales].join(',') } });
+}
+
+// Trae al consolidado las respuestas de los últimos `dias` días de todos los formularios (sin mensajes ni asignación).
+export async function importarHistorico(env, dias = 30) {
+  await tablaFormularios(env);
+  const desde = Math.floor((Date.now() - dias * 864e5) / 1000);
+  const forms = (await graph(env, `${env.META_PAGE_ID}/leadgen_forms?fields=id,name&limit=100`)).data || [];
+  let n = 0;
+  for (const f of forms) {
+    let url = `${f.id}/leads?fields=id&limit=100&filtering=${encodeURIComponent(JSON.stringify([{ field: 'time_created', operator: 'GREATER_THAN', value: desde }]))}`;
+    for (let pag = 0; url && pag < 10; pag++) {
+      const d = await graph(env, url);
+      for (const l of d.data || []) {
+        const ya = await env.DB.prepare('SELECT 1 FROM formularios WHERE leadgen_id = ?').bind(l.id).first();
+        if (!ya) { await procesarLead(env, l.id, { historico: true }); n++; }
+      }
+      const sig = d.paging && d.paging.next;
+      url = sig ? sig.replace(/^https:\/\/graph\.facebook\.com\/v[\d.]+\//, '').replace(/([?&])access_token=[^&]*&?/, '$1') : null;
+    }
+  }
+  return { importados: n, formularios: forms.length };
+}
+
+export async function listaFormularios(env, { asesor, dias }) {
+  await tablaFormularios(env);
+  const desde = new Date(Date.now() - dias * 864e5).toISOString();
+  const q = asesor
+    ? env.DB.prepare('SELECT * FROM formularios WHERE COALESCE(creado, recibido) >= ? AND asesor = ? ORDER BY COALESCE(creado, recibido) DESC LIMIT 1000').bind(desde, asesor)
+    : env.DB.prepare('SELECT * FROM formularios WHERE COALESCE(creado, recibido) >= ? ORDER BY COALESCE(creado, recibido) DESC LIMIT 2000').bind(desde);
+  const filas = (await q.all()).results || [];
+  // Etapa actual en respond.io (por teléfono).
+  const tels = [...new Set(filas.map((f) => f.telefono).filter(Boolean))];
+  const etapas = new Map();
+  for (let i = 0; i < tels.length; i += 90) {
+    const parte = tels.slice(i, i + 90);
+    const r = await env.DB.prepare(`SELECT telefono, etapa, asesor_resp FROM mkt_chats WHERE telefono IN (${parte.map(() => '?').join(',')})`).bind(...parte).all().catch(() => ({ results: [] }));
+    for (const x of r.results || []) etapas.set(x.telefono, x);
+  }
+  return filas.map((f) => ({ ...f, rio: etapas.get(f.telefono) || null }));
+}

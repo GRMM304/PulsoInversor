@@ -19,6 +19,7 @@
 //   ANTHROPIC_API_KEY   (secreto)  clave de la API de Claude. Sin ella clasifica solo por palabras clave.
 
 import { VERSION } from './meta.js';
+import { leadsDelAviso, procesarLead } from './formularios.js';
 import { DEFAULT_SENDER, SITIO, WHATSAPP, WHATSAPP_TXT, esc, brevo, plantilla, P, bloqueResumen, boton } from './comun.js';
 
 const AVISO_NEGATIVOS = ['eorrego@grupomm.cl'];
@@ -275,6 +276,8 @@ export async function webhookComentarios(request, env, ctx) {
   let d; try { d = JSON.parse(cuerpo); } catch (e) { return new Response('ok'); }
   // Meta espera respuesta rápida: el trabajo sigue en segundo plano.
   ctx.waitUntil(Promise.all(comentariosDelAviso(d).map((c) => procesar(env, c).catch((e) => console.error('comentario', c.id, String(e).slice(0, 300))))));
+  // Respuestas de formularios de Meta (campo leadgen de la página): worker/formularios.js.
+  ctx.waitUntil(Promise.all(leadsDelAviso(d).map((id) => procesarLead(env, id).catch((e) => console.error('formulario', id, String(e).slice(0, 300))))));
   return new Response('ok');
 }
 
