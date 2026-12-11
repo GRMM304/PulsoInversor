@@ -635,6 +635,29 @@ function seccionChats(d) {
 ${ch.map((c) => `<tr data-fila><td>${esc(fCorta(c.primer_msg))}${c.fueraHorario ? '<br><small style="color:var(--g)">sin asesor de turno</small>' : ''}</td><td><strong>${esc(c.nombre || '(sin nombre)')}</strong></td><td>${esc(c.origenTxt)}</td><td>${dur(c.tLorenzo)}</td><td>${c.derivado ? esc(fCorta(c.derivado)) : '—'}</td><td>${esc(c.responsable || '—')}</td><td>${c.tAsesorHab != null ? `<span class="pill ${semaforo(c.tAsesorHab)}">${dur(c.tAsesorHab)} háb.</span><br><small style="color:var(--g)">real ${dur(c.tAsesor)}</small>` : c.derivado ? '<span class="pill no">Sin respuesta</span>' : '—'}</td><td>${esc(c.etapa || '—')}</td><td>${reu(c)}</td><td>${c.invirtio ? '<span class="pill ok">Invirtió</span>' : c.esperando && c.esperaMin > 10 ? `<span class="pill wait">Espera ${dur(c.esperaMin)}</span>` : ''}</td></tr>`).join('')}</tbody></table></div>`;
 }
 
+// Pestaña "Mis chats" del portal: cada asesor ve solo los chats de WhatsApp que atiende (respondió o tiene asignados);
+// un administrador ve los de todo el equipo o los de un asesor (nombre = null → todos).
+export async function vistaChatsPortal(env, nombre, dias) {
+  const d = enriquecer(await datosPanel(env, dias));
+  const k = nombre ? clavePersona(nombre) : null;
+  const mios = (c) => !k || clavePersona(c.responsable) === k || clavePersona(c.asignado) === k;
+  d.chats = d.chats.filter((c) => c.msgs_in > 0 && (k ? mios(c) : c.responsable));
+  const resp = d.chats.filter((c) => c.tAsesorHab != null);
+  const sinResp = d.chats.filter((c) => c.derivado && !c.asesor_resp);
+  const esperando = d.chats.filter((c) => c.esperando && c.esperaMin > 10);
+  let h = `<div class="kpis">
+${kpi(fmt(d.chats.length), 'Chats de WhatsApp', 'derivados por Lorenzo o tomados directo')}
+${kpi(dur(mediana(resp.map((c) => c.tAsesorHab))), 'Primera respuesta', 'mediana en horario de turno · real ' + dur(mediana(resp.map((c) => c.tAsesor))))}
+${kpi(pct(resp.filter((c) => c.tAsesorHab <= 15).length, resp.length), 'Respondidos en ≤ 15 min', resp.length + ' respondidos')}
+${kpi(fmt(sinResp.length), 'Derivados sin respuesta', '', sinResp.length ? '#F1B8B0' : '')}
+${kpi(fmt(esperando.length), 'Esperando respuesta ahora', '', esperando.length ? '#F1DE8A' : '')}
+${kpi(fmt(d.chats.filter((c) => c.agendo).length), 'Agendaron reunión', pct(d.chats.filter((c) => c.agendo).length, d.chats.length) + ' de los chats')}
+</div>`;
+  h += seccionEspera(d).replace('<h2>', '<h2 style="margin-top:22px">');
+  h += seccionChats(d).replace('Todos los chats del período con su recorrido.', nombre ? 'Tus chats del período con su recorrido.' : 'Chats atendidos por asesores en el período.');
+  return h;
+}
+
 const SECCIONES = [['resumen', 'Embudo'], ['tiempos', 'Tiempos de respuesta'], ['asesores', 'Comparar asesores'], ['espera', 'Esperando ahora'], ['anuncios', 'Anuncios Meta'], ['sitio', 'Sitio y landings (GA4)'], ['chats', 'Chats uno por uno']];
 
 export async function vistaMarketing(env, url, { publico = false } = {}) {
