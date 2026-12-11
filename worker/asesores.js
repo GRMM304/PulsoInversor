@@ -23,7 +23,7 @@ const ADMINS = [
 ];
 // Personas de Grupo MM que venden Pulso Inversor sin tramo de edad asignado (todavía sin leads ni agenda propia).
 const VENDEDORES = [
-  { email: 'jvalenzuela@grupomm.cl', nombre: 'Jessica Valenzuela', cargo: 'Asesora de inversiones' },
+  { email: 'jvalenzuela@grupomm.cl', nombre: 'Jessica Valenzuela', cargo: 'Asesora de inversiones', grupo: 3 }, // turno tarde, fines de semana y festivos
 ];
 export const EQUIPO_PORTAL = [
   ...[0, 1].map((g) => ({ ...ASESORES[g].personas[0], grupo: g, rol: 'asesor', acceso: false })),

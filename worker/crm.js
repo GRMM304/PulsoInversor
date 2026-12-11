@@ -5,6 +5,7 @@ import { json } from './comun.js';
 import { telefonoChile } from './respondio.js';
 import { vincularRefWa } from './refwa.js';
 import { marcarChat } from './marketing.js';
+import { enTurnoJessica } from './comun.js';
 
 export const LISTA_LEADS = 7;   // Brevo › Contactos › PULSO INVERSOR › "Leads Pulso Inversor (respond.io)"
 export const LISTA_SITIO = 8;   // Brevo › Contactos › PULSO INVERSOR › "Sitio · Dejaron sus datos en los simuladores"
@@ -151,6 +152,9 @@ export async function recibirRespondio(request, env, url) {
   await marcarChat(env, id).catch((e) => console.error('marketing marcar', e.message)); // panel de marketing: revisar este chat
   try {
     const r = await sincronizarContacto(env, id, { canal });
+    // Turno de Jessica (tarde, fines de semana y festivos): si el flujo de respond.io deriva a Renato o Pamela, se le
+    // reasigna la conversación a ella (pedido de la usuaria 2026-12-11).
+    await turnoJessica(env, r.contacto).catch((e) => console.error('turno jessica', e.message));
     await registrarHistorial(env, d, d.event_type || d.event || d.type, canal, r).catch((e) => console.error('crm historial', e.message));
     // Landings de campaña: si el primer mensaje trae "(ref. T1-XXXX)", se une el contacto al clic del anuncio.
     // Se revisa en cualquier aviso, pero solo mientras haya referencias sin vincular de los últimos 3 días.
@@ -162,6 +166,20 @@ export async function recibirRespondio(request, env, url) {
     console.error('respondio → brevo', id, e.message);
     return json({ ok: false }, 200); // 200 para que respond.io no desactive el webhook por un error puntual
   }
+}
+
+// ---------- Turno de Jessica ----------
+const USUARIO_JESSICA = 76253648;
+const ASESORES_DIA = [76274645, 76274731]; // Renato Vargas, Pamela Herrera
+async function turnoJessica(env, c) {
+  if (!c || !c.id || !c.assignee || !ASESORES_DIA.includes(Number(c.assignee.id)) || !enTurnoJessica()) return;
+  // Solo chats que el flujo acaba de derivar: etapa "Derivado a asesor" (o sin etapa avanzada).
+  if (c.lifecycle && !/derivado|consulta nueva|recopilaci/i.test(c.lifecycle)) return;
+  const r = await fetch(`https://api.respond.io/v2/contact/id:${c.id}/conversation/assignee`, {
+    method: 'POST', headers: { Authorization: 'Bearer ' + env.RESPONDIO_TOKEN, 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify({ assignee: USUARIO_JESSICA }),
+  });
+  console.log('turno jessica', c.id, 'de', c.assignee.firstName, '→ Jessica', r.status, r.ok ? '' : (await r.text()).slice(0, 150));
 }
 
 // ---------- Reuniones → Brevo (CRM) ----------

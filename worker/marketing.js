@@ -8,7 +8,7 @@
 //    contacto como "sucio" para que se revise en la siguiente pasada.
 //  - Meta Ads vía Windsor.ai (WINDSOR_API_KEY): una vez por hora, por día y anuncio, en mkt_cache.
 //  - D1 propia: recordatorios (reuniones Brevo), presenciales (registradas en el portal), simulaciones, wa_ref.
-import { esc, ASESORES } from './comun.js';
+import { esc, ASESORES, tramosDelDia } from './comun.js';
 
 const RIO = 'https://api.respond.io/v2';
 const WINDSOR = 'https://connectors.windsor.ai';
@@ -30,7 +30,6 @@ const ORIGENES_TEXTO = [
   [/vi el video de/i, 'Landing de video'],
   [/agendar una reuni[oó]n con un ejecutivo/i, 'Botón "agendar con un ejecutivo"'],
 ];
-const HORARIO = { desde: 9, hasta: 18 }; // horario hábil del equipo, lunes a viernes (Chile)
 const DIAS_SINC = 120;                     // solo se sincronizan contactos creados en los últimos 120 días
 
 /* ---------- Tablas ---------- */
@@ -78,25 +77,29 @@ function desfase(ms) {
 const local = (ms) => new Date(ms + desfase(ms) * 36e5);
 const dd = (n) => String(n).padStart(2, '0');
 const diaMes = (ms) => { const l = local(ms); return dd(l.getUTCDate()) + '/' + dd(l.getUTCMonth() + 1); };
-// Minutos hábiles (lunes a viernes, 9:00–18:00 de Chile) entre dos instantes.
-export function minutosHabiles(a, b) {
+// Minutos dentro del turno de quien responde entre dos instantes. quien: 'equipo' (Renato y Pamela, días hábiles
+// 9:00–18:00) o 'turno' (Jessica: días hábiles 18:00–24:00, fines de semana y festivos todo el día). Ver comun.js.
+export function minutosHabiles(a, b, quien = 'equipo') {
   if (!a || !b || b <= a) return 0;
   const off = desfase(a) * 36e5;
   let total = 0;
   const la = a + off, lb = b + off;                 // "hora local" expresada como UTC
   let dia = Math.floor(la / 864e5) * 864e5;
   for (let i = 0; dia < lb && i < 400; i++, dia += 864e5) {
-    const w = new Date(dia).getUTCDay();
-    if (w === 0 || w === 6) continue;
-    const ini = Math.max(la, dia + HORARIO.desde * 36e5), fin = Math.min(lb, dia + HORARIO.hasta * 36e5);
-    if (fin > ini) total += (fin - ini) / 6e4;
+    const f = new Date(dia).toISOString().slice(0, 10), w = new Date(dia).getUTCDay();
+    for (const [d0, d1] of tramosDelDia(quien, f, w)) {
+      const ini = Math.max(la, dia + d0 * 36e5), fin = Math.min(lb, dia + d1 * 36e5);
+      if (fin > ini) total += (fin - ini) / 6e4;
+    }
   }
   return total;
 }
+// ¿Hay asesor de turno en ese instante? (equipo o Jessica)
 const enHorario = (ms) => {
-  const l = new Date(ms + desfase(ms) * 36e5), w = l.getUTCDay(), h = l.getUTCHours();
-  return w >= 1 && w <= 5 && h >= HORARIO.desde && h < HORARIO.hasta;
+  const l = local(ms), fecha = l.toISOString().slice(0, 10), hora = l.getUTCHours(), dow = l.getUTCDay();
+  return [...tramosDelDia('equipo', fecha, dow), ...tramosDelDia('turno', fecha, dow)].some(([x, y]) => hora >= x && hora < y);
 };
+const turnoDe = (nombre) => (/jessica/i.test(nombre || '') ? 'turno' : 'equipo');
 
 /* ---------- respond.io ---------- */
 async function rio(env, ruta, opciones = {}) {
@@ -380,10 +383,10 @@ function enriquecer(d) {
     c.tLorenzo = c.lorenzo_resp ? (Date.parse(c.lorenzo_resp) - t0) / 6e4 : null;
     c.tDerivacion = c.derivado ? (Date.parse(c.derivado) - t0) / 6e4 : null;
     c.tAsesor = c.asesor_resp && c.derivado ? (Date.parse(c.asesor_resp) - Date.parse(c.derivado)) / 6e4 : null;
-    c.tAsesorHab = c.asesor_resp && c.derivado ? minutosHabiles(Date.parse(c.derivado), Date.parse(c.asesor_resp)) : null;
+    c.tAsesorHab = c.asesor_resp && c.derivado ? minutosHabiles(Date.parse(c.derivado), Date.parse(c.asesor_resp), turnoDe(c.asesor)) : null;
     if (c.esperando && Date.now() - Date.parse(c.esperando) > 7 * 864e5) c.esperando = null; // más de 7 días: conversación abandonada, no "esperando"
     c.esperaMin = c.esperando ? (Date.now() - Date.parse(c.esperando)) / 6e4 : null;
-    c.esperaHab = c.esperando ? minutosHabiles(Date.parse(c.esperando), Date.now()) : null;
+    c.esperaHab = c.esperando ? minutosHabiles(Date.parse(c.esperando), Date.now(), turnoDe(c.asignado)) : null;
     c.responsable = c.asesor || (c.asignado && !/lorenzo/i.test(c.asignado) ? c.asignado : '');
     c.origenTxt = c.origen || (/formulario meta/i.test(c.etiquetas || '') ? 'Formulario Meta' : 'WhatsApp directo');
     c.fueraHorario = c.primer_msg ? !enHorario(Date.parse(c.primer_msg)) : false;
@@ -473,18 +476,18 @@ function seccionTiempos(d) {
   const dist = tramos.map(([t, lim], i) => ({ t, n: resp.filter((c) => c.tAsesorHab <= lim && (i === 0 || c.tAsesorHab > tramos[i - 1][1])).length }));
   const fuera = ch.filter((c) => c.fueraHorario);
   const porHora = Array.from({ length: 24 }, (_, hh) => ({ h: hh, n: ch.filter((c) => c._hora === hh).length }));
-  let h = `<h2>Tiempos de respuesta</h2><p class="sub">Lorenzo se mide desde el primer mensaje del cliente. El asesor se mide desde que Lorenzo deriva (o desde el último mensaje del cliente, si el asesor tomó el chat directo) hasta su primer mensaje. "Hábil" cuenta solo lunes a viernes de ${HORARIO.desde}:00 a ${HORARIO.hasta}:00.</p>
+  let h = `<h2>Tiempos de respuesta</h2><p class="sub">Lorenzo se mide desde el primer mensaje del cliente. El asesor se mide desde que Lorenzo deriva (o desde el último mensaje del cliente, si el asesor tomó el chat directo) hasta su primer mensaje. "Hábil" cuenta solo el turno de quien responde: Renato y Pamela, días hábiles de 9:00 a 18:00; Jessica, días hábiles de 18:00 a 24:00 más fines de semana y festivos.</p>
 <div class="kpis">
 ${kpi(dur(mediana(lz)), 'Lorenzo · mediana', 'promedio ' + dur(promedio(lz)))}
 ${kpi(dur(mediana(resp.map((c) => c.tAsesorHab))), 'Asesor · mediana hábil', 'promedio hábil ' + dur(promedio(resp.map((c) => c.tAsesorHab))))}
 ${kpi(dur(mediana(resp.map((c) => c.tAsesor))), 'Asesor · mediana real', 'incluye noches y fines de semana')}
 ${kpi(pct(resp.filter((c) => c.tAsesorHab <= 15).length, resp.length), 'Respondidos en ≤ 15 min hábiles', resp.length + ' chats respondidos')}
 ${kpi(fmt(sinResp.length), 'Derivados sin respuesta del asesor', sinResp.length ? 'revisar en "Esperando"' : '', sinResp.length ? '#F1B8B0' : '')}
-${kpi(pct(fuera.length, ch.length), 'Chats fuera de horario', 'los atiende solo Lorenzo hasta el día hábil siguiente')}
+${kpi(pct(fuera.length, ch.length), 'Chats sin asesor de turno', 'días hábiles de 0:00 a 9:00: los atiende solo Lorenzo')}
 </div>
 <div class="grid2" style="margin-top:14px">
 <div class="card"><strong>¿Cuánto tarda el asesor? (horario hábil)</strong>${barras(dist, (x) => x.t, (x) => x.n, { color: 'var(--v2)' })}</div>
-<div class="card"><strong>¿A qué hora escriben? (hora de Chile)</strong>${barras(porHora, (x) => (x.h % 3 ? '' : x.h + 'h'), (x) => x.n)}<p class="ley" style="margin:4px 0 0">Horario del equipo: ${HORARIO.desde}:00 a ${HORARIO.hasta}:00.</p></div>
+<div class="card"><strong>¿A qué hora escriben? (hora de Chile)</strong>${barras(porHora, (x) => (x.h % 3 ? '' : x.h + 'h'), (x) => x.n)}<p class="ley" style="margin:4px 0 0">Días hábiles: Renato y Pamela de 9:00 a 18:00; Jessica de 18:00 a 24:00. Fines de semana y festivos: Jessica.</p></div>
 </div>`;
   return h;
 }
@@ -629,7 +632,7 @@ function seccionChats(d) {
   return `<h2>Chats uno por uno (${ch.length})</h2><p class="sub">Todos los chats del período con su recorrido. Busca por nombre, asesor, origen o etapa.</p>
 <div class="barra"><input id="buscar" placeholder="Buscar" style="max-width:340px"></div>
 <div class="tabla"><table><thead><tr><th>Primer mensaje</th><th>Persona</th><th>Origen</th><th>Lorenzo</th><th>Derivado</th><th>Asesor</th><th>1ª respuesta asesor</th><th>Etapa</th><th>Reunión</th><th>Estado</th></tr></thead><tbody>
-${ch.map((c) => `<tr data-fila><td>${esc(fCorta(c.primer_msg))}${c.fueraHorario ? '<br><small style="color:var(--g)">fuera de horario</small>' : ''}</td><td><strong>${esc(c.nombre || '(sin nombre)')}</strong></td><td>${esc(c.origenTxt)}</td><td>${dur(c.tLorenzo)}</td><td>${c.derivado ? esc(fCorta(c.derivado)) : '—'}</td><td>${esc(c.responsable || '—')}</td><td>${c.tAsesorHab != null ? `<span class="pill ${semaforo(c.tAsesorHab)}">${dur(c.tAsesorHab)} háb.</span><br><small style="color:var(--g)">real ${dur(c.tAsesor)}</small>` : c.derivado ? '<span class="pill no">Sin respuesta</span>' : '—'}</td><td>${esc(c.etapa || '—')}</td><td>${reu(c)}</td><td>${c.invirtio ? '<span class="pill ok">Invirtió</span>' : c.esperando && c.esperaMin > 10 ? `<span class="pill wait">Espera ${dur(c.esperaMin)}</span>` : ''}</td></tr>`).join('')}</tbody></table></div>`;
+${ch.map((c) => `<tr data-fila><td>${esc(fCorta(c.primer_msg))}${c.fueraHorario ? '<br><small style="color:var(--g)">sin asesor de turno</small>' : ''}</td><td><strong>${esc(c.nombre || '(sin nombre)')}</strong></td><td>${esc(c.origenTxt)}</td><td>${dur(c.tLorenzo)}</td><td>${c.derivado ? esc(fCorta(c.derivado)) : '—'}</td><td>${esc(c.responsable || '—')}</td><td>${c.tAsesorHab != null ? `<span class="pill ${semaforo(c.tAsesorHab)}">${dur(c.tAsesorHab)} háb.</span><br><small style="color:var(--g)">real ${dur(c.tAsesor)}</small>` : c.derivado ? '<span class="pill no">Sin respuesta</span>' : '—'}</td><td>${esc(c.etapa || '—')}</td><td>${reu(c)}</td><td>${c.invirtio ? '<span class="pill ok">Invirtió</span>' : c.esperando && c.esperaMin > 10 ? `<span class="pill wait">Espera ${dur(c.esperaMin)}</span>` : ''}</td></tr>`).join('')}</tbody></table></div>`;
 }
 
 const SECCIONES = [['resumen', 'Embudo'], ['tiempos', 'Tiempos de respuesta'], ['asesores', 'Comparar asesores'], ['espera', 'Esperando ahora'], ['anuncios', 'Anuncios Meta'], ['sitio', 'Sitio y landings (GA4)'], ['chats', 'Chats uno por uno']];

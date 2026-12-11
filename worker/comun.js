@@ -43,6 +43,8 @@ export const ASESORES = [
     { nombre: 'Iván Barboza', cargo: 'Cofundador', email: 'ibarboza@grupomm.cl' },
     { nombre: 'Felipe Rojas', cargo: 'Cofundador', email: 'frojas@grupomm.cl' },
   ] },
+  // Grupo 3: turno de tarde, fines de semana y festivos (ver enTurnoJessica). Sin agenda Brevo: coordina por WhatsApp.
+  { turno: true, personas: [{ nombre: 'Jessica Valenzuela', cargo: 'Asesora de inversiones', email: 'jvalenzuela@grupomm.cl' }] },
 ];
 // Reconoce al asesor por el nombre de la reunión de Brevo (ej. "Renato Vargas", "Reunión con Pamela").
 const sinTildes = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -54,10 +56,42 @@ export function asesorDeReunion(nombreReunion) {
   }
   return null;
 }
+// ---------- Turnos (pedido de la usuaria 2026-12-11) ----------
+// Renato y Pamela: lunes a viernes hábiles de 9:00 a 18:00 (Chile).
+// Jessica Valenzuela: lunes a viernes hábiles de 18:00 a 23:59, y sábados, domingos y festivos todo el día.
+// En su turno recibe TODOS los leads (simulador y WhatsApp), sin importar edad ni monto. Entre 0:00 y 9:00 de un día hábil
+// no hay asesor de turno: atiende solo Lorenzo y el lead queda con Renato o Pamela según la edad.
+// Festivos de Chile (revisar cada año; los "movibles" van en la fecha en que se descansa).
+export const FERIADOS = new Set([
+  '2026-12-08', '2026-12-25',
+  '2027-01-01', '2027-03-26', '2027-03-27', '2027-05-01', '2027-05-21', '2027-06-21', '2027-06-28', '2027-07-16',
+  '2027-08-15', '2027-09-18', '2027-09-19', '2027-10-11', '2027-10-31', '2027-11-01', '2027-12-08', '2027-12-25',
+]);
+export const GRUPO_TURNO = 3; // ASESORES[3] = Jessica Valenzuela
+const ZONA_CL = 'America/Santiago';
+// Fecha (AAAA-MM-DD), hora y día de la semana (0 = domingo) en Chile.
+export function horaChile(ms = Date.now()) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: ZONA_CL, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23', weekday: 'short' }).formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
+  const dow = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }[p.weekday];
+  return { fecha: `${p.year}-${p.month}-${p.day}`, hora: Number(p.hour) % 24, dow };
+}
+export const esDiaHabil = (fecha, dow) => dow >= 1 && dow <= 5 && !FERIADOS.has(fecha);
+// Tramos [desde, hasta) en horas de un día según quién: 'equipo' (Renato y Pamela) o 'turno' (Jessica).
+export function tramosDelDia(quien, fecha, dow) {
+  const habil = esDiaHabil(fecha, dow);
+  if (quien === 'turno') return habil ? [[18, 24]] : [[0, 24]];
+  return habil ? [[9, 18]] : [];
+}
+export function enTurnoJessica(ms = Date.now()) {
+  const { fecha, hora, dow } = horaChile(ms);
+  return tramosDelDia('turno', fecha, dow).some(([a, b]) => hora >= a && hora < b);
+}
+
 export const EDAD_CORTE = 40;
 // La edad llega como rango ("18 a 29" … "60 o más"); se usa el límite inferior. Menos de 40 → grupo 0; 40 o más → grupo 1.
 export const edadMin = (edad) => parseInt(String(edad ?? ''), 10) || 0;
-export const asesoresPara = (edad) => (edadMin(edad) >= EDAD_CORTE ? ASESORES[1] : ASESORES[0]).personas;
+// En el turno de Jessica todo lead va a ella; si no, por edad.
+export const asesoresPara = (edad, ms = Date.now()) => (enTurnoJessica(ms) ? ASESORES[GRUPO_TURNO] : edadMin(edad) >= EDAD_CORTE ? ASESORES[1] : ASESORES[0]).personas;
 
 export const json = (obj, status = 200) => new Response(JSON.stringify(obj), {
   status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
