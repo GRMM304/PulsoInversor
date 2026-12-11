@@ -28,7 +28,7 @@ const ADMINS = [
 // Personas de Grupo MM que venden Pulso Inversor sin tramo de edad asignado (todavía sin leads ni agenda propia).
 const MARKETING = [
   { email: 'jortega@grupomm.cl', nombre: 'Jorge Ortega', perfil: 'marketing' },
-  { email: 'pcarasco@grupomm.cl', nombre: 'pcarasco', perfil: 'marketing' },
+  { email: 'pcarrasco@grupomm.cl', nombre: 'pcarrasco', perfil: 'marketing' },
 ];
 const VENDEDORES = [
   { email: 'jvalenzuela@grupomm.cl', nombre: 'Jessica Valenzuela', cargo: 'Asesora de inversiones', grupo: 3 }, // turno tarde, fines de semana y festivos
