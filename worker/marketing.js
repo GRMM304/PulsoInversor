@@ -537,13 +537,14 @@ ${ch.map((c) => `<tr data-fila><td>${esc(fCorta(c.primer_msg))}${c.fueraHorario 
 
 const SECCIONES = [['resumen', 'Embudo'], ['tiempos', 'Tiempos de respuesta'], ['asesores', 'Comparar asesores'], ['espera', 'Esperando ahora'], ['anuncios', 'Anuncios Meta'], ['chats', 'Chats uno por uno']];
 
-export async function vistaMarketing(env, url) {
+export async function vistaMarketing(env, url, { publico = false } = {}) {
+  const base = publico ? '/?' : '/asesores?v=marketing&';
   const dias = [7, 30, 90].includes(Number(url.searchParams.get('dias'))) ? Number(url.searchParams.get('dias')) : 30;
   const s = SECCIONES.some(([k]) => k === url.searchParams.get('s')) ? url.searchParams.get('s') : 'resumen';
   const d = enriquecer(await datosPanel(env, dias));
   const e = d.estado || {};
-  let h = `<h1>Marketing · flujo completo</h1><p class="sub">Anuncio en Meta → landing → WhatsApp → Lorenzo → asesor → reunión (Brevo o presencial) → inversión. Solo lo ven los administradores.</p>
-<div class="barra">${[7, 30, 90].map((x) => `<a class="chip ${x === dias ? 'on' : ''}" href="/asesores?v=marketing&s=${s}&dias=${x}">Últimos ${x} días</a>`).join('')}<form method="post" action="/asesores/marketing/actualizar" style="display:inline"><input type="hidden" name="volver" value="/asesores?v=marketing&s=${s}&dias=${dias}"><button class="btn peq" type="submit" title="Revisa en respond.io los chats con actividad reciente y recarga Meta">Actualizar ahora</button></form></div><div class="barra">${SECCIONES.map(([k, t]) => `<a class="chip ${k === s ? 'on' : ''}" href="/asesores?v=marketing&s=${k}&dias=${dias}">${t}</a>`).join('')}</div>`;
+  let h = `<h1>Marketing · flujo completo</h1><p class="sub">Anuncio en Meta → landing → WhatsApp → Lorenzo → asesor → reunión (Brevo o presencial) → inversión.</p>
+<div class="barra">${[7, 30, 90].map((x) => `<a class="chip ${x === dias ? 'on' : ''}" href="${base}s=${s}&dias=${x}">Últimos ${x} días</a>`).join('')}${publico ? '' : `<form method="post" action="/asesores/marketing/actualizar" style="display:inline"><input type="hidden" name="volver" value="/asesores?v=marketing&s=${s}&dias=${dias}"><button class="btn peq" type="submit" title="Revisa en respond.io los chats con actividad reciente y recarga Meta">Actualizar ahora</button></form>`}</div><div class="barra">${SECCIONES.map(([k, t]) => `<a class="chip ${k === s ? 'on' : ''}" href="${base}s=${k}&dias=${dias}">${t}</a>`).join('')}</div>`;
   if (!e.n) h += `<div class="aviso"><strong>El panel se está llenando.</strong> La primera sincronización con respond.io se hace por partes (60 chats cada 5 minutos). En unos minutos aparecen los datos.</div>`;
   else if (e.sin) h += `<div class="aviso">Sincronizando: faltan ${e.sin} chats por revisar (60 cada 5 minutos).</div>`;
   h += s === 'tiempos' ? seccionTiempos(d) : s === 'asesores' ? seccionAsesores(d) : s === 'espera' ? seccionEspera(d) : s === 'anuncios' ? seccionAnuncios(d) : s === 'chats' ? seccionChats(d) : seccionResumen(d, dias);

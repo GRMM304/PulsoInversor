@@ -386,6 +386,16 @@ export default {
     }
     // Presentación "Garantía Hipotecaria": solo en garantia.pulsoinversor.cl, sin clave (abierta con el enlace), no indexada
     // ni enlazada desde el sitio. Fuente fuera del repo (~/Documents/PulsoInversor-privado). En los otros dominios no existe.
+    // Panel de marketing (Meta → respond.io → asesor → reunión): mkt.pulsoinversor.cl, abierto sin clave (pedido de la
+    // usuaria 2026-12-11), no indexado. Solo lectura: sin formularios ni botón de actualizar.
+    if (url.hostname === 'mkt.pulsoinversor.cl') {
+      if (url.pathname === '/robots.txt') return new Response('User-agent: *\nDisallow: /\n', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
+      if (url.pathname === '/' && request.method === 'GET') {
+        const { paginaMarketingPublica } = await import('./asesores.js');
+        return paginaMarketingPublica(env, url);
+      }
+      return new Response('No encontrado', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8', 'x-robots-tag': 'noindex' } });
+    }
     if (url.hostname === 'garantia.pulsoinversor.cl') {
       if (url.pathname === '/robots.txt') return new Response('User-agent: *\nDisallow: /\n', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
       const cab = { 'x-robots-tag': 'noindex, nofollow', 'referrer-policy': 'no-referrer' };

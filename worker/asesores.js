@@ -115,6 +115,15 @@ function marco(yo, vista, cuerpo, q = '') {
 <main>${cuerpo}</main>${SCRIPT}</body></html>`);
 }
 
+// Panel de marketing abierto en mkt.pulsoinversor.cl (sin clave, pedido de la usuaria 2026-12-11; no indexado).
+export async function paginaMarketingPublica(env, url) {
+  const cuerpo = await vistaMarketing(env, url, { publico: true });
+  return html(`<!DOCTYPE html><html lang="es-CL"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Marketing · Pulso Inversor</title><link rel="icon" href="https://www.pulsoinversor.cl/assets/img/favicon-32.png"><style>${CSS}</style></head><body>
+<header><div class="in"><div class="marca">Pulso Inversor · <span>Panel de marketing</span></div></div></header>
+<main>${cuerpo}</main>${SCRIPT}</body></html>`);
+}
+
 function pantallaLogin(mensaje = '', error = false) {
   return html(`<!DOCTYPE html><html lang="es-CL"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
 <title>Portal de asesores · Pulso Inversor</title><link rel="icon" href="/assets/img/favicon-32.png"><style>${CSS}</style></head><body>
