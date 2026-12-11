@@ -327,7 +327,44 @@ ${reparto('¿Cómo lo contactaron?', res.map((x) => x.j.medio), ['WhatsApp', 'Ll
 }
 
 /* ---------- Recursos de venta ---------- */
-const CATEGORIAS = ['Presentaciones', 'Simuladores', 'Páginas para compartir', 'Mensajes para WhatsApp', 'Documentos', 'Capacitación', 'Herramientas internas'];
+const CATEGORIAS = ['Presentaciones', 'Simuladores', 'Páginas para compartir', 'Mensajes para WhatsApp', 'Script de WhatsApp (reactivación)', 'Script de correo (reactivación)', 'Script de llamada (cierre y venta)', 'Documentos', 'Capacitación', 'Herramientas internas'];
+
+// Scripts de reactivación y venta (PotencIA, diciembre 2026; PDF en Documentos/Pulso Inversor/Script Pulso Inversor).
+// [Ejecutivo] y el enlace del material se completan solos con el nombre del asesor y la presentación.
+function scripts(yoA) {
+  const ej = yoA ? yoA.nombre : '[Ejecutivo]';
+  const mat = PRESENTACION;
+  const W = 'Script de WhatsApp (reactivación)', M = 'Script de correo (reactivación)', L = 'Script de llamada (cierre y venta)';
+  const nota = 'No prometer ni sugerir rentabilidades.';
+  return [
+    { categoria: W, titulo: 'Reglas generales', descripcion: 'Enviar entre 9:00 y 20:00 hrs. Una sola pregunta por mensaje. Pasadas 24 horas sin respuesta del contacto, usar plantillas aprobadas en Meta. ' + nota },
+    { categoria: W, titulo: 'Mensaje 1 · Día 0', texto: `Hola [Nombre], soy ${ej} de Pulso Inversor. Hace unos días conversamos sobre invertir y no alcanzamos a agendar. ¿Sigues interesado/a?\n\nTe dejo el material de la empresa por si quieres revisarlo: ${mat} Si quieres avanzar, me avisas y coordinamos una reunión corta.` },
+    { categoria: W, titulo: 'Mensaje 2 · Día 2 a 3 sin respuesta', texto: `Hola [Nombre], ¿pudiste revisar el material? Si quieres, en 15 minutos te cuento cómo funciona y resuelvo tus dudas. ¿Te acomoda [día] a las [hora] o prefieres otro horario?` },
+    { categoria: W, titulo: 'Mensaje 3 · Día 7, cierre suave', texto: `[Nombre], no quiero molestarte. Dejo tu consulta abierta y el material a tu disposición. Cuando quieras retomar, escríbeme por aquí. ¡Que estés muy bien!` },
+    { categoria: W, titulo: 'Respuesta rápida · Pregunta por el monto', texto: 'Se puede partir desde $5 millones. ¿Te cuento cómo funciona en una reunión breve?' },
+    { categoria: W, titulo: 'Respuesta rápida · Busca un crédito', texto: 'Pulso Inversor no entrega créditos; es una alternativa para quienes tienen capital para invertir (desde $5 millones). Si ese es tu caso, con gusto te cuento más.' },
+    { categoria: W, titulo: 'Respuesta rápida · Pide más información', texto: `Claro. Te dejo el material ${mat} y, si quieres, un ejecutivo te explica en 15 minutos. ¿Qué día te acomoda?` },
+    { categoria: W, titulo: 'Respuesta rápida · Dice que lo está pensando', texto: 'Perfecto. ¿Qué información te ayudaría a decidir? Así te la preparo.' },
+    { categoria: W, titulo: 'Respuesta rápida · No le interesa', texto: 'Gracias por avisarme, [Nombre]. Queda el material por si más adelante te sirve. ¡Un abrazo!' },
+    { categoria: W, titulo: 'Plantillas en Meta', descripcion: 'Los mensajes 1 a 3 deben aprobarse como plantillas (categoría Utilidad o Marketing) con variables {{1}} nombre y {{2}} ejecutivo, antes de usarlos fuera de la ventana de 24 horas.' },
+    { categoria: M, titulo: 'Cuándo usarlo', descripcion: 'Leads que conversaron por WhatsApp, quedaron congelados en Recopilación de datos o Consulta nueva y no agendaron reunión. Enviar en horario hábil (martes a jueves, 9:00 a 11:00 hrs rinde mejor). Si no hay respuesta en 3 a 4 días, pasar a WhatsApp o llamada. No enviar más de un correo de reactivación por lead. No prometer ni sugerir rentabilidades en el correo ni en el material adjunto.' },
+    { categoria: M, titulo: 'Versión principal', asunto: '[Nombre], ¿sigues interesado en invertir con Pulso Inversor?', texto: `Hola [Nombre],\n\nTe escribo de Pulso Inversor. Conversamos hace unos días por WhatsApp sobre tu interés en invertir y quedó pendiente coordinar una reunión con un ejecutivo.\n\nQuería saber si todavía te interesa evaluar esta opción. Si es así, te dejo adjunto el material de la empresa para que lo revises con calma: cómo trabajamos, cómo se estructuran las inversiones y desde qué monto se puede partir (desde $5 millones).\n\nCuando quieras avanzar, responde este correo, escríbenos por WhatsApp o agenda directamente aquí: [Link agenda]. Si hoy no es el momento, no hay problema: el material queda contigo para cuando lo necesites.\n\nUn abrazo,\n${ej}\nPulso Inversor · pulsoinversor.cl · [Teléfono]`, descripcion: 'Adjuntar: Presentación Pulso Inversor (PDF).' },
+    { categoria: M, titulo: 'Versión para leads del gancho Hipoteca', asunto: '[Nombre], una aclaración sobre Pulso Inversor', texto: `Hola [Nombre],\n\nTe escribo de Pulso Inversor. Conversamos por WhatsApp y quería aclararte algo para que no pierdas tiempo: Pulso Inversor no otorga créditos hipotecarios ni préstamos. Somos una alternativa para personas que cuentan con capital para invertir, desde $5 millones.\n\nSi ese es tu caso y quieres conocer cómo funciona, te adjunto el material de la empresa y puedes agendar una conversación breve aquí: [Link agenda].\n\nSaludos,\n${ej}\nPulso Inversor · pulsoinversor.cl` },
+    { categoria: L, titulo: 'Objetivo', descripcion: 'Retomar el contacto, confirmar interés y capital disponible (desde $5 millones) y dejar una reunión con un asesor agendada durante la llamada. Duración objetivo: 5 a 8 minutos.' },
+    { categoria: L, titulo: '1. Apertura (15 segundos)', texto: `Hola [Nombre], habla ${ej} de Pulso Inversor. Conversamos por WhatsApp hace unos días sobre invertir. ¿Tienes 5 minutos?` },
+    { categoria: L, titulo: '2. Contexto', texto: 'Me quedó pendiente coordinar contigo y quería ver si sigues con interés en invertir.' },
+    { categoria: L, titulo: '3. Calificación', texto: '• ¿Qué te motivó a consultar?\n• ¿Cuentas con capital disponible, desde $5 millones?\n• ¿Qué plazo o horizonte tienes en mente?\n• ¿Has invertido antes? ¿En qué?\n• ¿Participa alguien más en la decisión?', descripcion: 'Si busca un crédito o no tiene capital: aclarar con respeto que Pulso no entrega créditos, agradecer y cerrar.' },
+    { categoria: L, titulo: '4. Propuesta de valor', texto: 'Por lo que me cuentas, [repetir su motivación]. Lo que hacemos en Pulso Inversor es [explicación breve y fiel al material de la empresa]. Lo ideal es que un asesor revise tu caso y te explique las alternativas con números, sin compromiso.', descripcion: 'No prometer ni sugerir rentabilidades. No dar cifras que no estén en el material oficial.' },
+    { categoria: L, titulo: '5. Objeción · Me da miedo invertir', texto: 'Es muy normal. Por eso la reunión es para que veas cómo funciona, quién está detrás y resuelvas dudas, sin presión.' },
+    { categoria: L, titulo: '5. Objeción · No tengo tiempo', texto: 'Son 15 minutos por videollamada o teléfono. ¿Qué día te acomoda más?' },
+    { categoria: L, titulo: '5. Objeción · Lo estoy pensando', texto: 'Perfecto. ¿Qué información te falta para decidir? Así la preparamos para la reunión.' },
+    { categoria: L, titulo: '5. Objeción · Ya invierto en otro lado', texto: 'Genial, es una buena base. Muchos inversionistas buscan diversificar; en la reunión puedes comparar.' },
+    { categoria: L, titulo: '5. Objeción · Envíame la información', texto: 'Claro, te la mando ahora. ¿Agendamos 15 minutos para el [día] y la vemos juntos?' },
+    { categoria: L, titulo: '6. Cierre', texto: 'Te propongo [día] a las [hora] con un asesor para ver tu caso. ¿Te funciona o prefieres [alternativa]? Te confirmo por WhatsApp ahora mismo.' },
+    { categoria: L, titulo: '7. Si no contesta · mensaje de voz', texto: `Hola [Nombre], te llama ${ej} de Pulso Inversor por tu consulta para invertir. Te escribo por WhatsApp para coordinar.`, descripcion: 'Enviar el WhatsApp 10 minutos después.' },
+    { categoria: L, titulo: '8. Registro posterior', descripcion: 'Anotar el resultado en respond.io y mover la etapa: Reunión agendada, Derivado a asesor, No interesado o No califica. Programar el siguiente contacto si queda pendiente.' },
+  ];
+}
 
 function recursosBase(a) {
   const yoA = a && a.rol === 'asesor' ? a : null;
@@ -353,6 +390,7 @@ function recursosBase(a) {
     { categoria: 'Herramientas internas', titulo: 'Bandeja de WhatsApp de Pulso Inversor', url: BANDEJA_WHATSAPP, descripcion: 'Aquí conversas con las personas desde el número de Pulso Inversor. Nunca desde tu WhatsApp personal.', soloAbrir: true },
     { categoria: 'Herramientas internas', titulo: 'Embudo de negocios en Brevo', url: 'https://app.brevo.com/crm/deals', descripcion: 'El negocio de cada lead avanza solo: nuevo lead, en conversación, reunión agendada, realizada, invirtió.', soloAbrir: true },
     { categoria: 'Herramientas internas', titulo: 'Mis reuniones en Brevo', url: 'https://app.brevo.com/meetings', descripcion: 'Tu calendario, disponibilidad y tipos de reunión.', soloAbrir: true },
+    ...scripts(yoA),
   ];
 }
 
@@ -366,9 +404,10 @@ function tarjetaRecurso(r, admin) {
   const botones = [];
   if (r.url) botones.push(`<a class="btn p peq" href="${esc(r.url)}" target="_blank" rel="noopener">Abrir</a>`);
   if (r.url && !r.soloAbrir) botones.push(`<button class="btn peq" data-copiar="${esc(r.url)}">Copiar enlace</button>`);
-  if (r.texto) botones.push(`<button class="btn p peq" data-copiar="${esc(r.texto)}">Copiar mensaje</button>`);
+  if (r.asunto) botones.push(`<button class="btn peq" data-copiar="${esc(r.asunto)}">Copiar asunto</button>`);
+  if (r.texto) botones.push(`<button class="btn p peq" data-copiar="${esc(r.texto)}">${r.asunto ? 'Copiar correo' : 'Copiar mensaje'}</button>`);
   if (admin && r.id) botones.push(`<form method="post" action="/asesores/recursos/borrar" style="display:inline" onsubmit="return confirm('¿Quitar este recurso?')"><input type="hidden" name="id" value="${r.id}"><button class="btn peq" type="submit">Quitar</button></form>`);
-  return `<div class="card rec" data-fila><h3>${esc(r.titulo)}</h3>${r.descripcion ? `<p>${esc(r.descripcion)}</p>` : ''}${r.texto ? `<pre>${esc(r.texto)}</pre>` : ''}<div class="acc">${botones.join(' ')}</div>${r.autor ? `<p style="font-size:12px">Agregado por ${esc(r.autor)} · ${esc(fFecha(r.creado))}</p>` : ''}</div>`;
+  return `<div class="card rec" data-fila><h3>${esc(r.titulo)}</h3>${r.descripcion ? `<p>${esc(r.descripcion)}</p>` : ''}${r.asunto ? `<p><strong>Asunto:</strong> ${esc(r.asunto)}</p>` : ''}${r.texto ? `<pre>${esc(r.texto)}</pre>` : ''}<div class="acc">${botones.join(' ')}</div>${r.autor ? `<p style="font-size:12px">Agregado por ${esc(r.autor)} · ${esc(fFecha(r.creado))}</p>` : ''}</div>`;
 }
 
 async function vistaRecursos(env, yo, ver) {
