@@ -8,7 +8,7 @@
 //    contacto como "sucio" para que se revise en la siguiente pasada.
 //  - Meta Ads vía Windsor.ai (WINDSOR_API_KEY): una vez por hora, por día y anuncio, en mkt_cache.
 //  - D1 propia: recordatorios (reuniones Brevo), presenciales (registradas en el portal), simulaciones, wa_ref.
-import { esc, clp, ASESORES } from './comun.js';
+import { esc, ASESORES } from './comun.js';
 
 const RIO = 'https://api.respond.io/v2';
 const WINDSOR = 'https://connectors.windsor.ai';
@@ -59,12 +59,25 @@ const correo = (e) => String(e || '').trim().toLowerCase();
 const iso = (ms) => (ms ? new Date(ms).toISOString() : null);
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// Desfase de Chile respecto de UTC (en horas) en un instante dado.
+// Desfase de Chile respecto de UTC (en horas) en un instante dado. Formateador único y caché por hora: crear
+// formateadores o usar toLocaleString miles de veces por página supera el límite de CPU del Worker (error 1102).
+const FMT_CL = new Intl.DateTimeFormat('en-US', { timeZone: TZ, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+const cacheDesfase = new Map();
 function desfase(ms) {
-  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: TZ, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
-  const local = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute);
-  return Math.round((local - ms) / 36e5);
+  const k = Math.floor(ms / 36e5);
+  let v = cacheDesfase.get(k);
+  if (v == null) {
+    const p = Object.fromEntries(FMT_CL.formatToParts(new Date(k * 36e5)).map((x) => [x.type, x.value]));
+    v = Math.round((Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute) - k * 36e5) / 36e5);
+    if (cacheDesfase.size > 5000) cacheDesfase.clear();
+    cacheDesfase.set(k, v);
+  }
+  return v;
 }
+// Hora de Chile como Date "corrida" (leer con getUTC*).
+const local = (ms) => new Date(ms + desfase(ms) * 36e5);
+const dd = (n) => String(n).padStart(2, '0');
+const diaMes = (ms) => { const l = local(ms); return dd(l.getUTCDate()) + '/' + dd(l.getUTCMonth() + 1); };
 // Minutos hábiles (lunes a viernes, 9:00–18:00 de Chile) entre dos instantes.
 export function minutosHabiles(a, b) {
   if (!a || !b || b <= a) return 0;
@@ -327,7 +340,9 @@ async function datosPanel(env, dias) {
 }
 
 /* ---------- Vista ---------- */
-const fmt = (n, d = 0) => Number(n || 0).toLocaleString('es-CL', { maximumFractionDigits: d, minimumFractionDigits: d });
+const NUM = [0, 1, 2].map((d) => new Intl.NumberFormat('es-CL', { maximumFractionDigits: d, minimumFractionDigits: d }));
+const fmt = (n, d = 0) => NUM[d].format(Number(n || 0));
+const clp = (n) => '$' + NUM[0].format(Math.round(n || 0));
 const pct = (a, b) => (b ? Math.round((a / b) * 100) + '%' : '—');
 const mediana = (xs) => { const v = xs.filter((x) => x != null && isFinite(x)).sort((a, b) => a - b); if (!v.length) return null; const m = Math.floor(v.length / 2); return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
 const promedio = (xs) => { const v = xs.filter((x) => x != null && isFinite(x)); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
@@ -339,7 +354,7 @@ function dur(min) {
   if (min < 60 * 24) { const t = Math.round(min), h = Math.floor(t / 60), m = t % 60; return h + ' h' + (m ? ' ' + m + ' min' : ''); }
   const t = Math.round(min / 60), d = Math.floor(t / 24), h = t % 24; return d + ' d' + (h ? ' ' + h + ' h' : '');
 }
-const fCorta = (s) => (s ? new Date(s).toLocaleString('es-CL', { timeZone: TZ, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }) : '');
+const fCorta = (s) => { if (!s) return ''; const ms = Date.parse(s), l = local(ms); return diaMes(ms) + ', ' + dd(l.getUTCHours()) + ':' + dd(l.getUTCMinutes()); };
 const kpi = (v, t, extra = '', tono = '') => `<div class="kpi"${tono ? ` style="border-color:${tono}"` : ''}><b>${v}</b><span>${t}</span>${extra ? `<small>${extra}</small>` : ''}</div>`;
 const semaforo = (minHab) => (minHab == null ? '' : minHab <= 15 ? 'ok' : minHab <= 60 ? 'wait' : 'no');
 
@@ -372,6 +387,7 @@ function enriquecer(d) {
     c.responsable = c.asesor || (c.asignado && !/lorenzo/i.test(c.asignado) ? c.asignado : '');
     c.origenTxt = c.origen || (/formulario meta/i.test(c.etiquetas || '') ? 'Formulario Meta' : 'WhatsApp directo');
     c.fueraHorario = c.primer_msg ? !enHorario(Date.parse(c.primer_msg)) : false;
+    if (c.primer_msg) { const ms = Date.parse(c.primer_msg); c._dia = diaMes(ms); c._hora = local(ms).getUTCHours(); }
   }
   return d;
 }
@@ -441,8 +457,8 @@ ${kpi(fmt(esperando.length), 'Esperando respuesta ahora', esperando.length ? 'el
   const porDia = [];
   const nDias = Math.min(dias, 31);
   for (let i = nDias - 1; i >= 0; i--) {
-    const dia = new Date(Date.now() - i * 864e5).toLocaleDateString('es-CL', { timeZone: TZ, day: '2-digit', month: '2-digit' });
-    porDia.push({ dia, n: ch.filter((c) => new Date(c.primer_msg).toLocaleDateString('es-CL', { timeZone: TZ, day: '2-digit', month: '2-digit' }) === dia).length });
+    const dia = diaMes(Date.now() - i * 864e5);
+    porDia.push({ dia, n: ch.filter((c) => c._dia === dia).length });
   }
   h += `<div class="card"><strong>Chats nuevos por día</strong>${nDias < dias ? ' <small>(últimos 31 días)</small>' : ''}${barras(porDia, (x) => (nDias > 14 ? x.dia.split(/\D/)[0] : x.dia), (x) => x.n)}</div></div>`;
   return h;
@@ -456,7 +472,7 @@ function seccionTiempos(d) {
   const tramos = [['≤ 5 min', 5], ['≤ 15 min', 15], ['≤ 1 h', 60], ['≤ 4 h', 240], ['≤ 1 día hábil', 540], ['Más', Infinity]];
   const dist = tramos.map(([t, lim], i) => ({ t, n: resp.filter((c) => c.tAsesorHab <= lim && (i === 0 || c.tAsesorHab > tramos[i - 1][1])).length }));
   const fuera = ch.filter((c) => c.fueraHorario);
-  const porHora = Array.from({ length: 24 }, (_, hh) => ({ h: hh, n: ch.filter((c) => Number(new Date(c.primer_msg).toLocaleString('en-US', { timeZone: TZ, hour: 'numeric', hourCycle: 'h23' })) === hh).length }));
+  const porHora = Array.from({ length: 24 }, (_, hh) => ({ h: hh, n: ch.filter((c) => c._hora === hh).length }));
   let h = `<h2>Tiempos de respuesta</h2><p class="sub">Lorenzo se mide desde el primer mensaje del cliente. El asesor se mide desde que Lorenzo deriva (o desde el último mensaje del cliente, si el asesor tomó el chat directo) hasta su primer mensaje. "Hábil" cuenta solo lunes a viernes de ${HORARIO.desde}:00 a ${HORARIO.hasta}:00.</p>
 <div class="kpis">
 ${kpi(dur(mediana(lz)), 'Lorenzo · mediana', 'promedio ' + dur(promedio(lz)))}
