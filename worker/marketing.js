@@ -183,6 +183,8 @@ export async function sincronizarMarketing(env, { forzar = false, maxContactos =
   // 2) Mensajes de los contactos que lo necesitan: nuevos o marcados, activos recientes cada 10 min, el resto 1 vez al día.
   const ahora = Date.now();
   const hace = (min) => new Date(ahora - min * 6e4).toISOString();
+  const nuevos = (await env.DB.prepare('SELECT COUNT(*) n FROM mkt_chats WHERE revisado IS NULL').first()).n || 0;
+  if (nuevos > maxContactos) maxContactos = Math.min(150, nuevos); // primera carga: más chats por pasada
   const pendientes = (await env.DB.prepare(`SELECT contacto FROM mkt_chats WHERE creado >= ? AND (
       revisado IS NULL OR sucio = 1
       OR (ultimo_msg >= ? AND revisado < ?)
@@ -207,7 +209,9 @@ export async function sincronizarMarketing(env, { forzar = false, maxContactos =
     await espera(250);
   }
   // 3) Meta Ads (una vez por hora).
-  if (min < 5 || (forzar && !(await leerCache(env, 'meta', 30)))) out.meta = await actualizarMeta(env).catch((e) => 'error: ' + e.message);
+  // Meta y GA4: una vez por hora (o antes si no hay datos, o si un administrador pide actualizar).
+  if (min < 5 || !(await leerCache(env, 'meta', 65)) || (forzar && !(await leerCache(env, 'meta', 30)))) out.meta = await actualizarMeta(env).catch((e) => 'error: ' + e.message);
+  if (min < 5 || !(await leerCache(env, 'ga4', 65)) || (forzar && !(await leerCache(env, 'ga4', 30)))) out.ga4 = await actualizarGa4(env).catch((e) => 'error: ' + e.message);
   return out;
 }
 
@@ -250,12 +254,43 @@ async function actualizarMeta(env) {
   return compactas.length + ' filas';
 }
 
+/* ---------- Google Analytics 4 (Windsor) ---------- */
+const CUENTA_GA4 = '497913538';
+async function windsorGa4(env, campos, desde, hasta) {
+  const u = new URL(`${WINDSOR}/googleanalytics4`);
+  u.searchParams.set('api_key', env.WINDSOR_API_KEY);
+  u.searchParams.set('date_from', desde);
+  u.searchParams.set('date_to', hasta);
+  u.searchParams.set('select_accounts', CUENTA_GA4);
+  u.searchParams.set('fields', campos.join(','));
+  const r = await fetch(u, { headers: { accept: 'application/json' } });
+  const t = await r.text();
+  if (!r.ok) throw new Error(`windsor ga4 ${r.status}: ${t.slice(0, 120)}`);
+  const j = JSON.parse(t);
+  return Array.isArray(j) ? j : j.data || [];
+}
+async function actualizarGa4(env) {
+  if (!env.WINDSOR_API_KEY) return 'sin WINDSOR_API_KEY';
+  const hasta = new Date().toISOString().slice(0, 10), desde = new Date(Date.now() - 95 * 864e5).toISOString().slice(0, 10);
+  const [ses, ev] = await Promise.all([
+    windsorGa4(env, ['date', 'hostname', 'landing_page', 'session_source_medium', 'sessions', 'active_users', 'engaged_sessions'], desde, hasta),
+    windsorGa4(env, ['date', 'hostname', 'event_name', 'event_count'], desde, hasta),
+  ]);
+  const n = (v) => Number(v) || 0;
+  const EVENTOS = ['contacto_whatsapp', 'chat_lorenzo', 'simulador_iniciado', 'simulacion_enviada', 'generate_lead', 'agendar_reunion', 'ver_video', 'video_sonido', 'video_completo'];
+  await guardarCache(env, 'ga4', {
+    ses: ses.filter((x) => n(x.sessions)).map((x) => [x.date, x.hostname, x.landing_page, x.session_source_medium, n(x.sessions), n(x.active_users), n(x.engaged_sessions)]),
+    ev: ev.filter((x) => EVENTOS.includes(x.event_name)).map((x) => [x.date, x.hostname, x.event_name, n(x.event_count)]),
+  });
+  return ses.length + ' filas sesiones, ' + ev.length + ' eventos';
+}
+
 /* ---------- Datos del panel ---------- */
 const NOMBRES_ASESOR = {}; // clave → nombre bonito
 async function datosPanel(env, dias) {
   await tablasMarketing(env);
   const desde = new Date(Date.now() - dias * 864e5).toISOString();
-  const [chats, reus, pres, sims, refs, meta, todosChats] = await Promise.all([
+  const [chats, reus, pres, sims, refs, meta, todosChats, ga4] = await Promise.all([
     env.DB.prepare('SELECT * FROM mkt_chats WHERE primer_msg >= ? OR (primer_msg IS NULL AND creado >= ? AND revisado IS NOT NULL) ORDER BY COALESCE(primer_msg, creado) DESC').bind(desde, desde).all(),
     env.DB.prepare('SELECT id, email, telefono, nombre, asesor, inicio, fin, cancelada, realizada, creado FROM recordatorios WHERE inicio >= ? OR creado >= ?').bind(desde, desde).all(),
     env.DB.prepare('SELECT * FROM presenciales WHERE inicio >= ? OR creado >= ? ORDER BY inicio DESC').bind(desde, desde).all(),
@@ -263,6 +298,7 @@ async function datosPanel(env, dias) {
     env.DB.prepare('SELECT landing, COUNT(*) n, SUM(contacto IS NOT NULL) vinculados FROM wa_ref WHERE creado >= ? GROUP BY landing').bind(desde).all().catch(() => ({ results: [] })),
     leerCache(env, 'meta'),
     env.DB.prepare('SELECT COUNT(*) n, MAX(revisado) rev, SUM(revisado IS NULL) sin FROM mkt_chats').first(),
+    leerCache(env, 'ga4'),
   ]);
   const esPrueba = (e) => /prueba|test|eorrego@|oficina@/i.test(String(e || ''));
   return {
@@ -273,6 +309,7 @@ async function datosPanel(env, dias) {
     refs: refs.results || [],
     meta: meta ? { filas: (meta.filas || []).filter((f) => f[0] >= desde.slice(0, 10)), actualizado: meta._actualizado } : null,
     estado: todosChats,
+    ga4: ga4 ? { ses: (ga4.ses || []).filter((f) => f[0] >= desde.slice(0, 10)), ev: (ga4.ev || []).filter((f) => f[0] >= desde.slice(0, 10)), actualizado: ga4._actualizado } : null,
     desde,
   };
 }
@@ -350,6 +387,9 @@ function seccionResumen(d, dias) {
   const sum = (i) => meta.reduce((a, f) => a + (Number(f[i]) || 0), 0);
   const gasto = sum(3), impr = sum(4), clics = sum(6), lpv = sum(7), conv = sum(8), formMeta = sum(9);
   const waLanding = d.refs.reduce((a, r) => a + (r.n || 0), 0);
+  const gaSes = d.ga4 ? d.ga4.ses.reduce((a, f) => a + f[4], 0) : 0;
+  const gaEv = (nombre) => (d.ga4 ? d.ga4.ev.filter((f) => f[2] === nombre).reduce((a, f) => a + f[3], 0) : 0);
+  const gaWa = gaEv('contacto_whatsapp') + gaEv('chat_lorenzo');
   const lorenzo = ch.filter((c) => c.lorenzo_resp);
   const derivados = ch.filter((c) => c.derivado);
   const respondidos = derivados.filter((c) => c.asesor_resp);
@@ -371,7 +411,7 @@ ${kpi(fmt(esperando.length), 'Esperando respuesta ahora', esperando.length ? 'el
   h += embudoHtml([
     ['Impresiones en Meta', impr || null, gasto ? clp(gasto) + ' invertidos' : 'Sin datos de Meta'],
     ['Clics al enlace', clics || null, impr ? 'CTR ' + (clics / impr * 100).toFixed(2).replace('.', ',') + '%' : ''],
-    ['Visitas a la landing', lpv || null, waLanding ? fmt(waLanding) + ' clics a WhatsApp con referencia' : ''],
+    ['Visitas a la landing (Meta)', lpv || null, `${gaSes ? fmt(gaSes) + ' sesiones en total en el sitio y landings (GA4) · ' : ''}${fmt(gaWa)} clics a WhatsApp o al chat de Lorenzo (GA4)`],
     ['Chats en WhatsApp', ch.length, `${fmt(conv)} conversaciones atribuidas por Meta · ${fmt(formMeta)} formularios Meta`],
     ['Lorenzo respondió', lorenzo.length, 'mediana ' + dur(medL)],
     ['Lorenzo derivó a un asesor', derivados.length, 'mediana desde el primer mensaje ' + dur(mediana(derivados.map((c) => c.tDerivacion)))],
@@ -521,6 +561,35 @@ function seccionAnuncios(d) {
 ${filas.map((x) => { const c = chatsDe(x.anuncio); return `<tr data-fila><td>${esc(x.campana)}</td><td><strong>${esc(x.anuncio)}</strong></td><td>${x.dias.size}</td><td>${clp(x.gasto)}</td><td>${fmt(x.impr)}</td><td>${fmt(x.clics)}</td><td>${x.impr ? (x.clics / x.impr * 100).toFixed(2).replace('.', ',') + '%' : '—'}</td><td>${x.clics ? clp(x.gasto / x.clics) : '—'}</td><td>${fmt(x.lpv)}</td><td>${fmt(x.conv)}${x.conv ? ' <small>· ' + clp(x.gasto / x.conv) + '</small>' : ''}</td><td>${fmt(x.leads)}${x.leads ? ' <small>· ' + clp(x.gasto / x.leads) + '</small>' : ''}</td><td>${c == null ? '—' : c}</td></tr>`; }).join('') || '<tr><td colspan="12">Sin anuncios con gasto en el período.</td></tr>'}</tbody></table></div>`;
 }
 
+function seccionSitio(d) {
+  if (!d.ga4) return `<h2>Sitio y landings (Google Analytics 4)</h2><p class="vacio">Todavía no hay datos de GA4 (se cargan una vez por hora desde Windsor.ai).</p>`;
+  const porHost = new Map();
+  const H = (h) => { if (!porHost.has(h)) porHost.set(h, { host: h, ses: 0, usu: 0, eng: 0, ev: {} }); return porHost.get(h); };
+  for (const f of d.ga4.ses) { const x = H(f[1]); x.ses += f[4]; x.usu += f[5]; x.eng += f[6]; }
+  for (const f of d.ga4.ev) { const x = H(f[1]); x.ev[f[2]] = (x.ev[f[2]] || 0) + f[3]; }
+  const hosts = [...porHost.values()].filter((x) => x.ses).sort((a, b) => b.ses - a.ses);
+  const e = (x, k) => x.ev[k] || 0;
+  const tot = hosts.reduce((a, x) => { a.ses += x.ses; a.usu += x.usu; a.eng += x.eng; for (const [k, v] of Object.entries(x.ev)) a.ev[k] = (a.ev[k] || 0) + v; return a; }, { ses: 0, usu: 0, eng: 0, ev: {} });
+  const fuentes = new Map(), paginas = new Map();
+  for (const f of d.ga4.ses) { fuentes.set(f[3], (fuentes.get(f[3]) || 0) + f[4]); const k = f[1] + (f[2] || ''); paginas.set(k, (paginas.get(k) || 0) + f[4]); }
+  const top = (m, n) => [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, n);
+  return `<h2>Sitio y landings (Google Analytics 4)</h2><p class="sub">Propiedad GA4 de Pulso Inversor, vía Windsor.ai, actualizada ${d.ga4.actualizado ? fCorta(d.ga4.actualizado) : '—'}. Los clics a WhatsApp son el evento "contacto_whatsapp" y la apertura del chat de Lorenzo es "chat_lorenzo".</p>
+<div class="kpis">
+${kpi(fmt(tot.ses), 'Sesiones', fmt(tot.usu) + ' usuarios')}
+${kpi(pct(tot.eng, tot.ses), 'Sesiones con interacción', fmt(tot.eng) + ' sesiones')}
+${kpi(fmt(e(tot, 'contacto_whatsapp')), 'Clics a WhatsApp', pct(e(tot, 'contacto_whatsapp'), tot.ses) + ' de las sesiones')}
+${kpi(fmt(e(tot, 'chat_lorenzo')), 'Abrieron el chat de Lorenzo')}
+${kpi(fmt(e(tot, 'simulacion_enviada')), 'Simulaciones enviadas', fmt(e(tot, 'simulador_iniciado')) + ' iniciadas')}
+${kpi(fmt(e(tot, 'video_sonido')), 'Activaron el sonido del video', fmt(e(tot, 'ver_video')) + ' vieron video')}
+</div>
+<h3 style="color:var(--v);margin:16px 0 6px">Por sitio o landing</h3><div class="tabla"><table><thead><tr><th>Dominio</th><th>Sesiones</th><th>Usuarios</th><th>Con interacción</th><th>Clics WhatsApp</th><th>Chat Lorenzo</th><th>Simulaciones</th><th>Agendar</th><th>Video con sonido</th></tr></thead><tbody>
+${hosts.map((x) => `<tr><td><strong>${esc(x.host)}</strong></td><td>${fmt(x.ses)}</td><td>${fmt(x.usu)}</td><td>${pct(x.eng, x.ses)}</td><td>${fmt(e(x, 'contacto_whatsapp'))} <small>(${pct(e(x, 'contacto_whatsapp'), x.ses)})</small></td><td>${fmt(e(x, 'chat_lorenzo'))}</td><td>${fmt(e(x, 'simulacion_enviada'))}</td><td>${fmt(e(x, 'agendar_reunion'))}</td><td>${fmt(e(x, 'video_sonido'))}</td></tr>`).join('')}</tbody></table></div>
+<div class="grid2" style="margin-top:14px">
+<div class="card"><strong>Fuentes de las visitas</strong><div class="tabla" style="border:0;margin-top:8px"><table><thead><tr><th>Fuente / medio</th><th>Sesiones</th></tr></thead><tbody>${top(fuentes, 12).map(([k, v]) => `<tr><td>${esc(k || '(sin dato)')}</td><td>${fmt(v)}</td></tr>`).join('')}</tbody></table></div></div>
+<div class="card"><strong>Páginas de entrada</strong><div class="tabla" style="border:0;margin-top:8px"><table><thead><tr><th>Página</th><th>Sesiones</th></tr></thead><tbody>${top(paginas, 12).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${fmt(v)}</td></tr>`).join('')}</tbody></table></div></div>
+</div>`;
+}
+
 function seccionChats(d) {
   const ch = d.chats.filter((c) => c.msgs_in > 0);
   const reu = (c) => {
@@ -535,7 +604,7 @@ function seccionChats(d) {
 ${ch.map((c) => `<tr data-fila><td>${esc(fCorta(c.primer_msg))}${c.fueraHorario ? '<br><small style="color:var(--g)">fuera de horario</small>' : ''}</td><td><strong>${esc(c.nombre || '(sin nombre)')}</strong></td><td>${esc(c.origenTxt)}</td><td>${dur(c.tLorenzo)}</td><td>${c.derivado ? esc(fCorta(c.derivado)) : '—'}</td><td>${esc(c.responsable || '—')}</td><td>${c.tAsesorHab != null ? `<span class="pill ${semaforo(c.tAsesorHab)}">${dur(c.tAsesorHab)} háb.</span><br><small style="color:var(--g)">real ${dur(c.tAsesor)}</small>` : c.derivado ? '<span class="pill no">Sin respuesta</span>' : '—'}</td><td>${esc(c.etapa || '—')}</td><td>${reu(c)}</td><td>${c.invirtio ? '<span class="pill ok">Invirtió</span>' : c.esperando && c.esperaMin > 10 ? `<span class="pill wait">Espera ${dur(c.esperaMin)}</span>` : ''}</td></tr>`).join('')}</tbody></table></div>`;
 }
 
-const SECCIONES = [['resumen', 'Embudo'], ['tiempos', 'Tiempos de respuesta'], ['asesores', 'Comparar asesores'], ['espera', 'Esperando ahora'], ['anuncios', 'Anuncios Meta'], ['chats', 'Chats uno por uno']];
+const SECCIONES = [['resumen', 'Embudo'], ['tiempos', 'Tiempos de respuesta'], ['asesores', 'Comparar asesores'], ['espera', 'Esperando ahora'], ['anuncios', 'Anuncios Meta'], ['sitio', 'Sitio y landings (GA4)'], ['chats', 'Chats uno por uno']];
 
 export async function vistaMarketing(env, url, { publico = false } = {}) {
   const base = publico ? '/?' : '/asesores?v=marketing&';
@@ -546,9 +615,9 @@ export async function vistaMarketing(env, url, { publico = false } = {}) {
   let h = `<h1>Marketing · flujo completo</h1><p class="sub">Anuncio en Meta → landing → WhatsApp → Lorenzo → asesor → reunión (Brevo o presencial) → inversión.</p>
 <div class="barra">${[7, 30, 90].map((x) => `<a class="chip ${x === dias ? 'on' : ''}" href="${base}s=${s}&dias=${x}">Últimos ${x} días</a>`).join('')}${publico ? '' : `<form method="post" action="/asesores/marketing/actualizar" style="display:inline"><input type="hidden" name="volver" value="/asesores?v=marketing&s=${s}&dias=${dias}"><button class="btn peq" type="submit" title="Revisa en respond.io los chats con actividad reciente y recarga Meta">Actualizar ahora</button></form>`}</div><div class="barra">${SECCIONES.map(([k, t]) => `<a class="chip ${k === s ? 'on' : ''}" href="${base}s=${k}&dias=${dias}">${t}</a>`).join('')}</div>`;
   if (!e.n) h += `<div class="aviso"><strong>El panel se está llenando.</strong> La primera sincronización con respond.io se hace por partes (60 chats cada 5 minutos). En unos minutos aparecen los datos.</div>`;
-  else if (e.sin) h += `<div class="aviso">Sincronizando: faltan ${e.sin} chats por revisar (60 cada 5 minutos).</div>`;
-  h += s === 'tiempos' ? seccionTiempos(d) : s === 'asesores' ? seccionAsesores(d) : s === 'espera' ? seccionEspera(d) : s === 'anuncios' ? seccionAnuncios(d) : s === 'chats' ? seccionChats(d) : seccionResumen(d, dias);
-  h += `<p class="ley" style="margin-top:18px">respond.io revisado por última vez: ${e.rev ? fCorta(e.rev) : '—'} · ${fmt(e.n || 0)} contactos sincronizados.${d.meta && d.meta.actualizado ? ' Meta: ' + fCorta(d.meta.actualizado) + '.' : ''}</p>`;
+  else if (e.sin) h += `<div class="aviso">Primera carga en curso: faltan ${e.sin} de ${e.n} chats por revisar en respond.io. Las cifras de chats, tiempos y asesores estarán completas en unos minutos.</div>`;
+  h += s === 'tiempos' ? seccionTiempos(d) : s === 'asesores' ? seccionAsesores(d) : s === 'espera' ? seccionEspera(d) : s === 'anuncios' ? seccionAnuncios(d) : s === 'sitio' ? seccionSitio(d) : s === 'chats' ? seccionChats(d) : seccionResumen(d, dias);
+  h += `<p class="ley" style="margin-top:18px">respond.io revisado por última vez: ${e.rev ? fCorta(e.rev) : '—'} · ${fmt(e.n || 0)} contactos sincronizados.${d.meta && d.meta.actualizado ? ' Meta: ' + fCorta(d.meta.actualizado) + '.' : ' Meta: cargando.'}${d.ga4 && d.ga4.actualizado ? ' GA4: ' + fCorta(d.ga4.actualizado) + '.' : ' GA4: cargando.'}</p>`;
   return h;
 }
 
