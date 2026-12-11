@@ -15,7 +15,7 @@
 
 import { informeSemanal } from './informe.js';
 import { cartera } from './cartera.js';
-import { sincronizarMarketing } from './marketing.js';
+import { sincronizarMarketing, actualizarFuentes } from './marketing.js';
 import { eventoMeta, datosWeb } from './meta.js';
 import { whatsappSimulacion, telefonoChile } from './respondio.js';
 import { recibirRespondio, avanzarNegocio, marcarSitio } from './crm.js';
@@ -503,6 +503,7 @@ export default {
     ctx.waitUntil(cartera(env).then((r) => { if (r) console.log('cartera', JSON.stringify(r)); }).catch((e) => console.error('cartera', e)));
     // Panel de marketing: respond.io cada 5 minutos y Meta (Windsor) una vez por hora (worker/marketing.js).
     ctx.waitUntil(sincronizarMarketing(env).then((r) => { if (r) console.log('marketing', JSON.stringify(r)); }).catch((e) => console.error('marketing', e)));
+    ctx.waitUntil(actualizarFuentes(env).then((r) => { if (r) console.log('marketing fuentes', JSON.stringify(r)); }).catch((e) => console.error('marketing fuentes', e)));
   },
 };
 

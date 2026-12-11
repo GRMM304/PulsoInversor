@@ -209,10 +209,21 @@ export async function sincronizarMarketing(env, { forzar = false, maxContactos =
     await espera(250);
   }
   // 3) Meta Ads (una vez por hora).
-  // Meta y GA4: una vez por hora (o antes si no hay datos, o si un administrador pide actualizar).
-  if (min < 5 || !(await leerCache(env, 'meta', 65)) || (forzar && !(await leerCache(env, 'meta', 30)))) out.meta = await actualizarMeta(env).catch((e) => 'error: ' + e.message);
-  if (min < 5 || !(await leerCache(env, 'ga4', 65)) || (forzar && !(await leerCache(env, 'ga4', 30)))) out.ga4 = await actualizarGa4(env).catch((e) => 'error: ' + e.message);
+  if (forzar) Object.assign(out, await actualizarFuentes(env, { forzar: true }));
   return out;
+}
+
+// Meta y GA4 (Windsor), en una tarea aparte del cron (min%5 == 4): cada hora, o apenas falten datos.
+export async function actualizarFuentes(env, { forzar = false } = {}) {
+  if (!forzar && new Date().getUTCMinutes() % 5 !== 4) return null;
+  await tablasMarketing(env);
+  const out = {};
+  const [m, g] = await Promise.all([leerCache(env, 'meta', forzar ? 30 : 60), leerCache(env, 'ga4', forzar ? 30 : 60)]);
+  await Promise.all([
+    m ? null : actualizarMeta(env).then((r) => { out.meta = r; }, (e) => { out.meta = 'error: ' + e.message; }),
+    g ? null : actualizarGa4(env).then((r) => { out.ga4 = r; }, (e) => { out.ga4 = 'error: ' + e.message; }),
+  ]);
+  return Object.keys(out).length ? out : null;
 }
 
 // El webhook de respond.io marca el contacto para revisarlo en la próxima pasada.
