@@ -509,7 +509,8 @@ async function enviarAcceso(request, env) {
     const enlace = `${SITIO}/asesores/acceso?t=${encodeURIComponent(t)}`;
     await brevo(env, {
       sender: { name: 'Pulso Inversor', email: env.SENDER_EMAIL || DEFAULT_SENDER }, to: [{ email: p.email, name: p.nombre }],
-      subject: 'Tu enlace para entrar al portal de asesores',
+      // La hora en el asunto evita que Gmail agrupe los enlaces en un hilo y oculte el cuerpo repetido ("•••").
+      subject: `Tu enlace para entrar al portal de asesores · ${new Date().toLocaleTimeString('es-CL', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false })}`,
       htmlContent: plantilla({
         preheader: 'Entra al portal de asesores de Pulso Inversor. El enlace vale 20 minutos.',
         eyebrow: 'Portal de asesores', titulo: `Hola ${esc(p.nombre.split(' ')[0])}, aquí está tu acceso`,
