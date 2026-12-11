@@ -4,6 +4,7 @@
 import { json } from './comun.js';
 import { telefonoChile } from './respondio.js';
 import { vincularRefWa } from './refwa.js';
+import { marcarChat } from './marketing.js';
 
 export const LISTA_LEADS = 7;   // Brevo › Contactos › PULSO INVERSOR › "Leads Pulso Inversor (respond.io)"
 export const LISTA_SITIO = 8;   // Brevo › Contactos › PULSO INVERSOR › "Sitio · Dejaron sus datos en los simuladores"
@@ -147,6 +148,7 @@ export async function recibirRespondio(request, env, url) {
   if (/conversation/i.test(String(d.event_type || d.event || ''))) console.log('respondio conversación · claves', Object.keys(d).join(','), '· canal', canal || '?');
   console.log('respondio webhook', d.event_type || d.event || d.type || '?', 'contacto', id || '?', 'canal', canal || '-');
   if (!id) return json({ ok: true, omitido: 'sin contacto' });
+  await marcarChat(env, id).catch((e) => console.error('marketing marcar', e.message)); // panel de marketing: revisar este chat
   try {
     const r = await sincronizarContacto(env, id, { canal });
     await registrarHistorial(env, d, d.event_type || d.event || d.type, canal, r).catch((e) => console.error('crm historial', e.message));

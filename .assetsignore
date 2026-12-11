@@ -7,3 +7,4 @@ scripts
 *.md
 wrangler.jsonc
 worker
+.dev.vars

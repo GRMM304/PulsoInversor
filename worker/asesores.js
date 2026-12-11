@@ -9,6 +9,7 @@
 
 import { vistaNoticiasAdmin, rutaNoticiasAdmin } from './noticias.js';
 import { vistaComentarios, rutaComentariosAdmin } from './comentarios.js';
+import { vistaMarketing, sincronizarMarketing, listaPresenciales, bloquePresenciales, guardarPresencial, estadoPresencial } from './marketing.js';
 import { ASESORES, AGENDA_BREVO, RESENAS_GOOGLE, asesorDeReunion, esPrueba, SITIO, DEFAULT_SENDER, P, esc, clp, brevo, boton, plantilla } from './comun.js';
 
 // Quiénes entran. Los asesores salen de ASESORES (grupo 0 = Renato, grupo 1 = Pamela).
@@ -106,7 +107,7 @@ if(navigator.clipboard)navigator.clipboard.writeText(t).then(ok,function(){promp
 var q=document.getElementById('buscar');if(q)q.addEventListener('input',function(){var v=q.value.toLowerCase();document.querySelectorAll('[data-fila]').forEach(function(f){f.style.display=f.textContent.toLowerCase().indexOf(v)>-1?'':'none'})});</script>`;
 
 function marco(yo, vista, cuerpo, q = '') {
-  const tabs = [['inicio', 'Inicio'], ['reuniones', 'Reuniones'], ['leads', 'Leads'], ...(yo.rol === 'admin' ? [['encuestas', 'Encuestas']] : []), ['recursos', 'Recursos de venta'], ...(yo.rol === 'admin' ? [['noticias', 'Noticias'], ['comentarios', 'Comentarios']] : [])];
+  const tabs = [['inicio', 'Inicio'], ['reuniones', 'Reuniones'], ['leads', 'Leads'], ...(yo.rol === 'admin' ? [['marketing', 'Marketing'], ['encuestas', 'Encuestas']] : []), ['recursos', 'Recursos de venta'], ...(yo.rol === 'admin' ? [['noticias', 'Noticias'], ['comentarios', 'Comentarios']] : [])];
   return html(`<!DOCTYPE html><html lang="es-CL"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
 <title>Portal de asesores · Pulso Inversor</title><link rel="icon" href="/assets/img/favicon-32.png"><style>${CSS}</style></head><body>
 <header><div class="in"><div class="marca">Pulso Inversor · <span>Portal de asesores</span></div><div class="yo">${esc(yo.nombre)} · <a href="/asesores/salir">Salir</a></div></div></header>
@@ -460,9 +461,17 @@ export async function rutaAsesores(request, env, url) {
     await env.DB.prepare('DELETE FROM recursos WHERE id = ?').bind(parseInt(f.get('id'), 10)).run().catch(() => {});
     return ir('/asesores?v=recursos');
   }
+  if (p === '/asesores/marketing/actualizar' && m === 'POST' && yo.rol === 'admin') {
+    await sincronizarMarketing(env, { forzar: true, maxContactos: 40 }).catch((e) => console.error('marketing actualizar', e.message));
+    const f = await request.formData().catch(() => null);
+    const volver = String((f && f.get('volver')) || '');
+    return ir(volver.startsWith('/asesores') ? volver : '/asesores?v=marketing');
+  }
+  if (p === '/asesores/presencial' && m === 'POST') { await guardarPresencial(request, env, yo, ASESORES_PORTAL.map((a) => a.nombre)); return ir('/asesores?v=reuniones'); }
+  if (p === '/asesores/presencial/estado' && m === 'POST') { await estadoPresencial(request, env, yo); return ir('/asesores?v=reuniones'); }
   if (p.startsWith('/asesores/noticias/') && yo.rol === 'admin') { const r = await rutaNoticiasAdmin(request, env, url, yo); if (r) return r; }
   if (p.startsWith('/asesores/comentarios/') && yo.rol === 'admin') { const r = await rutaComentariosAdmin(request, env, url); if (r) return r; }
-  const vistas = ['inicio', 'reuniones', 'leads', 'recursos', ...(yo.rol === 'admin' ? ['encuestas', 'noticias', 'comentarios'] : [])];
+  const vistas = ['inicio', 'reuniones', 'leads', 'recursos', ...(yo.rol === 'admin' ? ['marketing', 'encuestas', 'noticias', 'comentarios'] : [])];
   const vista = vistas.includes(url.searchParams.get('v')) ? url.searchParams.get('v') : 'inicio';
   const dias = [7, 30, 90, 365].includes(Number(url.searchParams.get('dias'))) ? Number(url.searchParams.get('dias')) : 30;
   // Un asesor solo se ve a sí mismo; un administrador elige (vacío = todo el equipo).
@@ -471,7 +480,9 @@ export async function rutaAsesores(request, env, url) {
   if (vista === 'recursos') return marco(yo, vista, await vistaRecursos(env, yo, ver), q);
   if (vista === 'noticias') return marco(yo, vista, await vistaNoticiasAdmin(env, yo, url), q);
   if (vista === 'comentarios') return marco(yo, vista, await vistaComentarios(env, url), q);
+  if (vista === 'marketing') return marco(yo, vista, await vistaMarketing(env, url), '');
   const datos = await cargar(env);
-  const cuerpo = vista === 'reuniones' ? vistaReuniones(yo, ver, datos, dias, q) : vista === 'leads' ? vistaLeads(yo, ver, datos, dias, q) : vista === 'encuestas' ? vistaEncuestas(yo, ver, datos, dias, q) : vistaInicio(yo, ver, datos, dias, q);
+  const pres = vista === 'reuniones' ? bloquePresenciales(await listaPresenciales(env, ver ? ver.nombre : null), { conAsesor: yo.rol === 'admin', asesores: ASESORES_PORTAL.map((a) => a.nombre), yo }) : '';
+  const cuerpo = vista === 'reuniones' ? vistaReuniones(yo, ver, datos, dias, q) + pres : vista === 'leads' ? vistaLeads(yo, ver, datos, dias, q) : vista === 'encuestas' ? vistaEncuestas(yo, ver, datos, dias, q) : vistaInicio(yo, ver, datos, dias, q);
   return marco(yo, vista, cuerpo, q + (dias !== 30 ? '&dias=' + dias : ''));
 }

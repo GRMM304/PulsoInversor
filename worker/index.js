@@ -15,6 +15,7 @@
 
 import { informeSemanal } from './informe.js';
 import { cartera } from './cartera.js';
+import { sincronizarMarketing } from './marketing.js';
 import { eventoMeta, datosWeb } from './meta.js';
 import { whatsappSimulacion, telefonoChile } from './respondio.js';
 import { recibirRespondio, avanzarNegocio, marcarSitio } from './crm.js';
@@ -490,6 +491,8 @@ export default {
     ctx.waitUntil(informeSemanal(env).then((r) => { if (r) console.log('informe', JSON.stringify(r)); }).catch((e) => console.error('informe', e)));
     // Cartera de propiedades (Excel en Drive): recordatorio el primer día hábil del mes y aviso de propiedades nuevas cada hora.
     ctx.waitUntil(cartera(env).then((r) => { if (r) console.log('cartera', JSON.stringify(r)); }).catch((e) => console.error('cartera', e)));
+    // Panel de marketing: respond.io cada 5 minutos y Meta (Windsor) una vez por hora (worker/marketing.js).
+    ctx.waitUntil(sincronizarMarketing(env).then((r) => { if (r) console.log('marketing', JSON.stringify(r)); }).catch((e) => console.error('marketing', e)));
   },
 };
 
