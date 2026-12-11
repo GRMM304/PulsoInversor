@@ -9,7 +9,7 @@
 
 import { vistaNoticiasAdmin, rutaNoticiasAdmin } from './noticias.js';
 import { vistaComentarios, rutaComentariosAdmin } from './comentarios.js';
-import { vistaMarketing, vistaChatsPortal, sincronizarMarketing, listaPresenciales, bloquePresenciales, guardarPresencial, estadoPresencial } from './marketing.js';
+import { informeAsesor, PERIODOS_INFORME, vistaMarketing, vistaChatsPortal, sincronizarMarketing, listaPresenciales, bloquePresenciales, guardarPresencial, estadoPresencial } from './marketing.js';
 import { ASESORES, AGENDA_BREVO, RESENAS_GOOGLE, asesorDeReunion, esPrueba, SITIO, DEFAULT_SENDER, P, esc, clp, brevo, boton, plantilla } from './comun.js';
 
 // Quiénes entran. Los asesores salen de ASESORES (grupo 0 = Renato, grupo 1 = Pamela).
@@ -20,6 +20,7 @@ const ADMINS = [
   { email: 'ibarboza@grupomm.cl', nombre: 'Iván Barboza' },
   { email: 'frojas@grupomm.cl', nombre: 'Felipe Rojas' },
   { email: 'carlos@startlabweb.com', nombre: 'Carlos' },
+  { email: 'ebarria@grupomm.cl', nombre: 'ebarria' },
 ];
 // Personas de Grupo MM que venden Pulso Inversor sin tramo de edad asignado (todavía sin leads ni agenda propia).
 const VENDEDORES = [
@@ -215,7 +216,7 @@ function vistaInicio(yo, ver, datos, dias, q) {
   const d = deAsesor(datos, ver), m = metricas(d, dias), sem = semanas(d);
   const max = Math.max(1, ...sem.map((s) => Math.max(s.leads, s.reus)));
   let cuerpo = `<h1>Hola, ${esc(yo.nombre.split(' ')[0])}</h1><p class="sub">${ver ? `Métricas de ${esc(ver.nombre)}` : 'Métricas de todo el equipo'} · solo cuentan personas reales (sin pruebas).</p>
-<div class="barra">${selectorPeriodo('inicio', dias, q)}${selectorAsesor(yo, 'inicio', dias, ver)}</div>`;
+<div class="barra">${selectorPeriodo('inicio', dias, q)}${selectorAsesor(yo, 'inicio', dias, ver)}</div>${bloqueInforme(yo, ver)}`;
   if (ver && ver.grupo == null) cuerpo += `<div class="aviso"><strong>Todavía no tienes leads ni agenda asignados.</strong> Cuando te asignemos personas, aquí verás tus métricas y reuniones. Mientras tanto, en <a href="/asesores?v=recursos">Recursos de venta</a> tienes la presentación, los simuladores y mensajes listos para WhatsApp.</div>`;
   if (m.porConfirmar.length) cuerpo += `<div class="aviso"><strong>${ver ? 'Tienes' : 'El equipo tiene'} ${m.porConfirmar.length} reunión${m.porConfirmar.length > 1 ? 'es' : ''} por confirmar.</strong> Sin tu confirmación, la persona no recibe el agradecimiento ni el seguimiento. <a href="/asesores?v=reuniones${q}">Confirmar ahora →</a></div>`;
   cuerpo += `<div class="kpis">
@@ -239,6 +240,55 @@ ${yo.rol !== 'admin' ? '' : kpi(m.prom === '—' ? '—' : m.prom + '/5', 'Satis
   const yoAsesor = ver || (yo.rol === 'asesor' ? yo : null);
   if (yoAsesor) cuerpo += bloqueAgenda(yoAsesor);
   return cuerpo;
+}
+
+/* ---------- Informe diario, semanal o mensual (botón del asesor) ----------
+   Se arma solo con lo registrado en respond.io y en el portal. El asesor lo envía a los administradores (con copia a sí mismo);
+   un administrador se lo envía a sí mismo (del equipo completo o del asesor elegido). */
+const DESTINO_INFORME = ADMINS.filter((a) => a.email.endsWith('@grupomm.cl'));
+function bloqueInforme(yo, ver) {
+  const qv = yo.rol === 'admin' && ver ? '&ver=' + encodeURIComponent(ver.email) : '';
+  const quien = ver ? (yo.rol === 'admin' ? 'de ' + esc(ver.nombre) : 'de tus leads') : 'de todo el equipo';
+  const a = yo.rol === 'asesor' ? 'Se envía a los administradores, con copia a ti.' : 'Te llega a tu correo; puedes reenviarlo.';
+  return `<div class="card" style="margin:14px 0"><strong>Enviar informe ${quien}</strong><p style="margin:4px 0 10px;color:var(--g);font-size:14px">Se arma solo con lo que registras en respond.io (etapas y respuestas) y en este portal (reuniones, presenciales, inversiones). Primero ves la vista previa. ${a}</p>
+<div class="acc" style="display:flex;gap:8px;flex-wrap:wrap">${Object.entries(PERIODOS_INFORME).map(([k, v]) => `<a class="btn${k === 'dia' ? ' p' : ''} peq" href="/asesores/informe?periodo=${k}${qv}">${v.txt}</a>`).join('')}</div></div>`;
+}
+async function rutaInforme(request, env, url, yo) {
+  const periodo = PERIODOS_INFORME[url.searchParams.get('periodo')] ? url.searchParams.get('periodo') : 'dia';
+  const ver = yo.rol === 'asesor' ? yo : ASESORES_PORTAL.find((a) => a.email === url.searchParams.get('ver')) || null;
+  const q = yo.rol === 'admin' && ver ? '&ver=' + encodeURIComponent(ver.email) : '';
+  const inf = await informeAsesor(env, ver ? ver.nombre : null, periodo);
+  const para = yo.rol === 'asesor' ? DESTINO_INFORME.map((a) => ({ email: a.email, name: a.nombre })) : [{ email: yo.email, name: yo.nombre }];
+  let aviso = '';
+  if (request.method === 'POST') {
+    const f = await request.formData().catch(() => null);
+    const nota = String((f && f.get('nota')) || '').trim().slice(0, 1500);
+    try {
+      await brevo(env, {
+        sender: { name: 'Pulso Inversor', email: env.SENDER_EMAIL || DEFAULT_SENDER }, to: para,
+        ...(yo.rol === 'asesor' ? { cc: [{ email: yo.email, name: yo.nombre }] } : {}), replyTo: { email: yo.email, name: yo.nombre },
+        subject: inf.asunto,
+        htmlContent: plantilla({
+          preheader: `${inf.titulo} (${inf.rango}). Enviado por ${yo.nombre}.`,
+          eyebrow: 'Portal de asesores · ' + inf.rango, titulo: esc(inf.titulo),
+          cuerpo: (nota ? P(`<strong>Comentario de ${esc(yo.nombre)}:</strong><br>${esc(nota).replace(/\n/g, '<br>')}`) : '') + inf.cuerpo,
+          botones: boton('Abrir el portal', `${SITIO}/asesores`),
+          pie: `Enviado por ${esc(yo.nombre)} desde el portal de asesores. Datos de respond.io y del portal; sin datos de pruebas.`,
+        }),
+        tags: ['informe-asesor'],
+      }, yo.email);
+      aviso = `<div class="aviso" style="border-color:#9BD3A8;background:#EEF8F0"><strong>Informe enviado</strong> a ${esc(para.map((x) => x.name).join(', '))}${yo.rol === 'asesor' ? ', con copia a ti' : ''}.</div>`;
+    } catch (e) {
+      console.error('informe asesor', e.message);
+      aviso = `<div class="aviso" style="border-color:#F1B8B0;background:#FDF0EE"><strong>No se pudo enviar el informe.</strong> Inténtalo de nuevo en unos minutos.</div>`;
+    }
+  }
+  const cuerpo = `<h1>${esc(inf.titulo)}</h1><p class="sub">${esc(inf.rango)} · vista previa del correo</p>${aviso}
+<div class="barra">${Object.entries(PERIODOS_INFORME).map(([k, v]) => `<a class="chip ${k === periodo ? 'on' : ''}" href="/asesores/informe?periodo=${k}${q}">${v.txt}</a>`).join('')}</div>
+<div class="card"><form method="post" action="/asesores/informe?periodo=${periodo}${q}"><label for="nota">Comentario (opcional)</label><textarea id="nota" name="nota" rows="3" maxlength="1500" placeholder="Lo que quieras agregar: contexto, bloqueos, próximos pasos…"></textarea>
+<p style="margin:8px 0;color:var(--g);font-size:14px">Se envía a: <strong>${esc(para.map((x) => x.name).join(', '))}</strong>${yo.rol === 'asesor' ? ' (copia a ti)' : ''}.</p><button class="btn p" type="submit">Enviar ${esc(PERIODOS_INFORME[periodo].txt.toLowerCase())}</button></form></div>
+<div class="card" style="margin-top:14px;overflow-x:auto">${inf.cuerpo}</div>`;
+  return marco(yo, 'inicio', cuerpo, q);
 }
 
 function bloqueAgenda(a) {
@@ -516,6 +566,7 @@ export async function rutaAsesores(request, env, url) {
     const volver = String((f && f.get('volver')) || '');
     return ir(volver.startsWith('/asesores') ? volver : '/asesores?v=marketing');
   }
+  if (p === '/asesores/informe') return rutaInforme(request, env, url, yo);
   if (p === '/asesores/presencial' && m === 'POST') { await guardarPresencial(request, env, yo, ASESORES_PORTAL.map((a) => a.nombre)); return ir('/asesores?v=reuniones'); }
   if (p === '/asesores/presencial/estado' && m === 'POST') { await estadoPresencial(request, env, yo); return ir('/asesores?v=reuniones'); }
   if (p.startsWith('/asesores/noticias/') && yo.rol === 'admin') { const r = await rutaNoticiasAdmin(request, env, url, yo); if (r) return r; }
@@ -533,7 +584,7 @@ export async function rutaAsesores(request, env, url) {
   if (vista === 'chats') {
     const dias = [7, 30, 90].includes(Number(url.searchParams.get('dias'))) ? Number(url.searchParams.get('dias')) : 30;
     const cab = `<h1>${ver ? 'Chats de WhatsApp' + (yo.rol === 'admin' ? ' · ' + esc(ver.nombre) : '') : 'Chats de WhatsApp · todo el equipo'}</h1><p class="sub">${ver && yo.rol !== 'admin' ? 'Solo los chats que atiendes tú en respond.io.' : 'Chats que atienden los asesores en respond.io.'} Se actualiza cada 5 minutos. Para responder, entra a la <a href="${BANDEJA_WHATSAPP}" target="_blank" rel="noopener">bandeja de respond.io</a>.</p>
-<div class="barra">${[7, 30, 90].map((d) => `<a class="chip ${d === dias ? 'on' : ''}" href="/asesores?v=chats&dias=${d}${q}">Últimos ${d} días</a>`).join('')}${selectorAsesor(yo, 'chats', dias, ver)}</div>`;
+<div class="barra">${[7, 30, 90].map((d) => `<a class="chip ${d === dias ? 'on' : ''}" href="/asesores?v=chats&dias=${d}${q}">Últimos ${d} días</a>`).join('')}${selectorAsesor(yo, 'chats', dias, ver)}</div>${bloqueInforme(yo, ver)}`;
     return marco(yo, vista, cab + await vistaChatsPortal(env, ver ? ver.nombre : null, dias), q);
   }
   const datos = await cargar(env);

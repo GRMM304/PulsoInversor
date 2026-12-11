@@ -728,3 +728,53 @@ export async function estadoPresencial(request, env, yo) {
   const p = await env.DB.prepare('SELECT asesor FROM presenciales WHERE id = ?').bind(id).first();
   if (p && (yo.rol === 'admin' || p.asesor === yo.nombre)) await env.DB.prepare('UPDATE presenciales SET estado = ? WHERE id = ?').bind(e, id).run();
 }
+
+/* ---------- Informe del asesor (botón en el portal: diario, semanal o mensual) ----------
+   Solo con lo que el asesor registra en respond.io (etapas, respuestas) y en el portal (reuniones, presenciales,
+   invirtió). Sin datos de Meta ni de inversión publicitaria. nombre = null → todo el equipo (solo administradores). */
+export const PERIODOS_INFORME = { dia: { dias: 1, txt: 'Informe diario', rango: 'últimas 24 horas' }, semana: { dias: 7, txt: 'Informe semanal', rango: 'últimos 7 días' }, mes: { dias: 30, txt: 'Informe mensual', rango: 'últimos 30 días' } };
+export async function informeAsesor(env, nombre, periodo) {
+  const per = PERIODOS_INFORME[periodo] || PERIODOS_INFORME.dia;
+  const d = enriquecer(await datosPanel(env, per.dias));
+  const k = nombre ? clavePersona(nombre) : null;
+  const esMio = (n) => !k || clavePersona(n) === k;
+  const chats = d.chats.filter((c) => c.msgs_in > 0 && (k ? esMio(c.responsable) || esMio(c.asignado) : c.responsable));
+  const desde = Date.now() - per.dias * 864e5, ahora = Date.now();
+  const reus = d.reus.filter((r) => !/@grupomm\.cl$/i.test(r.email || '') && esMio(r.asesor) && Date.parse(r.inicio) >= desde && Date.parse(r.inicio) <= ahora + 30 * 864e5);
+  const pres = d.pres.filter((p) => esMio(p.asesor));
+  const resp = chats.filter((c) => c.tAsesorHab != null);
+  const sinResp = chats.filter((c) => c.derivado && !c.asesor_resp);
+  const esperando = chats.filter((c) => c.esperando && c.esperaMin > 10);
+  const pasadas = reus.filter((r) => !r.cancelada && Date.parse(r.fin || r.inicio) < ahora);
+  const porConfirmar = pasadas.filter((r) => !r.realizada);
+  const etapas = {};
+  for (const c of chats) etapas[c.etapa || 'Sin etapa'] = (etapas[c.etapa || 'Sin etapa'] || 0) + 1;
+  const V = '#0E2C28', G = '#4E5A56', B = '#E3E8E1', F = 'Helvetica, Arial, sans-serif';
+  const cel = (t, al = 'left') => `<td align="${al}" style="padding:7px 8px;font-size:13px;color:#1F2523;border-bottom:1px solid ${B};font-family:${F};vertical-align:top">${t}</td>`;
+  const tabla = (cab, filas) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:6px 0 16px"><tr>${cab.map((x) => `<th align="left" style="padding:7px 8px;font-size:11px;color:${G};text-transform:uppercase;letter-spacing:.5px;border-bottom:2px solid ${B};font-family:${F}">${esc(x)}</th>`).join('')}</tr>${filas.join('')}</table>`;
+  const h2 = (t) => `<h2 style="margin:22px 0 4px;font-size:17px;color:${V};font-family:${F}">${esc(t)}</h2>`;
+  const kp = [
+    ['Chats atendidos', fmt(chats.length)],
+    ['Primera respuesta (mediana)', dur(mediana(resp.map((c) => c.tAsesorHab)))],
+    ['Respondidos en ≤ 15 min', pct(resp.filter((c) => c.tAsesorHab <= 15).length, resp.length)],
+    ['Derivados sin respuesta', fmt(sinResp.length)],
+    ['Esperando respuesta ahora', fmt(esperando.length)],
+    ['Agendaron reunión', fmt(chats.filter((c) => c.agendo).length)],
+    ['Reuniones Brevo realizadas', fmt(pasadas.filter((r) => r.realizada === 'si').length)],
+    ['No se presentaron', fmt(pasadas.filter((r) => r.realizada === 'no').length)],
+    ['Reuniones por confirmar', fmt(porConfirmar.length)],
+    ['Presenciales registradas', fmt(pres.length)],
+    ['Invirtieron', fmt(chats.filter((c) => c.invirtio).length)],
+  ];
+  let cuerpo = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse">${kp.map(([t, v]) => `<tr>${cel(esc(t))}${cel(`<strong>${v}</strong>`, 'right')}</tr>`).join('')}</table>`;
+  if (Object.keys(etapas).length) cuerpo += h2('Etapas en respond.io') + tabla(['Etapa', 'Chats'], Object.entries(etapas).sort((a, b) => b[1] - a[1]).map(([e, n]) => `<tr>${cel(esc(e))}${cel(String(n))}</tr>`));
+  if (esperando.length || sinResp.length) cuerpo += h2('Pendientes ahora') + tabla(['Persona', 'Situación', 'Desde'], [...esperando.map((c) => `<tr>${cel(`<strong>${esc(c.nombre || '(sin nombre)')}</strong>`)}${cel('Esperando respuesta')}${cel(esc(fCorta(c.esperando)))}</tr>`), ...sinResp.filter((c) => !esperando.includes(c)).map((c) => `<tr>${cel(`<strong>${esc(c.nombre || '(sin nombre)')}</strong>`)}${cel('Derivado sin respuesta')}${cel(esc(fCorta(c.derivado)))}</tr>`)]);
+  if (porConfirmar.length) cuerpo += h2('Reuniones por confirmar en el portal') + tabla(['Fecha', 'Persona'], porConfirmar.map((r) => `<tr>${cel(esc(fCorta(r.inicio)))}${cel(esc(r.nombre || r.email))}</tr>`));
+  cuerpo += h2('Leads uno por uno') + (chats.length > 100 ? `<p style="font-family:${F};font-size:13px;color:${G}">Se muestran los 100 más recientes de ${chats.length}.</p>` : '') + (chats.length ? tabla(['Persona', 'Primer mensaje', 'Etapa', '1ª respuesta', 'Reunión'], chats.slice(0, 100).map((c) => {
+    const r = c.reuniones.filter((x) => !x.cancelada && x.estado !== 'cancelada')[0];
+    return `<tr>${cel(`<strong>${esc(c.nombre || '(sin nombre)')}</strong><br><span style="color:${G}">${esc(c.origenTxt)}${k ? '' : ' · ' + esc(c.responsable || '')}</span>`)}${cel(esc(fCorta(c.primer_msg)))}${cel(esc(c.etapa || '—'))}${cel(c.tAsesorHab != null ? dur(c.tAsesorHab) : c.derivado ? 'Sin respuesta' : '—')}${cel(r ? (r.tipo === 'presencial' ? 'Presencial ' : 'Brevo ') + esc(fCorta(r.inicio)) + (r.realizada === 'si' || r.estado === 'realizada' ? ' · realizada' : '') : c.agendo ? 'Agendada' : '—')}</tr>`;
+  })) : `<p style="font-family:${F};font-size:14px;color:${G}">Sin chats en este período.</p>`);
+  if (pres.length) cuerpo += h2('Reuniones presenciales') + tabla(['Fecha', 'Persona', 'Lugar', 'Estado'], pres.map((p) => `<tr>${cel(esc(fCorta(p.inicio)))}${cel(esc(p.nombre))}${cel(esc(p.lugar || '—'))}${cel(esc(p.estado === 'realizada' ? 'Realizada' : p.estado === 'no_asistio' ? 'No asistió' : p.estado === 'cancelada' ? 'Cancelada' : 'Agendada'))}</tr>`));
+  const quien = nombre || 'Todo el equipo';
+  return { asunto: `${per.txt} · ${quien} · Pulso Inversor`, titulo: `${per.txt} · ${quien}`, rango: per.rango, cuerpo };
+}
