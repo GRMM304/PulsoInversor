@@ -192,7 +192,10 @@ export async function sincronizarMarketing(env, { forzar = false, maxContactos =
     return env.DB.prepare(`INSERT INTO mkt_chats (contacto, creado, nombre, email, telefono, etapa, asignado, etiquetas, monto, sucio) VALUES (?,?,?,?,?,?,?,?,?,1)
       ON CONFLICT(contacto) DO UPDATE SET nombre=excluded.nombre, email=excluded.email, telefono=excluded.telefono,
       sucio = CASE WHEN mkt_chats.etapa IS NOT excluded.etapa OR mkt_chats.asignado IS NOT excluded.asignado THEN 1 ELSE mkt_chats.sucio END,
-      etapa=excluded.etapa, asignado=excluded.asignado, etiquetas=excluded.etiquetas, monto=excluded.monto`)
+      etapa=excluded.etapa, asignado=excluded.asignado, etiquetas=excluded.etiquetas, monto=excluded.monto
+      WHERE mkt_chats.nombre IS NOT excluded.nombre OR mkt_chats.email IS NOT excluded.email OR mkt_chats.telefono IS NOT excluded.telefono
+        OR mkt_chats.etapa IS NOT excluded.etapa OR mkt_chats.asignado IS NOT excluded.asignado
+        OR mkt_chats.etiquetas IS NOT excluded.etiquetas OR mkt_chats.monto IS NOT excluded.monto`)
       .bind(String(c.id), new Date(c.created_at * 1000).toISOString(), [c.firstName, c.lastName].filter(Boolean).join(' ').trim(), correo(c.email), fono(c.phone), c.lifecycle || '', asignado, etiquetas, Number(campo(c, 'monto_pulso')) || null);
   });
   for (let i = 0; i < stmts.length; i += 50) await env.DB.batch(stmts.slice(i, i + 50));
@@ -247,7 +250,7 @@ export async function actualizarFuentes(env, { forzar = false } = {}) {
 export async function marcarChat(env, contacto) {
   if (!contacto) return;
   await tablasMarketing(env);
-  await env.DB.prepare('INSERT INTO mkt_chats (contacto, creado, sucio) VALUES (?, ?, 1) ON CONFLICT(contacto) DO UPDATE SET sucio = 1').bind(String(contacto), new Date().toISOString()).run();
+  await env.DB.prepare('INSERT INTO mkt_chats (contacto, creado, sucio) VALUES (?, ?, 1) ON CONFLICT(contacto) DO UPDATE SET sucio = 1 WHERE mkt_chats.sucio IS NOT 1').bind(String(contacto), new Date().toISOString()).run();
 }
 
 /* ---------- Caché ---------- */
