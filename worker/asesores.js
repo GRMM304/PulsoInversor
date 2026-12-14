@@ -7,6 +7,7 @@
 // Los administradores (EQUIPO_PORTAL con rol 'admin') ven a todo el equipo, pueden agregar o quitar recursos, publican las noticias del sitio (worker/noticias.js)
 // y revisan los comentarios de Facebook e Instagram con su respuesta automática (worker/comentarios.js).
 
+import { rutaConsentimientoAdmin, vistaConsentimientos } from './consentimiento.js';
 import { vistaNoticiasAdmin, rutaNoticiasAdmin } from './noticias.js';
 import { vistaComentarios, rutaComentariosAdmin } from './comentarios.js';
 import { informeAsesor, PERIODOS_INFORME, vistaMarketing, vistaChatsPortal, sincronizarMarketing, listaPresenciales, bloquePresenciales, guardarPresencial, estadoPresencial } from './marketing.js';
@@ -129,7 +130,7 @@ ${yo._real ? `<span>Estás viendo el portal como <strong>${esc(yo.nombre)}</stro
 }
 
 function marco(yo, vista, cuerpo, q = '') {
-  const tabs = [['inicio', 'Inicio'], ['chats', yo.rol === 'admin' ? 'Chats' : 'Mis chats'], ['reuniones', 'Reuniones'], ['leads', 'Leads'], ...(yo.rol === 'admin' ? [['marketing', 'Marketing'], ['encuestas', 'Encuestas']] : []), ['recursos', 'Recursos de venta'], ...(yo.rol === 'admin' ? [['noticias', 'Noticias'], ['comentarios', 'Comentarios']] : [])];
+  const tabs = [['inicio', 'Inicio'], ['chats', yo.rol === 'admin' ? 'Chats' : 'Mis chats'], ['reuniones', 'Reuniones'], ['leads', 'Leads'], ...(yo.rol === 'admin' ? [['marketing', 'Marketing'], ['encuestas', 'Encuestas']] : []), ['recursos', 'Recursos de venta'], ...(yo.rol === 'admin' ? [['noticias', 'Noticias'], ['comentarios', 'Comentarios']] : []), ...(yo.general ? [['consentimientos', 'Consentimientos']] : [])];
   return html(`<!DOCTYPE html><html lang="es-CL"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
 <title>Portal de asesores · Pulso Inversor</title><link rel="icon" href="/assets/img/favicon-32.png"><style>${CSS}</style></head><body>
 <header><div class="in"><div class="marca">Pulso Inversor · <span>Portal de asesores</span></div><div class="yo">${esc(yo.nombre)} · <a href="/asesores/salir">Salir</a></div></div></header>
@@ -602,7 +603,9 @@ export async function rutaAsesores(request, env, url) {
   if (p === '/asesores/presencial/estado' && m === 'POST') { await estadoPresencial(request, env, yo); return ir('/asesores?v=reuniones'); }
   if (p.startsWith('/asesores/noticias/') && yo.rol === 'admin') { const r = await rutaNoticiasAdmin(request, env, url, yo); if (r) return r; }
   if (p.startsWith('/asesores/comentarios/') && yo.rol === 'admin') { const r = await rutaComentariosAdmin(request, env, url); if (r) return r; }
-  const vistas = ['inicio', 'chats', 'reuniones', 'leads', 'recursos', ...(yo.rol === 'admin' ? ['marketing', 'encuestas', 'noticias', 'comentarios'] : [])];
+  // Consentimientos de la base de la campaña de activación: solo la administradora general (no en "ver como").
+  if (p.startsWith('/asesores/consentimientos/') && yo.general) { const r = await rutaConsentimientoAdmin(request, env, url, yo); if (r) return r; }
+  const vistas = ['inicio', 'chats', 'reuniones', 'leads', 'recursos', ...(yo.rol === 'admin' ? ['marketing', 'encuestas', 'noticias', 'comentarios'] : []), ...(yo.general ? ['consentimientos'] : [])];
   const vista = vistas.includes(url.searchParams.get('v')) ? url.searchParams.get('v') : 'inicio';
   const dias = [7, 30, 90, 365].includes(Number(url.searchParams.get('dias'))) ? Number(url.searchParams.get('dias')) : 30;
   // Un asesor solo se ve a sí mismo; un administrador elige (vacío = todo el equipo).
@@ -612,6 +615,7 @@ export async function rutaAsesores(request, env, url) {
   if (vista === 'noticias') return marco(yo, vista, await vistaNoticiasAdmin(env, yo, url), q);
   if (vista === 'comentarios') return marco(yo, vista, await vistaComentarios(env, url), q);
   if (vista === 'marketing') return marco(yo, vista, await vistaMarketing(env, url), '');
+  if (vista === 'consentimientos') return marco(yo, vista, await vistaConsentimientos(env, url), '');
   if (vista === 'chats') {
     const dias = [7, 30, 90].includes(Number(url.searchParams.get('dias'))) ? Number(url.searchParams.get('dias')) : 30;
     const cab = `<h1>${ver ? 'Chats de WhatsApp' + (yo.rol === 'admin' ? ' · ' + esc(ver.nombre) : '') : 'Chats de WhatsApp · todo el equipo'}</h1><p class="sub">${ver && yo.rol !== 'admin' ? 'Solo los chats que atiendes tú en respond.io.' : 'Chats que atienden los asesores en respond.io.'} Se actualiza cada 5 minutos. Para responder, entra a la <a href="${BANDEJA_WHATSAPP}" target="_blank" rel="noopener">bandeja de respond.io</a>.</p>

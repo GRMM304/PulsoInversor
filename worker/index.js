@@ -29,6 +29,7 @@ import { recibirReunion } from './reuniones.js';
 import { procesarRecordatorios } from './recordatorios.js';
 import { webhookComentarios } from './comentarios.js';
 import { conversionesCrm } from './conversiones.js';
+import { rutaConsentimiento, webhookBrevoConsentimiento } from './consentimiento.js';
 
 
 function correoInversionista({ tipo, nombre, lineas, personas, conWhatsapp }) {
@@ -443,6 +444,8 @@ export default {
     }
     if (url.pathname === '/api/uf') return ufDelDia(request, ctx);
     if (url.pathname === '/api/respondio-webhook') return recibirRespondio(request, env, url);
+    if (url.pathname === '/api/brevo-consentimiento') return webhookBrevoConsentimiento(request, env, url);
+    if (/^\/c\/[sn]\//.test(url.pathname)) return rutaConsentimiento(request, env, url);
     if (url.pathname === '/api/ref-wa') return guardarRefWa(request, env);
     // Comentarios de Facebook e Instagram: webhook de la app de Meta (worker/comentarios.js).
     if (url.pathname === '/api/meta-comentarios') return webhookComentarios(request, env, ctx);

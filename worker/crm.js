@@ -4,6 +4,7 @@
 import { json } from './comun.js';
 import { telefonoChile } from './respondio.js';
 import { vincularRefWa } from './refwa.js';
+import { consentimientoWhatsapp } from './consentimiento.js';
 import { marcarChat } from './marketing.js';
 import { enTurnoJessica } from './comun.js';
 
@@ -160,6 +161,9 @@ export async function recibirRespondio(request, env, url) {
     // Se revisa en cualquier aviso, pero solo mientras haya referencias sin vincular de los últimos 3 días.
     const v = await vincularRefWa(env, r.id, r.brevoId);
     if (v) console.log('ref wa vinculada', v.ref, v.landing, 'contacto', id);
+    // Campaña de activación: une el chat con la persona de la base y registra aceptación, rechazo o BAJA.
+    const cs = await consentimientoWhatsapp(env, r.contacto);
+    if (cs && cs.eventos) console.log('consentimiento whatsapp', cs.codigo, cs.eventos, 'eventos');
     console.log('respondio → brevo', id, JSON.stringify({ ok: r.ok, conCorreo: r.conCorreo, negocio: r.negocio }));
     return json({ ok: true });
   } catch (e) {
