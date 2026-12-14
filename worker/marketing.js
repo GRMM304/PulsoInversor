@@ -317,7 +317,6 @@ async function actualizarGa4(env) {
 }
 
 /* ---------- Datos del panel ---------- */
-const NOMBRES_ASESOR = {}; // clave → nombre bonito
 async function datosPanel(env, dias) {
   await tablasMarketing(env);
   const desde = new Date(Date.now() - dias * 864e5).toISOString();

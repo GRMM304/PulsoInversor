@@ -32,7 +32,7 @@ Si editas un `.html` a mano, el cambio se pierde la próxima vez que ejecutes el
 
 ## Contenido pendiente
 
-La información marcada en amarillo en el documento de contenidos **no se publica**. Queda como comentarios `<!-- PENDIENTE: ... -->` en el HTML y listada en [PENDIENTES.md](PENDIENTES.md).
+La información marcada en amarillo en el documento de contenidos **no se publica**. Queda como comentarios `<!-- PENDIENTE: ... -->` en el HTML.
 
 ## Publicación (Cloudflare)
 

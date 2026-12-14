@@ -99,8 +99,6 @@ En Pulso Inversor llevamos 10 años trabajando con inversionistas y tenemos ofic
 No te pedimos que creas en nuestra palabra: te invitamos a conocer nuestras oficinas y revisar los antecedentes de cada inversión. Si quieres, Lorenzo te ayuda por WhatsApp al ${WHATSAPP_TXT}.
 
 La confianza no se pide, se construye con hechos y respaldos que puedes verificar.`;
-export const LIMITE_MENSAJE = { facebook: 2000, instagram: 1000 };
-export const TEXTOS_PRIVADOS = () => ({ negativo: PRIVADO_NEGATIVO, negativoIg: PRIVADO_NEGATIVO_IG, info: privadoInfo('Nombre', 'facebook'), infoIg: privadoInfo('', 'instagram') });
 
 // Instagram puede bloquear los enlaces en mensajes ("Link can't be shared"): allí va sin enlaces, con el WhatsApp escrito.
 const privadoInfo = (nombre, red) => `¡Hola${nombre ? ', ' + nombre : ''}! Gracias por tu comentario 😊 Te cuento de qué se trata Pulso Inversor:
