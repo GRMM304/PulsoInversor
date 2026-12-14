@@ -375,9 +375,10 @@ function enriquecer(d) {
     c.reuniones = lista.filter((r) => { const k = r.tipo + r.id; if (vistos.has(k)) return false; vistos.add(k); return true; });
     c.sim = simMail.get(c.email) || simFono.get(c.telefono) || null;
     const etapa = String(c.etapa || '');
-    c.agendo = c.reuniones.some((r) => !r.cancelada && r.estado !== 'cancelada') || /reuni[oó]n agendada|reuni[oó]n realizada|propuesta|invirti/i.test(etapa);
-    c.realizo = c.reuniones.some((r) => r.realizada === 'si' || r.estado === 'realizada') || /reuni[oó]n realizada|propuesta|invirti/i.test(etapa);
-    c.invirtio = /invirti/i.test(etapa) || !!(c.sim && c.sim.invirtio);
+    // «Inversión activa» en respond.io = el lead invirtió (usuaria, 14-dic-2026).
+    c.agendo = c.reuniones.some((r) => !r.cancelada && r.estado !== 'cancelada') || /reuni[oó]n agendada|reuni[oó]n realizada|propuesta|invirti|inversi[oó]n activa/i.test(etapa);
+    c.realizo = c.reuniones.some((r) => r.realizada === 'si' || r.estado === 'realizada') || /reuni[oó]n realizada|propuesta|invirti|inversi[oó]n activa/i.test(etapa);
+    c.invirtio = /invirti|inversi[oó]n activa/i.test(etapa) || !!(c.sim && c.sim.invirtio);
     c.montoInv = c.invirtio ? (c.monto || (c.sim && c.sim.monto) || 0) : 0;
     const t0 = Date.parse(c.primer_msg || c.creado);
     c.tLorenzo = c.lorenzo_resp ? (Date.parse(c.lorenzo_resp) - t0) / 6e4 : null;
