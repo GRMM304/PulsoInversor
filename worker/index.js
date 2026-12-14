@@ -16,6 +16,7 @@
 import { informeSemanal } from './informe.js';
 import { cartera } from './cartera.js';
 import { sincronizarMarketing, actualizarFuentes } from './marketing.js';
+import { reintentarFormularios } from './formularios.js';
 import { eventoMeta, datosWeb } from './meta.js';
 import { whatsappSimulacion, telefonoChile } from './respondio.js';
 import { recibirRespondio, avanzarNegocio, marcarSitio } from './crm.js';
@@ -508,6 +509,8 @@ export default {
     // Panel de marketing: respond.io cada 5 minutos y Meta (Windsor) una vez por hora (worker/marketing.js).
     ctx.waitUntil(sincronizarMarketing(env).then((r) => { if (r) console.log('marketing', JSON.stringify(r)); }).catch((e) => console.error('marketing', e)));
     ctx.waitUntil(actualizarFuentes(env).then((r) => { if (r) console.log('marketing fuentes', JSON.stringify(r)); }).catch((e) => console.error('marketing fuentes', e)));
+    // Formularios de Meta: reintenta las respuestas que fallaron (cada 5 minutos).
+    if (new Date().getUTCMinutes() % 5 === 3) ctx.waitUntil(reintentarFormularios(env).then((r) => { if (r) console.log('formularios', JSON.stringify(r)); }).catch((e) => console.error('formularios', e)));
   },
 };
 

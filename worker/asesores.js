@@ -10,6 +10,7 @@
 import { rutaConsentimientoAdmin, vistaConsentimientos } from './consentimiento.js';
 import { vistaNoticiasAdmin, rutaNoticiasAdmin } from './noticias.js';
 import { vistaComentarios, rutaComentariosAdmin } from './comentarios.js';
+import { listaFormularios, diagnostico as diagnosticoFormularios, activarLeadgen, importarHistorico, estadoTxt, PLANTILLA_ASESOR } from './formularios.js';
 import { informeAsesor, PERIODOS_INFORME, vistaMarketing, vistaChatsPortal, sincronizarMarketing, listaPresenciales, bloquePresenciales, guardarPresencial, estadoPresencial } from './marketing.js';
 import { ASESORES, AGENDA_BREVO, RESENAS_GOOGLE, asesorDeReunion, esPrueba, SITIO, DEFAULT_SENDER, P, esc, clp, brevo, boton, plantilla } from './comun.js';
 
@@ -130,7 +131,7 @@ ${yo._real ? `<span>Estás viendo el portal como <strong>${esc(yo.nombre)}</stro
 }
 
 function marco(yo, vista, cuerpo, q = '') {
-  const tabs = [['inicio', 'Inicio'], ['chats', yo.rol === 'admin' ? 'Chats' : 'Mis chats'], ['reuniones', 'Reuniones'], ['leads', 'Leads'], ...(yo.rol === 'admin' ? [['marketing', 'Marketing'], ['encuestas', 'Encuestas']] : []), ['recursos', 'Recursos de venta'], ...(yo.rol === 'admin' ? [['noticias', 'Noticias'], ['comentarios', 'Comentarios']] : []), ...(yo.general ? [['consentimientos', 'Consentimientos']] : [])];
+  const tabs = [['inicio', 'Inicio'], ['chats', yo.rol === 'admin' ? 'Chats' : 'Mis chats'], ['reuniones', 'Reuniones'], ['leads', 'Leads'], ['formularios', 'Formularios'], ...(yo.rol === 'admin' ? [['marketing', 'Marketing'], ['encuestas', 'Encuestas']] : []), ['recursos', 'Recursos de venta'], ...(yo.rol === 'admin' ? [['noticias', 'Noticias'], ['comentarios', 'Comentarios']] : []), ...(yo.general ? [['consentimientos', 'Consentimientos']] : [])];
   return html(`<!DOCTYPE html><html lang="es-CL"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
 <title>Portal de asesores · Pulso Inversor</title><link rel="icon" href="/assets/img/favicon-32.png"><style>${CSS}</style></head><body>
 <header><div class="in"><div class="marca">Pulso Inversor · <span>Portal de asesores</span></div><div class="yo">${esc(yo.nombre)} · <a href="/asesores/salir">Salir</a></div></div></header>
@@ -310,6 +311,67 @@ async function rutaInforme(request, env, url, yo) {
 <p style="margin:8px 0;color:var(--g);font-size:14px">Se envía a: <strong>${esc(para.map((x) => x.name).join(', '))}</strong>${yo.rol === 'asesor' ? ' (copia a ti)' : ''}.</p><button class="btn p" type="submit">Enviar ${esc(PERIODOS_INFORME[periodo].txt.toLowerCase())}</button></form></div>
 <div class="card" style="margin-top:14px;overflow-x:auto">${inf.cuerpo}</div>`;
   return marco(yo, 'inicio', cuerpo, q);
+}
+
+/* ---------- Formularios de Meta (consolidado; worker/formularios.js) ---------- */
+async function vistaFormularios(env, yo, ver, url, dias, q) {
+  const lista = await listaFormularios(env, { asesor: ver ? ver.nombre : null, dias });
+  const n = (f) => lista.filter(f).length;
+  const tono = (e) => (e === 'asignado' ? 'ok' : e === 'asignado_sin_mensaje' || e === 'recibido' ? 'wait' : e === 'error' || e === 'sin_telefono' ? 'no' : '');
+  let h = `<h1>Formularios de Meta</h1><p class="sub">${ver ? (yo.rol === 'admin' ? 'Respuestas asignadas a ' + esc(ver.nombre) : 'Las respuestas de formularios asignadas a ti') : 'Todas las respuestas de los formularios de Meta'}. Cada respuesta se asigna sola al asesor (por edad, o a Jessica en su turno), le llega un WhatsApp a la persona y un correo al asesor.</p>
+<div class="barra">${selectorPeriodo('formularios', dias, q)}${selectorAsesor(yo, 'formularios', dias, ver)}</div>`;
+  if (yo.rol === 'admin') h += await bloqueConexionFormularios(env, url);
+  h += `<div class="kpis">
+${kpi(lista.length, 'Respuestas', n((f) => f.historico) ? n((f) => f.historico) + ' importadas' : '')}
+${kpi(n((f) => f.estado === 'asignado'), 'Asignadas con WhatsApp')}
+${kpi(n((f) => f.estado === 'asignado_sin_mensaje'), 'Falta escribirles')}
+${kpi(n((f) => f.rio && f.rio.asesor_resp), 'Con respuesta del asesor', pct(n((f) => f.rio && f.rio.asesor_resp), lista.length))}
+${kpi(n((f) => f.estado === 'ya_en_conversacion'), 'Ya estaban en conversación')}
+${kpi(n((f) => f.estado === 'sin_telefono' || f.estado === 'error'), 'Sin celular o con error')}
+</div>`;
+  if (yo.rol === 'admin' && !ver && lista.length) {
+    const por = {};
+    for (const f of lista) por[f.asesor || 'Sin asignar'] = (por[f.asesor || 'Sin asignar'] || 0) + 1;
+    h += `<h2>Por asesor</h2><div class="tabla"><table><thead><tr><th>Asesor</th><th>Respuestas</th></tr></thead><tbody>${Object.entries(por).sort((a, b) => b[1] - a[1]).map(([a, x]) => `<tr><td><strong>${esc(a)}</strong></td><td>${x}</td></tr>`).join('')}</tbody></table></div>`;
+  }
+  h += `<h2>Respuestas</h2><div class="barra"><input id="buscar" type="search" placeholder="Buscar…" style="max-width:320px"><a class="btn peq" href="/asesores/formularios.csv?dias=${dias}${q}">Descargar CSV</a></div>`;
+  h += lista.length ? `<div class="tabla"><table><thead><tr><th>Fecha</th><th>Persona</th><th>Edad</th><th>Monto</th><th>Formulario · anuncio</th><th>Asesor</th><th>Estado</th><th>Etapa respond.io</th></tr></thead><tbody>${lista.map((f) => {
+    const resp = JSON.parse(f.respuestas || '[]');
+    return `<tr data-fila><td>${esc(fFecha(f.creado || f.recibido))} ${esc(fHora(f.creado || f.recibido))}</td><td><strong>${esc(f.nombre || '—')}</strong><br><small style="color:var(--g)">${f.telefono ? '+56 ' + esc(f.telefono) : ''}${f.email ? ' · ' + esc(f.email) : ''}</small>${resp.length ? `<details><summary style="font-size:12px;color:var(--v2);cursor:pointer">Respuestas</summary><small>${resp.map(([k, v]) => `<b>${esc(k.replace(/_/g, ' '))}:</b> ${esc(v)}`).join('<br>')}</small></details>` : ''}</td><td>${esc(f.edad || '—')}</td><td>${esc(f.monto || '—')}</td><td><small>${esc(f.form_nombre || '—')}<br><span style="color:var(--g)">${esc(f.ad_nombre || '')}</span></small></td><td>${esc(f.asesor || '—')}</td><td><span class="pill ${tono(f.estado)}" title="${esc(f.detalle || '')}">${esc(estadoTxt(f.estado))}</span></td><td>${esc((f.rio && f.rio.etapa) || '—')}</td></tr>`;
+  }).join('')}</tbody></table></div>` : `<p class="vacio">Todavía no hay respuestas de formularios en este período.</p>`;
+  return h;
+}
+
+async function bloqueConexionFormularios(env, url) {
+  const msg = url.searchParams.get('msg');
+  let h = msg ? `<div class="aviso">${esc(msg)}</div>` : '';
+  if (!url.searchParams.get('diag')) return h + `<p style="margin:0 0 12px"><a class="btn peq" href="/asesores?v=formularios&diag=1">Revisar conexión con Meta</a></p>`;
+  const d = await diagnosticoFormularios(env).catch((e) => ({ error: e.message }));
+  const ok = (b) => (b ? '<span class="pill ok">OK</span>' : '<span class="pill no">Falta</span>');
+  const permisos = Array.isArray(d.permisos) ? d.permisos : [];
+  const sus = Array.isArray(d.suscripcion) ? d.suscripcion : [];
+  const conLeadgen = sus.some((a) => (a.campos || []).includes('leadgen'));
+  const forms = Array.isArray(d.formularios) ? d.formularios : null;
+  const accion = (a, t) => `<form method="post" action="/asesores/formularios/accion" style="display:inline"><input type="hidden" name="accion" value="${a}"><button class="btn peq${a === 'activar' ? ' p' : ''}" type="submit">${t}</button></form>`;
+  h += `<div class="card" style="margin:0 0 14px"><strong>Conexión con Meta (app de desarrollo)</strong>${d.error || (d.faltan && d.faltan.length) ? `<p class="vacio">${esc(d.error || 'Faltan secretos: ' + d.faltan.join(', '))}</p>` : `
+<div class="tabla"><table><tbody>
+<tr><td>Permiso <code>leads_retrieval</code> en el token de la página</td><td>${ok(permisos.includes('leads_retrieval'))}</td><td><small>${esc(Array.isArray(d.permisos) ? d.permisos.join(', ') : d.permisos || '')}</small></td></tr>
+<tr><td>Página suscrita a la app con el campo <code>leadgen</code></td><td>${ok(conLeadgen)}</td><td><small>${esc(sus.map((a) => a.app + ': ' + (a.campos || []).join(', ')).join(' · ') || String(d.suscripcion || ''))}</small> ${conLeadgen ? '' : accion('activar', 'Activar en la página')}</td></tr>
+<tr><td>Formularios que la app puede leer</td><td>${ok(forms && forms.length)}</td><td><small>${forms ? forms.map((f) => esc(f.name) + (f.leads_count != null ? ' (' + f.leads_count + ')' : '') + (f.status && f.status !== 'ACTIVE' ? ' · ' + esc(f.status) : '')).join(' · ') : esc(String(d.formularios || ''))}</small></td></tr>
+<tr><td>Plantilla de WhatsApp <code>${PLANTILLA_ASESOR}</code> aprobada</td><td>${ok(d.plantilla)}</td><td><small>${d.plantilla ? '' : 'Mientras no esté aprobada, se asigna y se avisa al asesor, pero no se le escribe a la persona.'}</small></td></tr>
+<tr><td>Último aviso recibido de Meta</td><td>${ok(d.ultimo && d.ultimo.u)}</td><td><small>${d.ultimo && d.ultimo.u ? esc(fFecha(d.ultimo.u) + ' ' + fHora(d.ultimo.u)) + ' · ' + d.ultimo.n + ' en total' : 'Aún no llega ninguno'}</small></td></tr>
+</tbody></table></div><p style="margin:10px 0 0">${forms && forms.length ? accion('importar', 'Importar respuestas de los últimos 30 días (sin mensajes)') : ''}</p>`}</div>`;
+  return h;
+}
+
+async function csvFormularios(env, yo, url) {
+  const dias = [7, 30, 90, 365].includes(Number(url.searchParams.get('dias'))) ? Number(url.searchParams.get('dias')) : 30;
+  const ver = yo.rol === 'asesor' ? yo : ASESORES_PORTAL.find((a) => a.email === url.searchParams.get('ver')) || null;
+  const lista = await listaFormularios(env, { asesor: ver ? ver.nombre : null, dias });
+  const c = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const filas = [['Fecha', 'Nombre', 'Teléfono', 'Correo', 'Edad', 'Monto', 'Formulario', 'Anuncio', 'Campaña', 'Asesor', 'Estado', 'Etapa respond.io', 'Respuestas'].map(c).join(';')]
+    .concat(lista.map((f) => [f.creado || f.recibido, f.nombre, f.telefono ? '+56' + f.telefono : '', f.email, f.edad, f.monto, f.form_nombre, f.ad_nombre, f.campana, f.asesor, estadoTxt(f.estado), f.rio && f.rio.etapa, JSON.parse(f.respuestas || '[]').map(([k, v]) => k + ': ' + v).join(' | ')].map(c).join(';')));
+  return new Response('﻿' + filas.join('\r\n'), { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="formularios-meta-${dias}d.csv"`, 'cache-control': 'no-store' } });
 }
 
 function bloqueAgenda(a) {
@@ -599,13 +661,23 @@ export async function rutaAsesores(request, env, url) {
     return ir(volver.startsWith('/asesores') ? volver : '/asesores?v=marketing');
   }
   if (p === '/asesores/informe') return rutaInforme(request, env, url, yo);
+  if (p === '/asesores/formularios.csv') return csvFormularios(env, yo, url);
+  if (p === '/asesores/formularios/accion' && m === 'POST' && yo.rol === 'admin') {
+    const f = await request.formData();
+    let msg;
+    try {
+      if (f.get('accion') === 'activar') { await activarLeadgen(env); msg = 'Listo: la página quedó suscrita a la app con el campo leadgen.'; }
+      else { const r = await importarHistorico(env, 30); msg = `Importadas ${r.importados} respuestas de ${r.formularios} formularios (últimos 30 días, sin mensajes).`; }
+    } catch (e) { msg = 'No se pudo: ' + e.message.slice(0, 220); }
+    return ir('/asesores?v=formularios&diag=1&msg=' + encodeURIComponent(msg));
+  }
   if (p === '/asesores/presencial' && m === 'POST') { await guardarPresencial(request, env, yo, ASESORES_PORTAL.map((a) => a.nombre)); return ir('/asesores?v=reuniones'); }
   if (p === '/asesores/presencial/estado' && m === 'POST') { await estadoPresencial(request, env, yo); return ir('/asesores?v=reuniones'); }
   if (p.startsWith('/asesores/noticias/') && yo.rol === 'admin') { const r = await rutaNoticiasAdmin(request, env, url, yo); if (r) return r; }
   if (p.startsWith('/asesores/comentarios/') && yo.rol === 'admin') { const r = await rutaComentariosAdmin(request, env, url); if (r) return r; }
   // Consentimientos de la base de la campaña de activación: solo la administradora general (no en "ver como").
   if (p.startsWith('/asesores/consentimientos/') && yo.general) { const r = await rutaConsentimientoAdmin(request, env, url, yo); if (r) return r; }
-  const vistas = ['inicio', 'chats', 'reuniones', 'leads', 'recursos', ...(yo.rol === 'admin' ? ['marketing', 'encuestas', 'noticias', 'comentarios'] : []), ...(yo.general ? ['consentimientos'] : [])];
+  const vistas = ['inicio', 'chats', 'reuniones', 'leads', 'formularios', 'recursos', ...(yo.rol === 'admin' ? ['marketing', 'encuestas', 'noticias', 'comentarios'] : []), ...(yo.general ? ['consentimientos'] : [])];
   const vista = vistas.includes(url.searchParams.get('v')) ? url.searchParams.get('v') : 'inicio';
   const dias = [7, 30, 90, 365].includes(Number(url.searchParams.get('dias'))) ? Number(url.searchParams.get('dias')) : 30;
   // Un asesor solo se ve a sí mismo; un administrador elige (vacío = todo el equipo).
@@ -616,6 +688,7 @@ export async function rutaAsesores(request, env, url) {
   if (vista === 'comentarios') return marco(yo, vista, await vistaComentarios(env, url), q);
   if (vista === 'marketing') return marco(yo, vista, await vistaMarketing(env, url), '');
   if (vista === 'consentimientos') return marco(yo, vista, await vistaConsentimientos(env, url), '');
+  if (vista === 'formularios') return marco(yo, vista, await vistaFormularios(env, yo, ver, url, dias, q), q);
   if (vista === 'chats') {
     const dias = [7, 30, 90].includes(Number(url.searchParams.get('dias'))) ? Number(url.searchParams.get('dias')) : 30;
     const cab = `<h1>${ver ? 'Chats de WhatsApp' + (yo.rol === 'admin' ? ' · ' + esc(ver.nombre) : '') : 'Chats de WhatsApp · todo el equipo'}</h1><p class="sub">${ver && yo.rol !== 'admin' ? 'Solo los chats que atiendes tú en respond.io.' : 'Chats que atienden los asesores en respond.io.'} Se actualiza cada 5 minutos. Para responder, entra a la <a href="${BANDEJA_WHATSAPP}" target="_blank" rel="noopener">bandeja de respond.io</a>.</p>
