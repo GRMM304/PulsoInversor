@@ -11,7 +11,7 @@ import { ASESORES, GRUPO_TURNO, brevo, plantilla, P, bloqueResumen, DEFAULT_SEND
 import { minutosHabiles } from './marketing.js';
 
 export const ESPERA_MIN = 15;
-const INICIO = '2026-12-14T15:00:00Z';
+const INICIO = '2026-12-14T14:50:00Z';
 const JESSICA = 76253648;
 const DEL_DIA = { 76274645: 'Renato Vargas', 76274731: 'Pamela Herrera' };
 const API = 'https://api.respond.io/v2';
