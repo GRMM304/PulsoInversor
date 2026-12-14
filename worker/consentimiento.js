@@ -21,7 +21,7 @@ import { telefonoChile } from './respondio.js';
 
 export const VERSION_TEXTO = 'v1 · 2026-12-14';
 export const BOTON_SI = 'Sí, acepto y quiero conversar con un asesor';
-export const TEXTO_CONSENTIMIENTO = 'Al hacer clic aceptas que Pulso Inversor te contacte por WhatsApp y correo con información sobre sus alternativas de inversión. Puedes retirar tu consentimiento cuando quieras escribiendo BAJA. Política de privacidad: www.pulsoinversor.cl/privacidad';
+export const TEXTO_CONSENTIMIENTO = 'Al hacer clic aceptas que Pulso Inversor te contacte por WhatsApp y correo con información sobre alternativas para hacer crecer tu capital. Puedes retirar tu consentimiento cuando quieras escribiendo BAJA. Política de privacidad: www.pulsoinversor.cl/privacidad';
 const CAMPANA = 'activacion-dic-2026';
 const SITIO = 'https://www.pulsoinversor.cl';
 const MENSAJE_WA = (codigo) => `Hola, quiero conversar con un asesor de Pulso Inversor. Acepto recibir información por WhatsApp y correo. (cód. ${codigo})`;
@@ -308,7 +308,7 @@ export async function rutaConsentimientoAdmin(request, env, url, yo) {
 
 const BLOQUE_CORREO = `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px auto;text-align:center"><tr><td>
 <a href="${SITIO}/c/s/{{ contact.CONS_TOKEN }}" style="display:inline-block;background:#C7D95D;color:#0E2C28;font-family:Helvetica,Arial,sans-serif;font-weight:800;font-size:16px;text-decoration:none;padding:15px 26px;border-radius:999px">${BOTON_SI}</a>
-<p style="font-family:Helvetica,Arial,sans-serif;font-size:12px;line-height:1.5;color:#4E5A56;max-width:440px;margin:12px auto 0">Al hacer clic aceptas que Pulso Inversor te contacte por WhatsApp y correo con información sobre sus alternativas de inversión. Puedes retirar tu consentimiento cuando quieras escribiendo BAJA. <a href="${SITIO}/privacidad" style="color:#1E5746">Política de privacidad</a></p>
+<p style="font-family:Helvetica,Arial,sans-serif;font-size:12px;line-height:1.5;color:#4E5A56;max-width:440px;margin:12px auto 0">Al hacer clic aceptas que Pulso Inversor te contacte por WhatsApp y correo con información sobre alternativas para hacer crecer tu capital. Puedes retirar tu consentimiento cuando quieras escribiendo BAJA. <a href="${SITIO}/privacidad" style="color:#1E5746">Política de privacidad</a></p>
 <p style="font-family:Helvetica,Arial,sans-serif;font-size:12px;margin:14px 0 0"><a href="${SITIO}/c/n/{{ contact.CONS_TOKEN }}" style="color:#4E5A56">No quiero recibir más información</a></p>
 </td></tr></table>`;
 
@@ -354,7 +354,7 @@ ${filas.length === 200 ? '<p class="sub">Se muestran las 200 más recientes. Usa
 <iframe title="Vista previa del bloque del correo" srcdoc="${esc('<body style=&quot;margin:0;background:#fff&quot;>' + BLOQUE_CORREO + '</body>')}" style="width:100%;height:210px;border:1px dashed #cdd6c9;border-radius:12px;background:#fff"></iframe>
 <div class="barra" style="margin-top:10px"><button class="btn p peq" data-copiar="${esc(BLOQUE_CORREO)}">Copiar el bloque HTML para Brevo</button></div>
 <p><strong>2. Brevo › Configuración › Webhooks (marketing):</strong> URL <code>${SITIO}/api/brevo-consentimiento?token=</code> + el token que está en Cloudflare (secreto <code>WEBHOOK_CONSENTIMIENTO</code>). Eventos: entregado, abierto, clic, rebote duro y blando, spam, desuscrito.</p>
-<p><strong>3. respond.io (Lorenzo):</strong> cuando el primer mensaje traiga «cód. PI-», Lorenzo saluda, pregunta «¿Aceptas que te contactemos por WhatsApp y correo con información de inversiones?» con los botones <strong>Sí, acepto</strong> / <strong>No acepto</strong>, y sigue su flujo normal. Si alguien escribe BAJA, queda registrado y etiquetado «No contactar» automáticamente.</p></div>`;
+<p><strong>3. respond.io (Lorenzo):</strong> cuando el primer mensaje traiga «cód. PI-», Lorenzo saluda, pregunta «¿Aceptas que te contactemos por WhatsApp y correo con información para hacer crecer tu capital?» con los botones <strong>Sí, acepto</strong> / <strong>No acepto</strong>, y sigue su flujo normal. Si alguien escribe BAJA, queda registrado y etiquetado «No contactar» automáticamente.</p></div>`;
 }
 
 async function detalle(env, codigo) {
