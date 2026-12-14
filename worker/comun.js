@@ -29,6 +29,8 @@ export const AGENDA_BREVO = {
   1: [{ nombre: 'Pamela Herrera', url: 'https://meet.brevo.com/pulsoinversor/pamela-herrera' }], // 41 años o más
   // Tramo antiguo (Iván y Felipe, simulaciones anteriores al 19-nov-2026): ya no toman reuniones; sus enlaces van a Pamela.
   2: [{ nombre: 'Pamela Herrera', url: 'https://meet.brevo.com/pulsoinversor/pamela-herrera' }],
+  // Turno de tarde, fines de semana y festivos (agenda creada el 14-dic-2026).
+  3: [{ nombre: 'Jessica Valenzuela', url: 'https://meet.brevo.com/pulsoinversor/jessica-valenzuela' }],
 };
 
 // Asesor según la EDAD de la persona (desde el 19-nov-2026):
@@ -43,7 +45,7 @@ export const ASESORES = [
     { nombre: 'Iván Barboza', cargo: 'Cofundador', email: 'ibarboza@grupomm.cl' },
     { nombre: 'Felipe Rojas', cargo: 'Cofundador', email: 'frojas@grupomm.cl' },
   ] },
-  // Grupo 3: turno de tarde, fines de semana y festivos (ver enTurnoJessica). Sin agenda Brevo: coordina por WhatsApp.
+  // Grupo 3: turno de tarde, fines de semana y festivos (ver enTurnoJessica). Agenda Brevo desde el 14-dic-2026.
   { turno: true, personas: [{ nombre: 'Jessica Valenzuela', cargo: 'Asesora de inversiones', email: 'jvalenzuela@grupomm.cl' }] },
 ];
 // Reconoce al asesor por el nombre de la reunión de Brevo (ej. "Renato Vargas", "Reunión con Pamela").
