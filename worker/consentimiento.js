@@ -16,7 +16,7 @@
 //  - Portal › Consentimientos (solo administradora general): resumen, buscador, línea de tiempo, retiro manual,
 //    comprobante imprimible, importación de la base y descargas (Brevo, exclusiones de Meta, historial).
 // Ningún texto público menciona a Red Capital (regla de la usuaria).
-import { esc, WHATSAPP, json } from './comun.js';
+import { esc, WHATSAPP, json, brevo, plantilla, P, bloqueResumen, ASESORES, GRUPO_TURNO, enTurnoJessica, DEFAULT_SENDER } from './comun.js';
 import { telefonoChile } from './respondio.js';
 
 export const VERSION_TEXTO = 'v1 · 2026-12-14';
@@ -29,14 +29,14 @@ export const PATRON_COD = /c[oó]d\.?\s*(PI-[A-Z0-9]{6})\b/i;
 
 export const ESTADOS = {
   sin_respuesta: ['Sin respuesta', ''], entregado: ['Entregado', ''], abrio: ['Abrió', 'wait'],
-  acepto_clic: ['Aceptó (clic)', 'ok'], acepto_whatsapp: ['Aceptó por WhatsApp', 'ok'], confirmado: ['Confirmó', 'ok'],
+  interesado: ['Usó una herramienta', 'wait'], acepto_clic: ['Aceptó (clic)', 'ok'], acepto_whatsapp: ['Aceptó por WhatsApp', 'ok'], confirmado: ['Confirmó', 'ok'],
   rechazo: ['No aceptó', 'no'], revoco: ['Retiró consentimiento', 'no'], desuscrito: ['Se desuscribió', 'no'],
   spam: ['Marcó spam', 'no'], rebotado: ['Correo rebotó', 'no'],
 };
 const TIPOS = {
   importado: 'Cargado en la base', entregado: 'Correo entregado', abierto: 'Abrió el correo', clic_correo: 'Clic en el correo',
   acepto_clic: 'Clic en «Sí, acepto y quiero conversar»', clic_sospechoso: 'Clic automático (antivirus o vista previa)',
-  vio_baja: 'Abrió la página de «No quiero recibir más»', whatsapp_vinculado: 'Chat de WhatsApp vinculado',
+  vio_baja: 'Abrió la página de «No quiero recibir más»', clic_herramienta: 'Clic en una herramienta del correo', aviso_asesor: 'Aviso inmediato al asesor', whatsapp_vinculado: 'Chat de WhatsApp vinculado',
   acepto_whatsapp: 'Escribió por WhatsApp aceptando', whatsapp_sin_aceptar: 'Escribió por WhatsApp (sin texto de aceptación)',
   confirmo: 'Confirmó en WhatsApp («Sí, acepto»)', rechazo: 'No aceptó', revoco: 'Retiró su consentimiento',
   desuscrito: 'Se desuscribió del correo', spam: 'Marcó el correo como spam', rebote_duro: 'Correo rebotó (dirección inválida)',
@@ -82,7 +82,8 @@ async function recalcular(env, codigo) {
     if (DECISIVOS[tipo]) decisivo = DECISIVOS[tipo];
     if (tipo === 'rebote_duro') contacto = 'rebotado';
     else if (tipo === 'entregado' && contacto === 'sin_respuesta') contacto = 'entregado';
-    else if ((tipo === 'abierto' || tipo === 'clic_correo' || tipo === 'vio_baja') && contacto !== 'rebotado') contacto = 'abrio';
+    else if (tipo === 'clic_herramienta') contacto = 'interesado';
+    else if ((tipo === 'abierto' || tipo === 'clic_correo' || tipo === 'vio_baja') && contacto !== 'rebotado' && contacto !== 'interesado') contacto = 'abrio';
   }
   await env.DB.prepare('UPDATE cons_personas SET estado = ?, actualizado = ? WHERE codigo = ?').bind(decisivo || contacto, ahora(), codigo).run();
 }
@@ -114,8 +115,65 @@ function huella(request) {
   return { ip: h.get('cf-connecting-ip') || '', ua, sospechoso: request.method === 'HEAD' || !ua || BOT.test(ua) || !h.get('accept-language') };
 }
 
-// GET /c/s/<token> · /c/n/<token> · POST /c/n/<token>
-export async function rutaConsentimiento(request, env, url) {
+// Herramientas que pueden abrir los correos (/c/h/<token>?a=<destino>). Los simuladores reciben ?pi=<token> y
+// precargan nombre, correo y teléfono (corrección 5.2: no volver a pedir datos que ya tenemos).
+const DESTINOS = {
+  renta: { txt: 'Simulador Renta de Capital', url: (t) => `${SITIO}/simuladores?pi=${t}#sim-proyecta`, alta: true },
+  produccion: { txt: 'Simulador Producción de Capital', url: (t) => `${SITIO}/simuladores?pi=${t}#sim-asistido-pc`, alta: true },
+  arquitectura: { txt: 'Simulador Arquitectura de Capital', url: (t) => `${SITIO}/simuladores?pi=${t}#sim-asistido-ac`, alta: true },
+  simuladores: { txt: 'Página de simuladores', url: (t) => `${SITIO}/simuladores?pi=${t}`, alta: true },
+  como: { txt: 'Cómo funciona', url: () => `${SITIO}/como-funciona` },
+  portafolio: { txt: 'Portafolio', url: (t, op) => (op ? `https://portafolio.pulsoinversor.cl/fichas/${op}` : 'https://portafolio.pulsoinversor.cl/'), alta: true },
+};
+
+// Aviso inmediato al asesor de turno cuando alguien muestra alta intención (corrección 11). Una vez cada 12 horas
+// por persona. Turno de Jessica → Jessica; si no, Renato y Pamela (lo toma quien responda primero).
+async function avisoAsesor(env, codigo, motivo) {
+  const desde = new Date(Date.now() - 12 * 3600e3).toISOString();
+  if (await env.DB.prepare("SELECT 1 FROM cons_eventos WHERE codigo = ? AND tipo = 'aviso_asesor' AND fecha >= ?").bind(codigo, desde).first()) return;
+  const p = await env.DB.prepare('SELECT * FROM cons_personas WHERE codigo = ?').bind(codigo).first();
+  if (!p || !env.BREVO_API_KEY) return;
+  const para = (enTurnoJessica() ? ASESORES[GRUPO_TURNO].personas : [...ASESORES[0].personas, ...ASESORES[1].personas]).map((x) => ({ email: x.email, name: x.nombre }));
+  const nombre = p.nombre || p.email;
+  await brevo(env, {
+    sender: { name: 'Pulso Inversor', email: DEFAULT_SENDER }, to: para,
+    subject: `🔥 Alta intención: ${nombre} · ${motivo}`,
+    htmlContent: plantilla({ preheader: motivo, eyebrow: 'Campaña de activación · aviso inmediato', titulo: `${esc(nombre)} acaba de mostrar interés`,
+      cuerpo: P('Escríbele ahora: los leads que se atienden en los primeros minutos son los que más avanzan.') + bloqueResumen([`Qué hizo: ${motivo}`, `Nombre: ${nombre}`, `Correo: ${p.email}`, `Teléfono: ${p.telefono ? '+56 ' + p.telefono : 'no lo tenemos'}`, `Código: ${p.codigo}`])
+        + P(p.telefono ? `<a href="https://wa.me/56${esc(p.telefono)}">Abrir su WhatsApp</a> · ` : '') + P(`Si ya escribió al WhatsApp de Pulso, lo verás en respond.io con el código ${esc(p.codigo)}.`),
+      pie: 'Aviso automático de la campaña de activación. No respondas este correo.' }),
+  }, p.email);
+  await evento(env, codigo, 'aviso_asesor', { canal: 'interno', detalle: `${motivo} → ${para.map((x) => x.name).join(', ')}` });
+}
+
+export async function precarga(env, url) {
+  const t = String(url.searchParams.get('pi') || '');
+  if (!/^[A-Z0-9]{12}$/.test(t)) return json({}, 400);
+  await tablasConsentimiento(env);
+  const p = await env.DB.prepare('SELECT nombre, email, telefono, estado FROM cons_personas WHERE token = ?').bind(t).first();
+  if (!p || NO_CONTACTAR.includes(p.estado)) return json({}, 404);
+  return new Response(JSON.stringify({ nombre: p.nombre || '', email: p.email, telefono: p.telefono || '' }), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
+}
+
+// GET /c/s/<token> · /c/n/<token> · POST /c/n/<token> · GET /c/h/<token>?a=<destino>
+export async function rutaConsentimiento(request, env, url, ctx) {
+  const tarde = (pr) => (ctx && ctx.waitUntil ? ctx.waitUntil(pr.catch((e) => console.error('consent aviso', e.message))) : pr.catch(() => {}));
+  const mh = url.pathname.match(/^\/c\/h\/([A-Z0-9]{12})\/?$/);
+  if (mh) {
+    const d = DESTINOS[url.searchParams.get('a')] || DESTINOS.simuladores;
+    const op = /^[a-z0-9-]{1,80}$/.test(url.searchParams.get('op') || '') ? url.searchParams.get('op') : '';
+    await tablasConsentimiento(env);
+    const p = await env.DB.prepare('SELECT codigo, estado FROM cons_personas WHERE token = ?').bind(mh[1]).first();
+    const ok = p && !NO_CONTACTAR.includes(p.estado);
+    if (p) {
+      const hu = huella(request);
+      const motivo = d.txt + (op ? ' · ' + op : '');
+      await evento(env, p.codigo, hu.sospechoso ? 'clic_sospechoso' : 'clic_herramienta', { canal: 'correo', detalle: motivo, ip: hu.ip, ua: hu.ua }).catch((e) => console.error('consent herramienta', e.message));
+      if (ok && !hu.sospechoso && d.alta) tarde(avisoAsesor(env, p.codigo, 'Abrió ' + motivo));
+    }
+    const destino = d.url(ok ? mh[1] : '', op).replace('?pi=#', '#').replace(/\?pi=$/, '');
+    return new Response(null, { status: 302, headers: { location: destino, 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
+  }
   const m = url.pathname.match(/^\/c\/([sn])\/([A-Z0-9]{12})\/?$/);
   if (!m) return PAGINA('Enlace no válido', '<h1>Este enlace no es válido</h1><p>Si quieres conversar con nosotros, escríbenos por <a href="https://wa.me/' + WHATSAPP + '">WhatsApp</a>.</p>');
   await tablasConsentimiento(env);
@@ -123,6 +181,7 @@ export async function rutaConsentimiento(request, env, url) {
   const wa = 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(p ? MENSAJE_WA(p.codigo) : 'Hola, quiero conversar con un asesor de Pulso Inversor.');
   const hu = huella(request);
   if (m[1] === 's') {
+    if (p && !hu.sospechoso) tarde(avisoAsesor(env, p.codigo, 'Aceptó y quiere conversar con un asesor (va al WhatsApp)'));
     if (p) await evento(env, p.codigo, hu.sospechoso ? 'clic_sospechoso' : 'acepto_clic', { canal: 'correo', detalle: hu.sospechoso ? 'Clic sin señales de una persona (no cuenta como aceptación)' : 'Botón «' + BOTON_SI + '». Texto bajo el botón: ' + TEXTO_CONSENTIMIENTO, ip: hu.ip, ua: hu.ua }).catch((e) => console.error('consent si', e.message));
     return new Response(null, { status: 302, headers: { location: wa, 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
   }
@@ -226,7 +285,7 @@ function partirCsv(texto) {
   const col = (re) => cab.findIndex((h) => re.test(h));
   const ie = col(/e-?mail|correo/), inom = col(/^nombre|name|^fn$/), iape = col(/apellido|^ln$/), itel = col(/tel|fono|celular|phone|movil/), irut = col(/^rut/);
   if (ie < 0) return null;
-  return lineas.slice(1).map(celdas).map((c) => ({ email: String(c[ie] || '').toLowerCase(), nombre: [c[inom] || '', iape >= 0 ? c[iape] || '' : ''].join(' ').trim(), telefono: itel >= 0 ? fono9(c[itel]) : '', rut: irut >= 0 ? String(c[irut] || '').slice(0, 15) : '' }));
+  return lineas.slice(1).map(celdas).map((c) => ({ email: String(c[ie] || '').toLowerCase(), nombre: [c[inom] || '', iape >= 0 ? c[iape] || '' : ''].join(' ').trim().toLowerCase().replace(/(^|\s)\S/g, (x) => x.toUpperCase()), telefono: itel >= 0 ? fono9(c[itel]) : '', rut: irut >= 0 ? String(c[irut] || '').slice(0, 15) : '' }));
 }
 
 export async function importarBase(env, texto, autor) {
@@ -258,6 +317,8 @@ const pill = (e) => { const [t, c] = ESTADOS[e] || [e || '—', '']; return `<sp
 const csv = (filas) => '﻿' + filas.map((f) => f.map((v) => { const s = String(v == null ? '' : v); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(';')).join('\n');
 const descarga = (nombre, contenido) => new Response(contenido, { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="${nombre}"`, 'cache-control': 'no-store' } });
 
+const SQL_RECEPTIVOS = "SELECT codigo FROM cons_eventos WHERE tipo IN ('clic_correo','acepto_clic','clic_herramienta','vio_baja','acepto_whatsapp','confirmo') UNION SELECT codigo FROM cons_eventos WHERE tipo = 'abierto' GROUP BY codigo HAVING COUNT(DISTINCT detalle) >= 2";
+
 export async function rutaConsentimientoAdmin(request, env, url, yo) {
   await tablasConsentimiento(env);
   const p = url.pathname, m = request.method;
@@ -283,6 +344,10 @@ export async function rutaConsentimientoAdmin(request, env, url, yo) {
   if (p === '/asesores/consentimientos/brevo.csv') {
     const r = (await env.DB.prepare("SELECT email, nombre, codigo, token FROM cons_personas WHERE estado NOT IN ('rechazo','revoco','desuscrito','spam','rebotado') ORDER BY creado").all()).results || [];
     return descarga('base-para-brevo.csv', csv([['EMAIL', 'NOMBRE', 'CONS_CODIGO', 'CONS_TOKEN'], ...r.map((x) => [x.email, x.nombre, x.codigo, x.token])]));
+  }
+  if (p === '/asesores/consentimientos/receptivos.csv') {
+    const r = (await env.DB.prepare(`SELECT email, nombre, telefono, codigo, token, estado FROM cons_personas WHERE codigo IN (${SQL_RECEPTIVOS}) AND estado NOT IN ('rechazo','revoco','desuscrito','spam','rebotado')`).all()).results || [];
+    return descarga('base-receptiva.csv', csv([['EMAIL', 'NOMBRE', 'TELEFONO', 'CONS_CODIGO', 'CONS_TOKEN', 'ESTADO'], ...r.map((x) => [x.email, x.nombre, x.telefono ? '+56' + x.telefono : '', x.codigo, x.token, (ESTADOS[x.estado] || [x.estado])[0]])]));
   }
   if (p === '/asesores/consentimientos/exclusiones.csv') {
     const r = (await env.DB.prepare("SELECT email, telefono FROM cons_personas WHERE estado IN ('rechazo','revoco','desuscrito','spam')").all()).results || [];
@@ -319,12 +384,17 @@ export async function vistaConsentimientos(env, url) {
   const q = String(url.searchParams.get('q') || '').trim().toLowerCase().slice(0, 80);
   const est = Object.keys(ESTADOS).includes(url.searchParams.get('estado')) ? url.searchParams.get('estado') : '';
   const msg = String(url.searchParams.get('msg') || '').slice(0, 300);
-  const [porEstado, abrieron, clics, wa] = await Promise.all([
+  const [porEstado, abrieron, clics, wa, entregados, clicadores, receptivos, herramientas] = await Promise.all([
     env.DB.prepare('SELECT estado, COUNT(*) n FROM cons_personas GROUP BY estado').all(),
     env.DB.prepare("SELECT COUNT(DISTINCT codigo) n FROM cons_eventos WHERE tipo IN ('abierto','clic_correo','acepto_clic','vio_baja')").first(),
     env.DB.prepare("SELECT COUNT(DISTINCT codigo) n FROM cons_eventos WHERE tipo = 'acepto_clic'").first(),
     env.DB.prepare("SELECT COUNT(*) n FROM cons_personas WHERE contacto IS NOT NULL").first(),
+    env.DB.prepare("SELECT COUNT(DISTINCT codigo) n FROM cons_eventos WHERE tipo = 'entregado'").first(),
+    env.DB.prepare("SELECT COUNT(DISTINCT codigo) n FROM cons_eventos WHERE tipo IN ('clic_correo','acepto_clic','clic_herramienta','vio_baja') AND codigo IN (SELECT codigo FROM cons_eventos WHERE tipo = 'entregado')").first(),
+    env.DB.prepare(`SELECT COUNT(*) n FROM (${SQL_RECEPTIVOS})`).first(),
+    env.DB.prepare("SELECT detalle, COUNT(DISTINCT codigo) n FROM cons_eventos WHERE tipo = 'clic_herramienta' GROUP BY detalle ORDER BY n DESC LIMIT 8").all(),
   ]);
+  const tasa = (a, b) => (b ? (Math.round((a / b) * 1000) / 10).toLocaleString('es-CL') + '%' : '—');
   const c = Object.fromEntries((porEstado.results || []).map((x) => [x.estado, x.n]));
   const total = Object.values(c).reduce((a, b) => a + b, 0);
   const pct = (n) => (total ? Math.round((n / total) * 1000) / 10 + '%' : '');
@@ -339,13 +409,16 @@ export async function vistaConsentimientos(env, url) {
 <p class="sub">Quién aceptó, quién no, quién nos marcó como spam, quién abrió y quién retiró su consentimiento. El historial nunca se borra: cada cambio queda como un registro nuevo con fecha, canal y evidencia. Solo lo ve la administradora general.</p>
 ${msg ? `<div class="aviso">${esc(msg)}</div>` : ''}
 <div class="kpis">${k(total, 'Personas en la base')}${k(abrieron.n || 0, 'Abrieron el correo', 'referencial: los iPhone marcan aperturas solos')}${k(aceptaron, 'Aceptaron', pct(aceptaron) + ' · ' + (c.confirmado || 0) + ' confirmaron en WhatsApp')}${k(wa.n || 0, 'Llegaron a WhatsApp', (clics.n || 0) + ' hicieron clic en «Sí»')}${k(noContactar, 'No contactar', `${c.rechazo || 0} no aceptaron · ${c.revoco || 0} retiraron · ${c.desuscrito || 0} desuscritos · ${c.spam || 0} spam`)}${k(c.rebotado || 0, 'Correos rebotados')}</div>
+<h2>Clics</h2>
+<div class="kpis">${k(entregados.n || 0, 'Correos entregados', 'personas distintas')}<div class="kpi"><b>${tasa(clicadores.n || 0, entregados.n || 0)}</b><span>Tasa de clics (CTR)</span><small>clics sobre entregados · ${clicadores.n || 0} personas</small></div><div class="kpi"><b>${tasa(clicadores.n || 0, abrieron.n || 0)}</b><span>Clics sobre aperturas (CTOR)</span><small>referencia de la reunión: 1–3% esperado, 4% muy bueno</small></div>${k(receptivos.n || 0, 'Base receptiva', 'abrió 2 o más correos o hizo clic')}</div>
+${(herramientas.results || []).length ? `<p class="sub" style="margin-top:12px"><strong>Herramientas más usadas:</strong> ${(herramientas.results || []).map((h) => esc(h.detalle) + ' (' + h.n + ')').join(' · ')}</p>` : ''}
 <h2>Buscar</h2>
 <form class="barra" method="get" action="/asesores"><input type="hidden" name="v" value="consentimientos"><input name="q" value="${esc(q)}" placeholder="Correo, nombre, teléfono, RUT o código" style="max-width:340px">
 <select name="estado" style="width:auto"><option value="">Todos los estados</option>${Object.entries(ESTADOS).map(([e, [t]]) => `<option value="${e}"${e === est ? ' selected' : ''}>${t} (${c[e] || 0})</option>`).join('')}</select><button class="btn p peq">Buscar</button></form>
 <div class="tabla"><table><tr><th>Persona</th><th>Correo</th><th>Teléfono</th><th>Estado</th><th>Último cambio</th><th></th></tr>
 ${filas.map((f) => `<tr><td>${esc(f.nombre || '—')}<br><small>${esc(f.codigo)}</small></td><td>${esc(f.email)}</td><td>${f.telefono ? '+56 ' + esc(f.telefono) : '—'}${f.contacto ? ' <span class="pill ok">WhatsApp</span>' : ''}</td><td>${pill(f.estado)}</td><td>${fecha(f.actualizado)}</td><td><a class="btn peq" href="/asesores?v=consentimientos&c=${esc(f.codigo)}">Historial</a></td></tr>`).join('') || '<tr><td colspan="6" class="vacio">Sin resultados.</td></tr>'}</table></div>
 ${filas.length === 200 ? '<p class="sub">Se muestran las 200 más recientes. Usa el buscador o descarga el historial completo.</p>' : ''}
-<h2>Descargas</h2><div class="barra"><a class="btn" href="/asesores/consentimientos/brevo.csv">Base para Brevo (sin los que no se contactan)</a><a class="btn" href="/asesores/consentimientos/exclusiones.csv">Excluir en Meta (no contactar)</a><a class="btn" href="/asesores/consentimientos/historial.csv">Historial completo (auditoría)</a></div>
+<h2>Descargas</h2><div class="barra"><a class="btn" href="/asesores/consentimientos/brevo.csv">Base para Brevo (sin los que no se contactan)</a><a class="btn" href="/asesores/consentimientos/receptivos.csv">Base receptiva (para campañas siguientes)</a><a class="btn" href="/asesores/consentimientos/exclusiones.csv">Excluir en Meta (no contactar)</a><a class="btn" href="/asesores/consentimientos/historial.csv">Historial completo (auditoría)</a></div>
 <h2>Cargar la base</h2>
 <div class="card"><form method="post" action="/asesores/consentimientos/importar" enctype="multipart/form-data"><p class="sub">Archivo CSV con columna de correo (y si tiene: nombre, apellido, teléfono, RUT). Se excluyen correos inválidos, internos y de prueba. Cada persona recibe un código y un enlace propio. Si alguien ya está cargado, no se toca.</p>
 <input type="file" name="archivo" accept=".csv,text/csv" required style="max-width:420px"> <button class="btn p" style="margin-top:10px">Cargar</button></form></div>
@@ -353,6 +426,8 @@ ${filas.length === 200 ? '<p class="sub">Se muestran las 200 más recientes. Usa
 <div class="card"><p><strong>1. Brevo:</strong> importa «Base para Brevo». Crea los atributos <code>CONS_CODIGO</code> y <code>CONS_TOKEN</code> (texto). En el correo pega este bloque tal cual (botón, texto de consentimiento ${esc(VERSION_TEXTO)} y enlace para no recibir más). Si cambian el texto, hay que cambiarlo también en el sistema con una versión nueva.</p>
 <iframe title="Vista previa del bloque del correo" srcdoc="${esc('<body style=&quot;margin:0;background:#fff&quot;>' + BLOQUE_CORREO + '</body>')}" style="width:100%;height:210px;border:1px dashed #cdd6c9;border-radius:12px;background:#fff"></iframe>
 <div class="barra" style="margin-top:10px"><button class="btn p peq" data-copiar="${esc(BLOQUE_CORREO)}">Copiar el bloque HTML para Brevo</button></div>
+<p><strong>Enlaces a las herramientas</strong> (registran el clic, avisan al asesor de turno y abren el simulador con los datos ya llenos; solo pide la edad):</p>
+${Object.entries(DESTINOS).map(([k2, d]) => `<div class="enlace"><code>${SITIO}/c/h/{{ contact.CONS_TOKEN }}?a=${k2}${k2 === 'portafolio' ? '&amp;op=SLUG-DE-LA-FICHA' : ''}</code><span>${esc(d.txt)}</span></div>`).join('')}
 <p><strong>2. Brevo › Configuración › Webhooks (marketing):</strong> URL <code>${SITIO}/api/brevo-consentimiento?token=</code> + el token que está en Cloudflare (secreto <code>WEBHOOK_CONSENTIMIENTO</code>). Eventos: entregado, abierto, clic, rebote duro y blando, spam, desuscrito.</p>
 <p><strong>3. respond.io (Lorenzo):</strong> cuando el primer mensaje traiga «cód. PI-», Lorenzo saluda, pregunta «¿Aceptas que te contactemos por WhatsApp y correo con información para hacer crecer tu capital?» con los botones <strong>Sí, acepto</strong> / <strong>No acepto</strong>, y sigue su flujo normal. Si alguien escribe BAJA, queda registrado y etiquetado «No contactar» automáticamente.</p></div>`;
 }

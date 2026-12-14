@@ -75,6 +75,24 @@
     if (desplazar) stage.scrollIntoView({ behavior: 'smooth', block: 'start' });
     if (!contacto && !asistido && !EQUIPO) setTimeout(function () { var n = $('#gate-nombre'); if (n) n.focus({ preventScroll: true }); }, 450);
   }
+  // Correos de la campaña de activación: /simuladores?pi=<token> precarga nombre, correo y teléfono que ya tenemos;
+  // la persona solo elige su edad y acepta la Política de privacidad. El token se quita de la dirección.
+  try {
+    var pi = new URLSearchParams(location.search).get('pi');
+    if (pi && /^[A-Z0-9]{12}$/.test(pi)) {
+      history.replaceState(null, '', location.pathname + location.hash);
+      if (!contacto && !EQUIPO) fetch('/api/precarga?pi=' + pi).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+        if (!d || !d.email) return;
+        var f = $('#gate-form'); if (!f) return;
+        if (d.nombre && !f.nombre.value) f.nombre.value = d.nombre;
+        if (!f.email.value) f.email.value = d.email;
+        if (d.telefono && !f.telefono.value) f.telefono.value = d.telefono;
+        var t = $('#gate-title'); if (t) t.textContent = (d.nombre ? d.nombre.split(' ')[0] + ', solo' : 'Solo') + ' nos falta tu edad';
+        var sb = $('.gate-sub', gate); if (sb) sb.textContent = 'Ya tenemos tus datos: revisa que estén bien, elige tu rango de edad y listo.';
+        if (f.edad) setTimeout(function () { try { f.edad.focus({ preventScroll: true }); } catch (e) {} }, 500);
+      }).catch(function () {});
+    }
+  } catch (e) {}
   tabs.forEach(function (t) { t.addEventListener('click', function () { var id = t.getAttribute('data-sim-tab'); abrir(id, true); history.replaceState(null, '', location.search + '#' + id); }); });
 
   // Píxel: "empezó a simular" = elige un simulador o escribe en él / en el acceso (una vez por página; nunca en la vista del equipo).
