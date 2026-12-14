@@ -2469,3 +2469,5 @@ iframe[title="Webchat Widget"]{z-index:2147483000!important}
 .ic-share textarea{resize:vertical}
 .ic-share .btn{justify-self:start}
 .ic-prop [data-basefields][hidden]{display:none}
+
+.ic-hint:empty{display:none}

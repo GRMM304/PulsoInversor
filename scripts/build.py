@@ -1087,7 +1087,7 @@ page('inversion-circular.html', 'Inversión Inmobiliaria Circular',
         <p class="ic-total" id="ic-total" hidden></p>
         <label class="pro-label" for="ic-retiro">¿Quieres retirar parte del capital de la venta? <small>Opcional. El resto queda invertido.</small></label>
         <div class="money-in"><span>$</span><input id="ic-retiro" inputmode="numeric" autocomplete="off" placeholder="0"></div><small class="ic-inuf" data-uf-id="retiro"></small>
-        <p class="ic-hint" id="ic-retiro-hint">Hasta 30% del capital de la venta, dejando al menos $25.000.000 invertidos.</p>
+        <p class="ic-hint" id="ic-retiro-hint"></p>
         <label class="check ic-purchase"><input type="checkbox" id="ic-purchase"><span>Quiero evaluar comprar una nueva propiedad con el capital <small>(opcional)</small></span></label>
         <div id="ic-purchasefields" class="ic-sub" hidden>
           <label class="pro-label" for="ic-newvalue">Valor de la nueva propiedad</label>
