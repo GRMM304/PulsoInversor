@@ -775,9 +775,9 @@ page('garantias-y-documentos.html', 'Garantías y respaldo',
 <section class="port-section port-light" id="portafolio">
   <div class="container port-intro">
     <span class="eyebrow">El respaldo detrás de nuestras operaciones</span>
-    {P("CIFRA actualizada por la usuaria el 2026-11-18: $4.000 millones.")}
+    {P("CIFRA actualizada por la usuaria el 2026-12-14: $7.300 millones.")}
     {P("PRECISIÓN: no todas las propiedades del portafolio garantizan necesariamente todas las inversiones. Distinguir entre activos que garantizan obligaciones y propiedades disponibles para nuevas operaciones.")}
-    <h2 class="port-title">Actualmente contamos con más de <span class="port-num">$<span data-count="4000" data-when-visible>4.000</span> millones</span> listos para estructurar tu garantía</h2>
+    <h2 class="port-title">Actualmente contamos con más de <span class="port-num">$<span data-count="7300" data-when-visible>7.300</span> millones</span> listos para estructurar tu garantía</h2>
   </div>
   {P("PROPIEDADES: fotos reales entregadas el 2026-11-17; se muestran solo comuna y tipo (sin valor comercial ni descuento). El Retiro, Loncoche es un terreno: CONFIRMAR el tipo.")}
   <div class="marquee" aria-label="Propiedades del portafolio">
