@@ -78,9 +78,9 @@
   // Correos de la campaña de activación: /simuladores?pi=<token> precarga nombre, correo y teléfono que ya tenemos;
   // la persona solo elige su edad y acepta la Política de privacidad. El token se quita de la dirección.
   try {
-    var pi = new URLSearchParams(location.search).get('pi');
+    var qs = new URLSearchParams(location.search), pi = qs.get('pi');
     if (pi && /^[A-Z0-9]{12}$/.test(pi)) {
-      history.replaceState(null, '', location.pathname + location.hash);
+      qs.delete('pi'); history.replaceState(null, '', location.pathname + (qs.toString() ? '?' + qs.toString() : '') + location.hash); // deja las UTM
       if (!contacto && !EQUIPO) fetch('/api/precarga?pi=' + pi).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
         if (!d || !d.email) return;
         var f = $('#gate-form'); if (!f) return;

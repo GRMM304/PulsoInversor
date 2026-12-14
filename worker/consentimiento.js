@@ -171,7 +171,11 @@ export async function rutaConsentimiento(request, env, url, ctx) {
       await evento(env, p.codigo, hu.sospechoso ? 'clic_sospechoso' : 'clic_herramienta', { canal: 'correo', detalle: motivo, ip: hu.ip, ua: hu.ua }).catch((e) => console.error('consent herramienta', e.message));
       if (ok && !hu.sospechoso && d.alta) tarde(avisoAsesor(env, p.codigo, 'Abrió ' + motivo));
     }
-    const destino = d.url(ok ? mh[1] : '', op).replace('?pi=#', '#').replace(/\?pi=$/, '');
+    let destino = d.url(ok ? mh[1] : '', op).replace('?pi=#', '#').replace(/\?pi=$/, '');
+    // UTM para Analytics (sin datos personales): utm_content = la pieza y el enlace (?c=c1-renta).
+    const pieza = /^[a-z0-9-]{1,40}$/.test(url.searchParams.get('c') || '') ? url.searchParams.get('c') : 'sin-pieza';
+    const [base, ancla] = destino.split('#');
+    destino = base + (base.includes('?') ? '&' : '?') + `utm_source=brevo&utm_medium=email&utm_campaign=${CAMPANA}&utm_content=${pieza}` + (ancla ? '#' + ancla : '');
     return new Response(null, { status: 302, headers: { location: destino, 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
   }
   const m = url.pathname.match(/^\/c\/([sn])\/([A-Z0-9]{12})\/?$/);
