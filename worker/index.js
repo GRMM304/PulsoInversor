@@ -15,6 +15,30 @@
 
 import { informeSemanal } from './informe.js';
 import { cartera } from './cartera.js';
+import { DOCS } from './portafolio-docs.js';
+
+// PDF de Drive servido bajo portafolio.pulsoinversor.cl. Se guarda 1 hora en la caché de Cloudflare.
+async function docDrive(id, ruta, cab, ctx) {
+  const cache = caches.default, clave = new Request('https://portafolio.pulsoinversor.cl/__doc/' + id);
+  let r = await cache.match(clave);
+  if (!r) {
+    const d = await fetch('https://drive.google.com/uc?export=download&id=' + id, { redirect: 'follow' });
+    const ct = d.headers.get('content-type') || '';
+    if (!d.ok || /text\/html/.test(ct)) {
+      const tipo = ruta.startsWith('tasaciones/') ? 'La tasación' : 'La ficha';
+      return new Response(`<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Documento no disponible</title>
+<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#143229;font-family:Inter,Arial,sans-serif;color:#fff;text-align:center;padding:24px">
+<div><img src="/img/logo-pulso-blanco.webp" alt="Pulso Inversor" style="height:56px;margin-bottom:28px"><h1 style="font-size:26px;margin:0 0 10px">${tipo} no está disponible en este momento</h1>
+<p style="opacity:.8;margin:0 0 24px">Escríbenos por WhatsApp al +56 9 5879 2038 y te la enviamos.</p><a href="/" style="color:#c8d84e;font-weight:700">Volver al portafolio</a></div></body></html>`,
+        { status: 503, headers: { ...cab, 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+    }
+    const nombre = ruta.replace('/', '-') + '.pdf';
+    r = new Response(d.body, { headers: { 'content-type': 'application/pdf', 'content-disposition': `inline; filename="${nombre}"`, 'cache-control': 'public, max-age=3600' } });
+    ctx.waitUntil(cache.put(clave, r.clone()));
+  }
+  const h = new Headers(r.headers); h.set('x-robots-tag', cab['x-robots-tag']);
+  return new Response(r.body, { status: 200, headers: h });
+}
 import { sincronizarMarketing, actualizarFuentes } from './marketing.js';
 import { reintentarFormularios } from './formularios.js';
 import { rescatarLeads } from './rescate.js';
@@ -364,6 +388,9 @@ export default {
         const r = await env.ASSETS.fetch(new Request(new URL('/portafolio/ficha', url)));
         return new Response(r.body, { status: r.status, headers: { ...cab, 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' } });
       }
+      // Tasaciones y fichas que viven en Drive: se traen desde Drive y se muestran bajo esta dirección (ver portafolio-docs.js).
+      const doc = url.pathname.match(/^\/((?:tasaciones|fichas)\/[a-z0-9-]+)\.pdf$/);
+      if (doc && DOCS[doc[1]]) return docDrive(DOCS[doc[1]], doc[1], cab, ctx);
       // Fichas en PDF de las propiedades (se abren en el navegador).
       if (/^\/fichas\/[a-z0-9-]+\.pdf$/.test(url.pathname)) {
         const r = await env.ASSETS.fetch(new Request(new URL('/portafolio' + url.pathname, url)));
