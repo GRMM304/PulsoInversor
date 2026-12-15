@@ -30,6 +30,7 @@ img{display:block}
 .doc{width:794px;margin:0 auto;transform-origin:top left}
 .page{width:794px;height:1123px;background:#fff;position:relative;overflow:hidden;margin-bottom:24px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
 .exporting .page{margin:0;box-shadow:none}
+.page.pdf{height:auto}
 .head{position:absolute;left:0;right:40px;top:26px;display:flex;align-items:center;gap:18px}
 .head .rule{flex:1;height:2px;background:linear-gradient(90deg,var(--lime-2),var(--green))}
 .head img{height:30px;width:auto}
@@ -160,8 +161,56 @@ const FLECHA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
 const PERSONA = '<svg viewBox="0 0 40 40" fill="currentColor"><circle cx="20" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="3"/><path d="M6 38c0-8 6-14 14-14s14 6 14 14z"/><path d="M18 24l2 8 2-8" fill="#fff"/></svg>';
 const PROPIETARIO = '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="15" cy="11" r="7"/><path d="M3 36c0-7 5-12 12-12 3 0 5 1 7 2"/><path d="M24 30l7-6 7 6v8H24z"/><path d="M29 38v-4h4v4"/></svg>';
 
-if (!F) {
-  doc.innerHTML = '<div class="page"><div class="in"><h1>Ficha no encontrada</h1></div></div>';
+// Fichas que existen como PDF: se muestran dentro de esta misma interfaz.
+const PDFS = {
+  'cardenal-newman': ['Cardenal Newman', 6], 'pingueral': ['Pingueral', 6], '21-de-mayo': ['21 de Mayo', 6], 'la-laja': ['La Laja', 6],
+  'castellon': ['Castellón', 7], 'garcia-h-mendoza': ['García H. Mendoza', 7], 'larapinta': ['Larapinta', 7],
+  'camino-del-bollenar': ['Camino del Bollenar', 8], 'pingueral-hipoteca-inteligente': ['Pingueral Hipoteca Inteligente', 8], 'cacique-catrini': ['Cacique Catriñi', 8],
+};
+const P = !F && PDFS[slug];
+const noEncontrada = () => { doc.innerHTML = '<div class="page"><div class="in"><h1>Ficha no encontrada</h1></div></div>'; ajustar(); };
+const cargarScript = src => new Promise((ok, mal) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = mal; document.head.appendChild(s); });
+
+async function mostrarPDF() {
+  document.title = 'Ficha ' + P[0] + ' | Pulso Inversor';
+  document.getElementById('volver').href = '/#' + P[1];
+  doc.innerHTML = '<div class="page cargando"><div class="in"><div class="k">Cargando ficha…</div></div></div>';
+  ajustar();
+  try {
+    const r = await fetch('/fichas/' + slug + '.pdf');
+    if (!r.ok || !/pdf/i.test(r.headers.get('content-type') || '')) throw new Error('no disponible');
+    const datos = await r.arrayBuffer();
+    const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+    if (!window.pdfjsLib) await cargarScript(PDFJS + 'pdf.min.js');
+    pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js';
+    const pdf = await pdfjsLib.getDocument({ data: datos }).promise;
+    doc.innerHTML = '';
+    const dpr = Math.min(2.5, Math.max(2, devicePixelRatio || 1));
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const pag = await pdf.getPage(i);
+      const base = pag.getViewport({ scale: 1 });
+      const vp = pag.getViewport({ scale: 794 / base.width * dpr });
+      const c = document.createElement('canvas');
+      c.width = vp.width; c.height = vp.height;
+      c.style.cssText = 'width:794px;height:' + (794 * base.height / base.width) + 'px;display:block';
+      const hoja = document.createElement('section');
+      hoja.className = 'page pdf';
+      hoja.appendChild(c);
+      doc.appendChild(hoja);
+      ajustar();
+      await pag.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+    }
+  } catch (e) {
+    console.error('ficha', e);
+    doc.innerHTML = '<div class="page"><div class="in"><div class="k">' + P[0] + '</div><h1>Ficha no disponible</h1><p class="desc">La ficha no está disponible en este momento. Escríbenos por WhatsApp al +56 9 5879 2038 y te la enviamos.</p></div></div>';
+    ajustar();
+  }
+}
+
+if (P) {
+  mostrarPDF();
+} else if (!F) {
+  noEncontrada();
 } else {
   document.title = 'Ficha ' + F.titulo + ' | Pulso Inversor';
   document.getElementById('volver').href = '/#' + F.lamina;
@@ -255,6 +304,12 @@ addEventListener('resize', ajustar); ajustar();
 // Descarga: genera un PDF A4 de dos páginas; si la librería no carga, abre la impresión del navegador.
 document.getElementById('descargar').onclick = async () => {
   const b = document.getElementById('descargar');
+  if (P) {
+    const a = document.createElement('a');
+    a.href = '/fichas/' + slug + '.pdf'; a.download = 'Ficha ' + P[0] + '.pdf';
+    document.body.appendChild(a); a.click(); a.remove();
+    return;
+  }
   if (!window.html2pdf) return print();
   b.disabled = true; b.textContent = 'Generando…';
   const t = doc.style.transform, mb = doc.style.marginBottom;
