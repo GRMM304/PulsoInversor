@@ -1,12 +1,13 @@
-// Programa de socios para brokers y asesores financieros (pedido de la usuaria 2026-12-14).
-// Landing en socios.pulsoinversor.cl (archivo socios/index.html). El formulario hace POST /api/socios:
-//  - guarda la postulación en D1 (tabla socios),
+// Programa Brokers: captación de brokers y asesores financieros (pedido de la usuaria 2026-12-14; «brokers», nunca «socios», 15-dic).
+// Landing en brokers.pulsoinversor.cl (archivo brokers/index.html; socios.pulsoinversor.cl redirige). El formulario hace POST /api/brokers:
+//  - guarda la postulación en D1 (tabla socios, nombre interno),
 //  - avisa por correo al equipo (sin agenda directa: un ejecutivo llama),
 //  - envía un acuse de recibo a quien postuló.
-// En el portal de asesores: pestaña «Socios» (administradores y marketing) con búsqueda y CSV.
+// En el portal de asesores: pestaña «Brokers» (administradores y marketing) con búsqueda y CSV.
 import { brevo, plantilla, P, bloqueResumen, DEFAULT_SENDER, esc } from './comun.js';
 
-export const DOMINIO_SOCIOS = 'socios.pulsoinversor.cl';
+export const DOMINIO_BROKERS = 'brokers.pulsoinversor.cl';
+export const DOMINIO_ANTIGUO = 'socios.pulsoinversor.cl';
 // Quién recibe el aviso de cada postulación (administradores de Grupo MM).
 const AVISO_A = [
   { email: 'eorrego@grupomm.cl', name: 'Erika Orrego' },
@@ -28,7 +29,7 @@ async function tabla(env) {
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const txt = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
 
-export async function postularSocio(request, env, ctx) {
+export async function postularBroker(request, env, ctx) {
   if (request.method !== 'POST') return json({ ok: false }, 405);
   let d;
   try { d = await request.json(); } catch (e) { return json({ ok: false, error: 'datos' }, 400); }
@@ -44,9 +45,9 @@ export async function postularSocio(request, env, ctx) {
   const r = await env.DB.prepare('INSERT INTO socios (creado, nombre, email, telefono, empresa, perfil, cartera, mensaje, publicidad, utm, pagina) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
     .bind(creado, nombre, email, tel, empresa, perfil, cartera, mensaje, d.publicidad ? 1 : 0, utm, txt(d.pagina, 300)).run();
   const id = r.meta && r.meta.last_row_id;
-  const correos = avisos(env, { id, nombre, email, tel, empresa, perfil, cartera, mensaje, publicidad: !!d.publicidad, utm }).catch((e) => console.error('socios aviso', e.message));
+  const correos = avisos(env, { id, nombre, email, tel, empresa, perfil, cartera, mensaje, publicidad: !!d.publicidad, utm }).catch((e) => console.error('brokers aviso', e.message));
   if (ctx && ctx.waitUntil) ctx.waitUntil(correos); else await correos;
-  return json({ ok: true, evento: 'socio-' + id });
+  return json({ ok: true, evento: 'broker-' + id });
 }
 
 async function avisos(env, s) {
@@ -55,38 +56,38 @@ async function avisos(env, s) {
   const origen = (() => { try { const u = JSON.parse(s.utm || '{}'); return [u.utm_source, u.utm_campaign].filter(Boolean).join(' · '); } catch (e) { return ''; } })();
   await brevo(env, {
     sender, to: AVISO_A, replyTo: { email: s.email, name: s.nombre },
-    subject: `Nuevo postulante a socio: ${s.nombre} (${s.perfil})`,
+    subject: `Nuevo broker interesado: ${s.nombre} (${s.perfil})`,
     htmlContent: plantilla({
-      preheader: `${s.perfil} · cartera ${s.cartera}. Llámalo pronto.`, eyebrow: 'Programa de socios', titulo: `${esc(s.nombre)} quiere ser socio`,
-      cuerpo: P('Llegó una postulación desde socios.pulsoinversor.cl. Un ejecutivo debe llamarlo para conocer su cartera y explicarle el convenio.')
+      preheader: `${s.perfil} · cartera ${s.cartera}. Llámalo pronto.`, eyebrow: 'Programa Brokers', titulo: `${esc(s.nombre)} quiere ser broker de Pulso`,
+      cuerpo: P('Llegó una postulación desde brokers.pulsoinversor.cl. Un ejecutivo debe llamarlo para conocer su cartera y explicarle el convenio.')
         + bloqueResumen([`Nombre: ${s.nombre}`, `Teléfono: ${s.tel}`, `Correo: ${s.email}`, `Empresa: ${s.empresa || '—'}`, `A qué se dedica: ${s.perfil}`, `Clientes en cartera: ${s.cartera}`, `Acepta publicidad: ${s.publicidad ? 'sí' : 'no'}`, ...(origen ? [`Origen: ${origen}`] : [])])
         + (s.mensaje ? P('<strong>Comentarios:</strong> ' + esc(s.mensaje)) : '')
-        + P('<a href="https://www.pulsoinversor.cl/asesores?v=socios">Ver todas las postulaciones en el portal</a>'),
-      pie: 'Aviso automático del programa de socios de Pulso Inversor. Responde este correo para escribirle directamente.',
+        + P('<a href="https://www.pulsoinversor.cl/asesores?v=brokers">Ver todas las postulaciones en el portal</a>'),
+      pie: 'Aviso automático del Programa Brokers de Pulso Inversor. Responde este correo para escribirle directamente.',
     }),
-    tags: ['socios-aviso'],
+    tags: ['brokers-aviso'],
   });
   await brevo(env, {
     sender, to: [{ email: s.email, name: s.nombre }],
-    subject: 'Recibimos tu postulación al programa de socios de Pulso Inversor',
+    subject: 'Recibimos tu postulación al Programa Brokers de Pulso Inversor',
     htmlContent: plantilla({
-      preheader: 'Un ejecutivo de Pulso Inversor te contactará pronto.', eyebrow: 'Programa de socios', titulo: `Hola ${esc(s.nombre.split(' ')[0])}, recibimos tus datos`,
-      cuerpo: P('Gracias por tu interés en el programa de socios de Pulso Inversor. Un ejecutivo te llamará pronto para conocer tu cartera y explicarte cómo trabajamos: comisiones, material, capacitación y acompañamiento en tus reuniones.')
+      preheader: 'Un ejecutivo de Pulso Inversor te contactará pronto.', eyebrow: 'Programa Brokers', titulo: `Hola ${esc(s.nombre.split(' ')[0])}, recibimos tus datos`,
+      cuerpo: P('Gracias por tu interés en el Programa Brokers de Pulso Inversor. Un ejecutivo te llamará pronto para conocer tu cartera y explicarte cómo trabajamos: comisiones, material, capacitación y acompañamiento en tus reuniones.')
         + P('Mientras tanto, puedes conocer las estrategias que ofrecerías a tus clientes en <a href="https://www.pulsoinversor.cl/inversiones">www.pulsoinversor.cl/inversiones</a>.'),
       pie: 'Pulso Inversor SpA · Una empresa de Grupo Matchmaking. Operaciones bajo contratos civiles firmados ante notario. Toda inversión tiene riesgos.',
     }),
-    tags: ['socios-acuse'],
+    tags: ['brokers-acuse'],
   });
 }
 
-/* ---------- Portal de asesores: pestaña Socios ---------- */
-export async function vistaSocios(env, url) {
+/* ---------- Portal de asesores: pestaña Brokers ---------- */
+export async function vistaBrokers(env, url) {
   await tabla(env);
   const filas = (await env.DB.prepare('SELECT * FROM socios ORDER BY id DESC LIMIT 1000').all()).results || [];
   const f = (iso) => new Date(iso).toLocaleString('es-CL', { timeZone: 'America/Santiago', day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
   const ult30 = filas.filter((s) => Date.parse(s.creado) >= Date.now() - 30 * 864e5).length;
-  let h = `<h1>Programa de socios</h1><p class="sub">Brokers y asesores financieros que postularon en <a href="https://${DOMINIO_SOCIOS}/" target="_blank" rel="noopener">${DOMINIO_SOCIOS}</a>. Cada postulación avisa por correo a los administradores; un ejecutivo debe llamar.</p>
-<div class="barra"><span class="chip on">${filas.length} en total</span><span class="chip">${ult30} en los últimos 30 días</span><a class="btn peq" href="/asesores/socios.csv">Descargar CSV</a><input id="buscar" type="search" placeholder="Buscar…" style="max-width:280px"></div>`;
+  let h = `<h1>Programa Brokers</h1><p class="sub">Brokers y asesores financieros que postularon en <a href="https://${DOMINIO_BROKERS}/" target="_blank" rel="noopener">${DOMINIO_BROKERS}</a>. Cada postulación avisa por correo a los administradores; un ejecutivo debe llamar.</p>
+<div class="barra"><span class="chip on">${filas.length} en total</span><span class="chip">${ult30} en los últimos 30 días</span><a class="btn peq" href="/asesores/brokers.csv">Descargar CSV</a><input id="buscar" type="search" placeholder="Buscar…" style="max-width:280px"></div>`;
   if (!filas.length) return h + '<p class="vacio">Todavía no hay postulaciones.</p>';
   h += `<div class="tabla"><table><thead><tr><th>Fecha</th><th>Nombre</th><th>Contacto</th><th>A qué se dedica</th><th>Cartera</th><th>Comentarios</th><th>Origen</th></tr></thead><tbody>${filas.map((s) => {
     let o = ''; try { const u = JSON.parse(s.utm || '{}'); o = [u.utm_source, u.utm_campaign].filter(Boolean).join(' · '); } catch (e) {}
@@ -95,11 +96,11 @@ export async function vistaSocios(env, url) {
   return h;
 }
 
-export async function csvSocios(env) {
+export async function csvBrokers(env) {
   await tabla(env);
   const filas = (await env.DB.prepare('SELECT * FROM socios ORDER BY id DESC').all()).results || [];
   const c = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
   const out = [['Fecha', 'Nombre', 'Correo', 'Teléfono', 'Empresa', 'A qué se dedica', 'Cartera', 'Comentarios', 'Acepta publicidad', 'UTM'].map(c).join(';'),
     ...filas.map((s) => [s.creado, s.nombre, s.email, s.telefono, s.empresa, s.perfil, s.cartera, s.mensaje, s.publicidad ? 'sí' : 'no', s.utm].map(c).join(';'))];
-  return new Response('﻿' + out.join('\r\n'), { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': 'attachment; filename="socios-pulso.csv"', 'cache-control': 'no-store' } });
+  return new Response('﻿' + out.join('\r\n'), { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': 'attachment; filename="brokers-pulso.csv"', 'cache-control': 'no-store' } });
 }

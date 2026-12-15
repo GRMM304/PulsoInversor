@@ -10,7 +10,7 @@
 import { rutaConsentimientoAdmin, vistaConsentimientos } from './consentimiento.js';
 import { vistaNoticiasAdmin, rutaNoticiasAdmin } from './noticias.js';
 import { vistaComentarios, rutaComentariosAdmin } from './comentarios.js';
-import { vistaSocios, csvSocios } from './socios.js';
+import { vistaBrokers, csvBrokers } from './brokers.js';
 import { listaFormularios, diagnostico as diagnosticoFormularios, activarLeadgen, importarHistorico, estadoTxt, PLANTILLA_ASESOR } from './formularios.js';
 import { informeAsesor, PERIODOS_INFORME, vistaMarketing, vistaChatsPortal, sincronizarMarketing, listaPresenciales, bloquePresenciales, guardarPresencial, estadoPresencial } from './marketing.js';
 import { ASESORES, AGENDA_BREVO, RESENAS_GOOGLE, asesorDeReunion, esPrueba, SITIO, DEFAULT_SENDER, P, esc, clp, brevo, boton, plantilla } from './comun.js';
@@ -133,7 +133,7 @@ ${yo._real ? `<span>Estás viendo el portal como <strong>${esc(yo.nombre)}</stro
 }
 
 function marco(yo, vista, cuerpo, q = '') {
-  const tabs = [['inicio', 'Inicio'], ['chats', yo.rol === 'admin' ? 'Chats' : 'Mis chats'], ['reuniones', 'Reuniones'], ['leads', 'Leads'], ['formularios', 'Formularios'], ...(yo.rol === 'admin' ? [['marketing', 'Marketing'], ['encuestas', 'Encuestas']] : []), ['recursos', 'Recursos de venta'], ...(yo.rol === 'admin' ? [['noticias', 'Noticias'], ['comentarios', 'Comentarios'], ['socios', 'Socios']] : []), ...(yo.general ? [['consentimientos', 'Consentimientos']] : [])];
+  const tabs = [['inicio', 'Inicio'], ['chats', yo.rol === 'admin' ? 'Chats' : 'Mis chats'], ['reuniones', 'Reuniones'], ['leads', 'Leads'], ['formularios', 'Formularios'], ...(yo.rol === 'admin' ? [['marketing', 'Marketing'], ['encuestas', 'Encuestas']] : []), ['recursos', 'Recursos de venta'], ...(yo.rol === 'admin' ? [['noticias', 'Noticias'], ['comentarios', 'Comentarios'], ['brokers', 'Brokers']] : []), ...(yo.general ? [['consentimientos', 'Consentimientos']] : [])];
   return html(`<!DOCTYPE html><html lang="es-CL"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
 <title>Portal de asesores · Pulso Inversor</title><link rel="icon" href="/assets/img/favicon-32.png"><style>${CSS}</style></head><body>
 <header><div class="in"><div class="marca">Pulso Inversor · <span>Portal de asesores</span></div><div class="yo">${esc(yo.nombre)} · <a href="/asesores/salir">Salir</a></div></div></header>
@@ -663,7 +663,7 @@ export async function rutaAsesores(request, env, url) {
     return ir(volver.startsWith('/asesores') ? volver : '/asesores?v=marketing');
   }
   if (p === '/asesores/informe') return rutaInforme(request, env, url, yo);
-  if (p === '/asesores/socios.csv' && yo.rol === 'admin') return csvSocios(env);
+  if (p === '/asesores/brokers.csv' && yo.rol === 'admin') return csvBrokers(env);
   if (p === '/asesores/formularios.csv') return csvFormularios(env, yo, url);
   if (p === '/asesores/formularios/accion' && m === 'POST' && yo.rol === 'admin') {
     const f = await request.formData();
@@ -680,7 +680,7 @@ export async function rutaAsesores(request, env, url) {
   if (p.startsWith('/asesores/comentarios/') && yo.rol === 'admin') { const r = await rutaComentariosAdmin(request, env, url); if (r) return r; }
   // Consentimientos de la base de la campaña de activación: solo la administradora general (no en "ver como").
   if (p.startsWith('/asesores/consentimientos/') && yo.general) { const r = await rutaConsentimientoAdmin(request, env, url, yo); if (r) return r; }
-  const vistas = ['inicio', 'chats', 'reuniones', 'leads', 'formularios', 'recursos', ...(yo.rol === 'admin' ? ['marketing', 'encuestas', 'noticias', 'comentarios', 'socios'] : []), ...(yo.general ? ['consentimientos'] : [])];
+  const vistas = ['inicio', 'chats', 'reuniones', 'leads', 'formularios', 'recursos', ...(yo.rol === 'admin' ? ['marketing', 'encuestas', 'noticias', 'comentarios', 'brokers'] : []), ...(yo.general ? ['consentimientos'] : [])];
   const vista = vistas.includes(url.searchParams.get('v')) ? url.searchParams.get('v') : 'inicio';
   const dias = [7, 30, 90, 365].includes(Number(url.searchParams.get('dias'))) ? Number(url.searchParams.get('dias')) : 30;
   // Un asesor solo se ve a sí mismo; un administrador elige (vacío = todo el equipo).
@@ -690,7 +690,7 @@ export async function rutaAsesores(request, env, url) {
   if (vista === 'noticias') return marco(yo, vista, await vistaNoticiasAdmin(env, yo, url), q);
   if (vista === 'comentarios') return marco(yo, vista, await vistaComentarios(env, url), q);
   if (vista === 'marketing') return marco(yo, vista, await vistaMarketing(env, url), '');
-  if (vista === 'socios') return marco(yo, vista, await vistaSocios(env, url), '');
+  if (vista === 'brokers') return marco(yo, vista, await vistaBrokers(env, url), '');
   if (vista === 'consentimientos') return marco(yo, vista, await vistaConsentimientos(env, url), '');
   if (vista === 'formularios') return marco(yo, vista, await vistaFormularios(env, yo, ver, url, dias, q), q);
   if (vista === 'chats') {
