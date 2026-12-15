@@ -282,11 +282,11 @@ body.idle .ui{opacity:0}
       <h2 class="h-title">PORTAFOLIOS<span>Y FORMAS DE PARTICIPACIÓN</span></h2>
       <p class="lead" style="font-size:18px">Estructuras disponibles para invertir con garantía real, todas en la categoría de inversión conservadora, con condiciones de plazo y retorno atractivas para inversionistas inmobiliarios que buscan resultados financieros. En el portafolio de propiedades se informan las condiciones de cada negocio.</p>
       <div class="modes">
-        <div class="mode" style="--c:var(--c1)"><div class="n">01</div><h3>Garantías reales</h3><ul><li>Propiedades ya adquiridas por Pulso.</li><li>Participación como propietario o con hipoteca a tu favor.</li><li>Plazo entre 6 a 24 meses.</li></ul></div>
-        <div class="mode" style="--c:var(--c2)"><div class="n">02</div><h3>Proyectos para compra</h3><ul><li>Operaciones en etapa de captación de capital.</li><li>Participación como propietario o con hipoteca a tu favor.</li><li>Aporte mínimo con hipoteca: 30% de la inversión total.</li></ul></div>
-        <div class="mode" style="--c:var(--c3)"><div class="n">03</div><h3>Hipoteca Inteligente</h3><ul><li>Compra mediante crédito bancario, sin aporte de capital en efectivo.</li><li>Plazo de recompra del expropietario: 2 a 5 años.</li><li>Pulso se encarga del pago de los dividendos mensuales.</li></ul></div>
-        <div class="mode" style="--c:var(--c4)"><div class="n">04</div><h3>Subasta Dinámica</h3><ul><li>Propiedades disponibles en SeSubasta.cl.</li><li>Compra para conservar la propiedad de forma definitiva.</li><li>Posturas anticipadas: al menos 15 días antes de la subasta.</li></ul><div class="note">Propiedades saneadas o en proceso de estarlo mediante la firma de Fidelium.</div></div>
-        <div class="mode" style="--c:var(--c5)"><div class="n">05</div><h3>Para venta final</h3><ul><li>Participación solo con hipoteca.</li><li>Plazo estimado: 3 a 6 meses.</li><li>Capital e intereses se pagan al concretarse la venta.</li></ul></div>
+        <div class="mode" style="--c:var(--c1)"><div class="n">01</div><h3>Propiedades título / hipoteca</h3><ul><li>Propiedades ya adquiridas por Pulso.</li><li>Participación como propietario o con hipoteca a tu favor.</li><li>Plazo entre 6 a 24 meses.</li></ul></div>
+        <div class="mode" style="--c:var(--c2)"><div class="n">02</div><h3>Propiedades en proyecto</h3><ul><li>Operaciones en etapa de captación de capital.</li><li>Participación como propietario o con hipoteca a tu favor.</li><li>Aporte mínimo con hipoteca: 30% de la inversión total.</li></ul></div>
+        <div class="mode" style="--c:var(--c3)"><div class="n">03</div><h3>Propiedades título (leaseback)</h3><ul><li>Compra mediante crédito bancario, sin aporte de capital en efectivo.</li><li>Plazo de recompra del expropietario: 2 a 5 años.</li><li>Pulso se encarga del pago de los dividendos mensuales.</li></ul></div>
+        <div class="mode" style="--c:var(--c4)"><div class="n">04</div><h3>Propiedad en remate</h3><ul><li>Propiedades disponibles en SeSubasta.cl.</li><li>Compra para conservar la propiedad de forma definitiva.</li><li>Posturas anticipadas: al menos 15 días antes de la subasta.</li></ul><div class="note">Propiedades saneadas o en proceso de estarlo mediante la firma de Fidelium.</div></div>
+        <div class="mode" style="--c:var(--c5)"><div class="n">05</div><h3>Propiedad para venta final</h3><ul><li>Participación solo con hipoteca.</li><li>Plazo estimado: 3 a 6 meses.</li><li>Capital e intereses se pagan al concretarse la venta.</li></ul></div>
       </div>
       <p class="fine">Intereses: las tasas indicadas como mensuales se calculan proporcionalmente al tiempo invertido. La periodicidad de pago y las condiciones de cada modalidad se establecen en el contrato pactado.</p>
     </div>
@@ -324,7 +324,7 @@ const MF = fin => { const [a, m, d] = fin.split('-').map(Number), h = new Date()
   let n = (a - h.getFullYear()) * 12 + (m - 1 - h.getMonth()); if (d < h.getDate()) n--;
   return n > 1 ? n + ' meses' : n === 1 ? '1 mes' : 'Finalizado'; };
 const PORTAFOLIO = [
-  { n:'01', nombre:'Garantías reales', c:'var(--c1)', oscuro:true, laminas:[[
+  { n:'01', nombre:'Propiedades título / hipoteca', c:'var(--c1)', oscuro:true, laminas:[[
     { t:'El Retiro', l:'Loncoche', img:'el-retiro', chip:['Duración',MF('2027-07-29')],
       d:'Estratégico terreno agrícola en Loncoche con buena conectividad frente a la Ruta 5 Sur. Destaca por sus fértiles suelos planos junto al río Cruces, un entorno tranquilo, sólida infraestructura productiva con energía trifásica y una cómoda casa patronal renovada.',
       s:[['Tasación activo','14.643 UF'],['Monto de inversión','5.491,2 UF'],['Interés mensual','0,7% + UF'],['Cobertura de capital','62,5%']],
@@ -334,7 +334,7 @@ const PORTAFOLIO = [
       s:[['Tasación activo','6.664 UF'],['Monto de inversión','4.171,6 UF'],['Interés mensual','1,0% + UF'],['Cobertura de capital','37,4%']],
       tas:D('1nuYqVbvkWn_6ShXsmm0fa2Wd80Sxwr1F'), ficha:'fichas/bombero-ramon-cornejo' },
   ]]},
-  { n:'02', nombre:'Proyectos para compra', c:'var(--c2)', laminas:[[
+  { n:'02', nombre:'Propiedades en proyecto', c:'var(--c2)', laminas:[[
     { t:'Cardenal Newman', l:'Las Condes', img:'cardenal-newman', chip:['Fecha de inicio','31 / 10 / 26'],
       d:'El inmueble de uso habitacional se emplaza en un sector urbano y residencial, colindante a una propiedad de Aguas Cordillera. Su entorno cuenta con urbanización completa y buena conectividad a servicios y vías principales.',
       s:[['Tasación activo','49.330 UF'],['Monto de inversión','21.540 UF'],['Interés mensual','0,7% + UF'],['Plazo','24 meses']],
@@ -365,7 +365,7 @@ const PORTAFOLIO = [
       s:[['Tasación activo','4.762 UF'],['Monto de inversión','2.308 UF'],['Interés mensual','0,9% + UF'],['Plazo','15 meses']],
       tas:D('1DHeEhXiq5srNTKJWgYP8IzCSjmnZAxhP'), ficha:D('1nwUDtdJlWOaTmmV09139erlTGNKccnMy') },
   ]]},
-  { n:'03', nombre:'Hipoteca Inteligente', c:'var(--c3)', laminas:[[
+  { n:'03', nombre:'Propiedades título (leaseback)', c:'var(--c3)', laminas:[[
     { t:'Camino del Bollenar', l:'Lo Barnechea', img:'camino-del-bollenar',
       d:'Casa de 4 pisos, con 316,92 m² construidos en un terreno de 16.122 m². Cuenta con piscina, quincho, terrazas y vivienda para cuidador. Emplazada en un entorno residencial de baja densidad, con abundante vegetación y vistas al valle.',
       s:[['Interés a 5 años','3.775 UF',1],['Tasación activo','25.052 UF'],['Crédito hipotecario','15.098 UF']],
@@ -379,7 +379,7 @@ const PORTAFOLIO = [
       s:[['Interés a 5 años','750 UF',1],['Tasación activo','5.346 UF'],['Crédito hipotecario','3.000 UF']],
       tas:D('167oyItXsagxEUzWo17a_mwXsaG7ZhFgF'), ficha:D('1pmUUWit8lXM0X4ly_Lq03r9dz6vmmZju') },
   ]]},
-  { n:'04', nombre:'Subasta Dinámica', c:'var(--c4)', oscuro:true, laminas:[[
+  { n:'04', nombre:'Propiedad en remate', c:'var(--c4)', oscuro:true, laminas:[[
     { t:'Oxford', l:'La Florida', img:'oxford', desc:'36,8%',
       d:'Oportunidad de inversión en propiedad de esquina con 4 locales comerciales en primer piso y oficinas en el segundo. Permite diversificar ingresos entre arrendatarios, con potencial de generar arriendos cercanos a $3 millones mensuales.',
       s:[['Tasación activo','9.500 UF'],['Puja mínima','6.000 UF'],['Remate programado','30/11/26',1]],
@@ -389,7 +389,7 @@ const PORTAFOLIO = [
       s:[['Tasación activo','13.296 UF'],['Puja mínima','6.800 UF'],['Remate programado','15/12/26',1]],
       tas:D('10sY-jHIKKGWYJqhIMTehV6KP-TTJdXED') },
   ]]},
-  { n:'05', nombre:'Para venta final', c:'var(--c5)', laminas:[[
+  { n:'05', nombre:'Propiedad para venta final', c:'var(--c5)', laminas:[[
     { t:'Santa Amalia', l:'La Florida', img:'santa-amalia', feats:['3 Habs.','2 Baños','76 m²'],
       d:'Acogedor departamento en venta, ubicado en una zona con excelente conectividad, rodeado de servicios y comercios para vivir cómodamente. A pasos de Av. Tobalaba Oriente, es una excelente opción para ti y tu familia.',
       s:[['Valor publicado de venta','3.190 UF',1],['Hipot. máxima (60%)','1.914 UF'],['Dispon. hipoteca','0 UF']],
