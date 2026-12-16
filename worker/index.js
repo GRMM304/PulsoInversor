@@ -333,6 +333,10 @@ async function ufDelDia(request, ctx) {
 }
 
 const CIRCULAR = 'simuladorcircular.pulsoinversor.cl';
+// Sin buscadores, pero sí las redes sociales y mensajería, para que el enlace compartido muestre su vista previa (imagen y título).
+// La página igual lleva x-robots-tag noindex, así que no aparece en Google.
+const ROBOTS_SOLO_REDES = ['LinkedInBot', 'facebookexternalhit', 'Facebot', 'Twitterbot', 'WhatsApp', 'Slackbot', 'TelegramBot']
+  .map((b) => `User-agent: ${b}\nAllow: /\n`).join('\n') + '\nUser-agent: *\nDisallow: /\n';
 
 export default {
   async fetch(request, env, ctx) {
@@ -340,7 +344,7 @@ export default {
     // Landing y simulador de Inversión Inmobiliaria Circular (etapa de prueba): solo en simuladorcircular.pulsoinversor.cl.
     // / = la landing; /assets, /api y el manifiesto siguen su curso; cualquier otra ruta va al sitio en www. No indexada.
     if (url.hostname === CIRCULAR) {
-      if (url.pathname === '/robots.txt') return new Response('User-agent: *\nDisallow: /\n', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
+      if (url.pathname === '/robots.txt') return new Response(ROBOTS_SOLO_REDES, { headers: { 'content-type': 'text/plain; charset=utf-8' } });
       if (url.pathname === '/' || /^\/inversion-circular(\.html)?\/?$/.test(url.pathname)) {
         if (url.pathname !== '/') return Response.redirect('https://' + CIRCULAR + '/' + url.search, 301);
         let r = await env.ASSETS.fetch(new Request(new URL('/inversion-circular', url)));
