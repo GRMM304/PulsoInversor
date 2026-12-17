@@ -42,4 +42,5 @@ export const DOCS_GARANTIA = {
   'tasaciones/garcia': '1wmbQoXvWSTJNsjaDly4rHnmVh9knykmg',
   'tasaciones/miraflores': '14b6HoUhkh_2Z-PUCed5I4dcIayRkrhJp',
   'tasaciones/apostol': '1H2b3KM7xNKM-cCtdme-GFhPnwziMSPul',
+  'tasaciones/amapolas': '1D2zxKz-1h1U4com9EbFYNXyXbr17zouz',
 };
