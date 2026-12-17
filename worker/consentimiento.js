@@ -92,9 +92,13 @@ async function recalcular(env, codigo) {
 async function noContactar(env, codigo, tipo) {
   const p = await env.DB.prepare('SELECT email, contacto, telefono FROM cons_personas WHERE codigo = ?').bind(codigo).first();
   if (!p) return;
-  if (p.email && env.BREVO_CRM_KEY && tipo !== 'desuscrito' && tipo !== 'spam') { // en esos dos Brevo ya lo bloqueó
-    await fetch('https://api.brevo.com/v3/contacts/' + encodeURIComponent(p.email), { method: 'PUT', headers: { 'api-key': env.BREVO_CRM_KEY, 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ emailBlacklisted: true }) })
-      .then(async (r) => { if (!r.ok && r.status !== 404) console.error('consent brevo', r.status, (await r.text()).slice(0, 150)); });
+  // Se bloquea en las dos cuentas de Brevo: la del sitio (BREVO_CRM_KEY) y la de envío de la campaña (BREVO_CAMPANA_KEY,
+  // cuenta Plan Business de 40.000 correos/mes, desde el 17-dic-2026). Si se dio de baja en una, queda fuera también de la otra.
+  if (p.email) {
+    await Promise.all([env.BREVO_CRM_KEY, env.BREVO_CAMPANA_KEY].filter(Boolean).map((clave) =>
+      fetch('https://api.brevo.com/v3/contacts/' + encodeURIComponent(p.email), { method: 'PUT', headers: { 'api-key': clave, 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ emailBlacklisted: true }) })
+        .then(async (r) => { if (!r.ok && r.status !== 404) console.error('consent brevo', r.status, (await r.text()).slice(0, 150)); })
+        .catch((e) => console.error('consent brevo', e.message))));
   }
   const id = p.contacto ? 'id:' + p.contacto : p.telefono ? 'phone:%2B56' + p.telefono : '';
   if (id && env.RESPONDIO_TOKEN) {
