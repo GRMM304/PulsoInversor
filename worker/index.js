@@ -380,7 +380,11 @@ export default {
       const cab = { 'x-robots-tag': 'noindex, nofollow' };
       if (url.pathname === '/' || url.pathname === '/index.html') {
         const r = await env.ASSETS.fetch(new Request(new URL('/portafolio/', url)));
-        return new Response(r.body, { status: r.status, headers: { ...cab, 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' } });
+        // El mes (descripción, vistas previas y portada) se pone al servir, según la hora de Chile.
+        const mes = new Intl.DateTimeFormat('es-CL', { month: 'long', year: 'numeric', timeZone: 'America/Santiago' }).format(new Date()).replace(' de ', ' ');
+        const mesTxt = mes.charAt(0).toUpperCase() + mes.slice(1);
+        const html = (await r.text()).replace(/\{\{MES\}\}/g, mesTxt);
+        return new Response(html, { status: r.status, headers: { ...cab, 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' } });
       }
       if (/^\/img\/([a-z0-9-]+\/)?[a-z0-9-]+\.(jpg|webp)$/.test(url.pathname)) {
         const r = await env.ASSETS.fetch(new Request(new URL('/portafolio' + url.pathname, url)));
