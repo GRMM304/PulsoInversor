@@ -115,7 +115,7 @@ h1,h2,h3{margin:0;letter-spacing:-.01em}
 .photo{position:relative;height:200px;flex:none;background:#dfe5df}
 .photo img{width:100%;height:100%;object-fit:cover}
 .n2 .photo{height:280px}
-.n3 .photo{height:290px}
+.n3 .photo{height:255px}
 .n4 .photo{height:250px}
 .chip{position:absolute;left:14px;top:16px;background:#fff;border-radius:10px;padding:6px 12px;box-shadow:0 4px 14px rgba(0,0,0,.15);text-align:center}
 .chip small{display:block;font-size:11px;color:var(--muted);font-weight:600}
@@ -123,6 +123,11 @@ h1,h2,h3{margin:0;letter-spacing:-.01em}
 .feats{position:absolute;left:12px;top:14px;display:flex;gap:6px}
 .feats span{background:rgba(255,255,255,.95);border-radius:8px;padding:5px 9px;font-size:12px;font-weight:800;box-shadow:0 3px 10px rgba(0,0,0,.15)}
 .disc{position:absolute;right:12px;bottom:12px;background:var(--lime-2);border-radius:12px;padding:8px 14px;font-weight:900;font-size:24px;line-height:1;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.2)}
+.star{position:absolute;right:12px;top:14px;background:var(--gold);color:#203a10;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:900;letter-spacing:.04em;box-shadow:0 4px 12px rgba(0,0,0,.18)}
+.cat{position:absolute;left:0;right:0;top:5px;z-index:3;background:var(--c);color:#fff;font-weight:800;font-size:13px;letter-spacing:.08em;text-transform:uppercase;padding:7px 14px}
+.cat.dark{color:#203a10}
+.destacadas .cat~.photo .feats,.destacadas .cat~.photo .chip{top:44px}
+.destacadas .star{display:none}
 .disc small{display:block;font-size:12px;font-weight:700;margin-top:3px}
 .cbody{padding:16px 20px 18px;display:flex;flex-direction:column;flex:1;min-height:0}
 .cbody h3{font-size:24px;font-weight:900;line-height:1.15}
@@ -172,6 +177,7 @@ body.idle .ui{opacity:0}
   .stage{position:static;display:block;background:none}
   .deck{position:static;width:auto!important;height:auto!important;transform:none!important}
   .slide{position:relative;inset:auto;opacity:1;visibility:visible;transform:none;border-radius:0;box-shadow:none;min-height:auto;padding-bottom:28px;border-bottom:8px solid #e7ece4}
+  .slide.prev{transform:none}
   .ui,.progress{display:none}
   .frame{position:relative;left:auto;right:auto;height:64px;padding:12px 16px;background:var(--deep)}
   .frame-bot{height:60px;padding:16px}
@@ -232,6 +238,8 @@ body.idle .ui{opacity:0}
     </div>
   </section>
 
+  <!-- Destacadas del mes: se genera desde DESTACADAS (abajo) -->
+  <div id="destacadas" style="display:contents"></div>
   <!-- 2 · Garantías reales -->
   <section class="slide" aria-label="Garantías reales">
     <div class="top"><div class="rule"></div><span class="tag">Garantías reales</span></div>
@@ -326,6 +334,10 @@ const MF = fin => { const [a, m, d] = fin.split('-').map(Number), h = new Date()
   return n > 1 ? n + ' meses' : n === 1 ? '1 mes' : 'Finalizado'; };
 const PORTAFOLIO = [
   { n:'01', nombre:'Propiedades título / hipoteca', c:'var(--c1)', oscuro:true, laminas:[[
+    { t:'Amapolas', l:'Providencia', img:'amapolas', slug:'amapolas', feats:['5 Habs.','4 Baños','400 m²'],
+      d:'Casa de tres pisos con 200 m² útiles sobre un terreno de 400 m², en una calle residencial a pasos de Amapolas con Diego de Almagro. Tiene quincho, piscina y terraza techada, y está a 6 minutos del Metro Francisco Bilbao.',
+      s:[['Valor comercial','$826.526.401'],['Hipoteca (60%)','$495.915.841'],['Interés mensual','0,9% + UF'],['Plazo','12 meses']],
+      tas:'tasaciones/amapolas.pdf' },
     { t:'El Retiro', l:'Loncoche', img:'el-retiro', chip:['Duración',MF('2027-07-29')],
       d:'Estratégico terreno agrícola en Loncoche con buena conectividad frente a la Ruta 5 Sur. Destaca por sus fértiles suelos planos junto al río Cruces, un entorno tranquilo, sólida infraestructura productiva con energía trifásica y una cómoda casa patronal renovada.',
       s:[['Tasación activo','14.643 UF'],['Monto de inversión','5.491,2 UF'],['Interés mensual','0,7% + UF'],['Cobertura de capital','62,5%']],
@@ -367,7 +379,7 @@ const PORTAFOLIO = [
       tas:'tasaciones/larapinta.pdf', ficha:'fichas/larapinta' },
   ]]},
   { n:'03', nombre:'Propiedades título (leaseback)', c:'var(--c3)', laminas:[[
-    { t:'Camino del Bollenar', l:'Lo Barnechea', img:'camino-del-bollenar',
+    { t:'Camino del Bollenar', l:'Lo Barnechea', img:'camino-del-bollenar', slug:'camino-del-bollenar',
       d:'Casa de 4 pisos, con 316,92 m² construidos en un terreno de 16.122 m². Cuenta con piscina, quincho, terrazas y vivienda para cuidador. Emplazada en un entorno residencial de baja densidad, con abundante vegetación y vistas al valle.',
       s:[['Interés a 5 años','3.775 UF',1],['Tasación activo','25.052 UF'],['Crédito hipotecario','15.098 UF']],
       tas:'tasaciones/camino-del-bollenar.pdf', ficha:'fichas/camino-del-bollenar' },
@@ -381,14 +393,14 @@ const PORTAFOLIO = [
       tas:'tasaciones/cacique-catrini.pdf', ficha:'fichas/cacique-catrini' },
   ]]},
   { n:'04', nombre:'Propiedad en remate', c:'var(--c4)', oscuro:true, laminas:[[
+    { t:'Elías Fernández', l:'La Cisterna', img:'elias-fernandez', slug:'elias-fernandez', desc:'48,9%',
+      d:'Oportunidad de inversión en propiedad con 4 construcciones: 2 viviendas, 1 local de comida rápida y 1 taller mecánico. Permite diversificar ingresos entre arrendatarios, con opción de generar arriendos cercanos a $3 millones mensuales.',
+      s:[['Tasación activo','13.296 UF'],['Puja mínima','6.800 UF'],['Remate programado','21/01/27',1]],
+      tas:'tasaciones/elias-fernandez.pdf' },
     { t:'Oxford', l:'La Florida', img:'oxford', desc:'36,8%',
       d:'Oportunidad de inversión en propiedad de esquina con 4 locales comerciales en primer piso y oficinas en el segundo. Permite diversificar ingresos entre arrendatarios, con potencial de generar arriendos cercanos a $3 millones mensuales.',
       s:[['Tasación activo','9.500 UF'],['Puja mínima','6.000 UF'],['Remate programado','08/02/27',1]],
       tas:'tasaciones/oxford.pdf' },
-    { t:'Elias Fernandez', l:'La Cisterna', img:'elias-fernandez', desc:'48,9%',
-      d:'Oportunidad de inversión en propiedad con 4 construcciones: 2 viviendas, 1 local de comida rápida y 1 taller mecánico. Permite diversificar ingresos entre arrendatarios, con opción de generar arriendos cercanos a $3 millones mensuales.',
-      s:[['Tasación activo','13.296 UF'],['Puja mínima','6.800 UF'],['Remate programado','21/01/27',1]],
-      tas:'tasaciones/elias-fernandez.pdf' },
   ]]},
   { n:'05', nombre:'Propiedad para venta final', c:'var(--c5)', laminas:[[
     { t:'Santa Amalia', l:'La Florida', img:'santa-amalia', feats:['3 Habs.','2 Baños','76 m²'],
@@ -429,6 +441,7 @@ const tarjeta = p => `
     <div class="photo"><img src="img/${p.img}.jpg?v=4" alt="${esc(p.t)}, ${esc(p.l)}" loading="lazy">
       ${p.chip ? `<div class="chip"><small>${p.chip[0]}</small><strong>${p.chip[1]}</strong></div>` : ''}
       ${p.feats ? `<div class="feats">${p.feats.map(f => `<span>${f}</span>`).join('')}</div>` : ''}
+      ${DESTACADAS.includes(p.slug) ? '<div class="star">★ Destacada</div>' : ''}
       ${p.desc ? `<div class="disc">${p.desc}<small>de descuento</small></div>` : ''}
     </div>
     <div class="cbody">
@@ -440,6 +453,22 @@ const tarjeta = p => `
     </div>
   </article>`;
 
+// Propiedades destacadas del mes (en este orden). Van en su propia lámina, después de la portada, y con sello en su grupo.
+const DESTACADAS = ['amapolas', 'camino-del-bollenar', 'elias-fernandez'];
+const ETIQUETA = { '01': 'Título e hipoteca', '03': 'Título leaseback', '04': 'Para remate' };
+const dest = DESTACADAS.map(slug => { const g = PORTAFOLIO.find(g => g.laminas.flat().some(p => p.slug === slug));
+  return { g, p: g.laminas.flat().find(p => p.slug === slug) }; });
+document.getElementById('destacadas').outerHTML = `
+  <section class="slide destacadas" id="lamina-destacadas" aria-label="Propiedades destacadas del mes" style="--c:var(--c1)">
+    <div class="top"><div class="rule"></div><span class="tag">Destacadas del mes</span></div>
+    <div class="body">
+      <div class="phead"><h2 class="h-title">PROPIEDADES DESTACADAS<span>LAS OPORTUNIDADES DEL MES</span></h2>
+        <span class="pill dark"><b>★</b>Destacadas</span></div>
+      <div class="cards n3">${dest.map(({ g, p }) => tarjeta(p).replace('<article class="card">',
+        `<article class="card" style="--c:${g.c}"><span class="cat${g.oscuro ? ' dark' : ''}">${g.n} · ${ETIQUETA[g.n]}</span>`)).join('')}</div>
+    </div>
+    <div class="foot"><span class="pnum"></span></div>
+  </section>`;
 let html = '';
 PORTAFOLIO.forEach(g => g.laminas.forEach((props, i) => {
   const parte = g.laminas.length > 1 ? `<span class="pg">· ${i + 1}/${g.laminas.length}</span>` : '';
@@ -463,7 +492,9 @@ const deck = document.getElementById('deck');
 const slides = [...deck.querySelectorAll('.slide')];
 const total = slides.length;
 slides.forEach((s, i) => { const n = s.querySelector('.pnum'); if (n) n.textContent = (i + 1) + ' / ' + total; });
-let cur = Math.min(Math.max((parseInt(location.hash.slice(1), 10) || 1) - 1, 0), total - 1);
+const pideDestacadas = location.hash === '#destacadas';
+let cur = pideDestacadas ? slides.indexOf(document.getElementById('lamina-destacadas'))
+  : Math.min(Math.max((parseInt(location.hash.slice(1), 10) || 1) - 1, 0), total - 1);
 const movil = () => matchMedia('(max-width:820px), (max-height:500px) and (orientation:portrait)').matches;
 
 function ir(i) {
@@ -475,7 +506,8 @@ function ir(i) {
   history.replaceState(null, '', '#' + (i + 1));
 }
 function escalar() {
-  if (movil()) { slides.forEach(s => s.removeAttribute('aria-hidden')); return; }
+  if (movil()) { slides.forEach(s => s.removeAttribute('aria-hidden'));
+    return; }
   // Deja una franja arriba y abajo para los logos, que van en el fondo oscuro, fuera de la lámina.
   const band = Math.max(56, Math.min(96, innerHeight * 0.09));
   const k = Math.min((innerWidth - 48) / 1600, (innerHeight - band * 2) / 900);
@@ -486,6 +518,8 @@ function escalar() {
 }
 addEventListener('resize', escalar);
 escalar(); ir(cur);
+// En celular, el enlace #destacadas baja hasta esa lámina (las láminas van apiladas).
+if (movil() && pideDestacadas) addEventListener('load', () => document.getElementById('lamina-destacadas').scrollIntoView());
 
 document.getElementById('prev').onclick = () => ir(cur - 1);
 document.getElementById('next').onclick = () => ir(cur + 1);

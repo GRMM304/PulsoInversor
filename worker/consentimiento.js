@@ -117,13 +117,16 @@ function huella(request) {
 
 // Herramientas que pueden abrir los correos (/c/h/<token>?a=<destino>). Los simuladores reciben ?pi=<token> y
 // precargan nombre, correo y teléfono (corrección 5.2: no volver a pedir datos que ya tenemos).
+const SIN_FICHA = new Set(['amapolas', 'elias-fernandez']);
 const DESTINOS = {
   renta: { txt: 'Simulador Renta de Capital', url: (t) => `${SITIO}/simuladores?pi=${t}#sim-proyecta`, alta: true },
   produccion: { txt: 'Simulador Producción de Capital', url: (t) => `${SITIO}/simuladores?pi=${t}#sim-asistido-pc`, alta: true },
   arquitectura: { txt: 'Simulador Arquitectura de Capital', url: (t) => `${SITIO}/simuladores?pi=${t}#sim-asistido-ac`, alta: true },
   simuladores: { txt: 'Página de simuladores', url: (t) => `${SITIO}/simuladores?pi=${t}`, alta: true },
   como: { txt: 'Cómo funciona', url: () => `${SITIO}/como-funciona` },
-  portafolio: { txt: 'Portafolio', url: (t, op) => (op ? `https://portafolio.pulsoinversor.cl/fichas/${op}` : 'https://portafolio.pulsoinversor.cl/'), alta: true },
+  // Con op: la ficha de esa propiedad. Las destacadas sin ficha (Amapolas, Elías Fernández) abren la lámina de destacadas.
+  portafolio: { txt: 'Portafolio', url: (t, op) => (!op ? 'https://portafolio.pulsoinversor.cl/'
+    : SIN_FICHA.has(op) ? 'https://portafolio.pulsoinversor.cl/#destacadas' : `https://portafolio.pulsoinversor.cl/fichas/${op}`), alta: true },
 };
 
 // Aviso inmediato al asesor de turno cuando alguien muestra alta intención (corrección 11). Una vez cada 12 horas

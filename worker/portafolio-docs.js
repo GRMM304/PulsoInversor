@@ -13,6 +13,7 @@ export const DOCS = {
   'fichas/larapinta': '1nwUDtdJlWOaTmmV09139erlTGNKccnMy',
   'fichas/pingueral': '1H4krfF6WKnBCAjqbQDsl8pFezP6oXg5a',
   'tasaciones/21-de-mayo': '1QycNEp7Nc2a-DNlxEhE5gjFmOyIha0HD',
+  'tasaciones/amapolas': '1D2zxKz-1h1U4com9EbFYNXyXbr17zouz',
   'tasaciones/bombero-ramon-cornejo': '1nuYqVbvkWn_6ShXsmm0fa2Wd80Sxwr1F',
   'tasaciones/cacique-catrini': '167oyItXsagxEUzWo17a_mwXsaG7ZhFgF',
   'tasaciones/camino-del-bollenar': '1MFE_PoZXXm_fxkXBetcq88qq6dYmqL2T',
@@ -43,4 +44,5 @@ export const DOCS_GARANTIA = {
   'tasaciones/miraflores': '14b6HoUhkh_2Z-PUCed5I4dcIayRkrhJp',
   'tasaciones/apostol': '1H2b3KM7xNKM-cCtdme-GFhPnwziMSPul',
   'tasaciones/amapolas': '1D2zxKz-1h1U4com9EbFYNXyXbr17zouz',
+  'tasaciones/elias': '10sY-jHIKKGWYJqhIMTehV6KP-TTJdXED',
 };
