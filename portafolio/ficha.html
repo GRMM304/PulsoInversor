@@ -23,6 +23,7 @@ img{display:block}
 .bar a,.bar button{all:unset;cursor:pointer;font-size:14px;font-weight:700;padding:10px 16px;border-radius:999px;color:#fff;border:1.5px solid rgba(255,255,255,.35)}
 .bar button{background:linear-gradient(90deg,#f4bf3a,#cfd651);color:#1d2b26;border-color:transparent}
 .bar button[disabled]{opacity:.6;cursor:progress}
+.bar a[hidden]{display:none}
 .bar a:focus-visible,.bar button:focus-visible{outline:2px solid var(--lime-2);outline-offset:2px}
 
 /* Hojas A4 (794 x 1123 px) */
@@ -100,6 +101,14 @@ h2.t{margin:0;font-size:22px;font-weight:900;text-transform:uppercase;color:#333
 .cycle .note{margin:12px 0 0;font-size:12.5px;line-height:1.5;color:#33443d}
 .calc{margin-top:14px;font-size:11px;line-height:1.45;color:var(--muted);font-style:italic}
 
+.simple .foto{width:100%;height:330px;object-fit:cover;border-radius:16px;margin-top:16px}
+.simple .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.simple .chips span{background:linear-gradient(160deg,#2f6a55,#143229);color:#fff;font-size:12px;font-weight:800;padding:7px 12px;border-radius:999px}
+.simple .stats.s4{grid-template-columns:repeat(4,1fr);margin-top:16px}
+.simple .stat strong{font-size:21px}
+.simple .como{margin-top:18px;border:1px solid var(--line);border-radius:22px;padding:18px 24px 20px}
+.simple .como h2{margin:0;font-size:17px;font-weight:800;color:var(--green);text-transform:uppercase}
+.simple .cond li{margin-top:10px}
 @media print{
   @page{size:A4;margin:0}
   body{background:#fff}
@@ -113,7 +122,7 @@ h2.t{margin:0;font-size:22px;font-weight:900;text-transform:uppercase;color:#333
 <body>
 <div class="bar">
   <img src="/img/logo-pulso-blanco.webp" alt="Pulso Inversor">
-  <div class="acts"><a href="/" id="volver">Presentación</a><button id="descargar">Descargar PDF</button></div>
+  <div class="acts"><a href="/" id="volver">Ver portafolio completo</a><a href="#" id="tasacion" hidden>Tasación</a><button id="descargar">Descargar PDF</button></div>
 </div>
 <div class="viewport" id="vp"><div class="doc" id="doc"></div></div>
 
@@ -134,6 +143,29 @@ const FICHAS = {
     tasa: 1.0, fin: '2027-06-04', finEtiqueta: 'Fecha de cierre', inversion: 4330.5, tasacion: 6664,
   },
 };
+
+// Fichas de una hoja para propiedades destacadas que no tienen ficha en PDF (17-dic-2026).
+const SIMPLES = {
+  'amapolas': {
+    titulo: 'Amapolas', comuna: 'Providencia', modelo: 'Propiedad título e hipoteca', img: '/img/amapolas.jpg', tas: 'amapolas',
+    feats: ['5 dormitorios', '4 baños', '200 m² útiles', '400 m² de terreno'],
+    desc: 'Casa de tres pisos con 200 m² útiles sobre un terreno de 400 m², en una calle residencial a pasos de Amapolas con Diego de Almagro. Tiene quincho, piscina y terraza techada, y está a 6 minutos del Metro Francisco Bilbao.',
+    stats: [['Valor comercial', '$826.526.401'], ['Hipoteca (60%)', '$495.915.841'], ['Interés mensual', 'UF + 0,9%'], ['Plazo', '12 meses']],
+    como: [['Hipoteca a tu favor', 'Tu capital queda respaldado por la propiedad, con hipoteca inscrita en el Conservador de Bienes Raíces.'],
+      ['Interés pactado', 'Interés mensual en UF fijado en un contrato firmado ante notario.'],
+      ['Retorno al vender', 'Al venderse la propiedad se alza la hipoteca y se paga el capital más los intereses pactados.']],
+  },
+  'elias-fernandez': {
+    titulo: 'Elías Fernández', comuna: 'La Cisterna', modelo: 'Propiedad en remate', img: '/img/elias-fernandez.jpg', tas: 'elias-fernandez',
+    feats: ['2 viviendas', '1 local comercial', '1 taller mecánico', '880 m² de terreno'],
+    desc: 'Propiedad con cuatro construcciones en un mismo terreno: dos viviendas, un local de comida rápida y un taller mecánico. Permite diversificar ingresos entre arrendatarios; la tasación estima un arriendo de $1.778.192 mensuales en su estado actual.',
+    stats: [['Tasación activo', '13.296 UF'], ['Puja mínima', '6.800 UF'], ['Bajo la tasación', '48,9%'], ['Remate programado', '21/01/27']],
+    como: [['Remate en SeSubasta.cl', 'La propiedad está disponible para remate en SeSubasta.cl.'],
+      ['Para conservarla', 'Se compra para conservar la propiedad de forma definitiva.'],
+      ['Postura anticipada', 'Las posturas se presentan al menos 15 días antes de la subasta.']],
+  },
+};
+const S = SIMPLES[new URLSearchParams(location.search).get('p') || location.pathname.split('/').filter(Boolean).pop()];
 
 const slug = new URLSearchParams(location.search).get('p') || location.pathname.split('/').filter(Boolean).pop();
 const F = FICHAS[slug];
@@ -167,13 +199,12 @@ const PDFS = {
   'castellon': ['Castellón', 7], 'garcia-h-mendoza': ['García H. Mendoza', 7], 'larapinta': ['Larapinta', 7],
   'camino-del-bollenar': ['Camino del Bollenar', 8], 'pingueral-hipoteca-inteligente': ['Pingueral Hipoteca Inteligente', 8], 'cacique-catrini': ['Cacique Catriñi', 8],
 };
-const P = !F && PDFS[slug];
+const P = !F && !S && PDFS[slug];
 const noEncontrada = () => { doc.innerHTML = '<div class="page"><div class="in"><h1>Ficha no encontrada</h1></div></div>'; ajustar(); };
 const cargarScript = src => new Promise((ok, mal) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = mal; document.head.appendChild(s); });
 
 async function mostrarPDF() {
   document.title = 'Ficha ' + P[0] + ' | Pulso Inversor';
-  document.getElementById('volver').href = '/#' + P[1];
   doc.innerHTML = '<div class="page cargando"><div class="in"><div class="k">Cargando ficha…</div></div></div>';
   ajustar();
   try {
@@ -207,13 +238,29 @@ async function mostrarPDF() {
   }
 }
 
-if (P) {
+if (S) {
+  document.title = 'Ficha ' + S.titulo + ' | Pulso Inversor';
+  const t = document.getElementById('tasacion'); t.href = '/tasaciones/' + S.tas + '.pdf'; t.target = '_blank'; t.hidden = false;
+  doc.innerHTML = `
+  <section class="page simple"><div class="head"><div class="rule"></div><img src="/img/logo-pulso-verde.webp" alt="Pulso Inversor"></div>
+    <div class="in">
+      <div class="k">${S.comuna} · ${S.modelo}</div>
+      <h1>${S.titulo}</h1>
+      <img class="foto" src="${S.img}" alt="${S.titulo}, ${S.comuna}">
+      <div class="chips">${S.feats.map((f) => `<span>${f}</span>`).join('')}</div>
+      <p class="desc">${S.desc}</p>
+      <div class="stats s4">${S.stats.map(([k, v]) => `<div class="stat"><small>${k}</small><strong>${v}</strong></div>`).join('')}</div>
+      <div class="como"><h2>Cómo participas</h2><ul class="cond">${S.como.map(([b, t]) => `<li>${CHECK}<div><b>${b}</b><span>${t}</span></div></li>`).join('')}</ul></div>
+      <p class="calc">Valores referenciales. Las condiciones finales se fijan en el contrato de cada operación. Toda inversión tiene riesgos: revisa los documentos con tu abogado antes de firmar.</p>
+    </div><div class="foot"><img src="/img/logo-gmm-verde.webp" alt="Grupo Matchmaking"><div class="rule"></div></div>
+  </section>`;
+  ajustar();
+} else if (P) {
   mostrarPDF();
 } else if (!F) {
   noEncontrada();
 } else {
   document.title = 'Ficha ' + F.titulo + ' | Pulso Inversor';
-  document.getElementById('volver').href = '/#' + F.lamina;
   const hoy = new Date();
   const m = mesesRestantes(F.fin, hoy);
   const rent = F.inversion * F.tasa / 100 * m;
@@ -316,7 +363,7 @@ document.getElementById('descargar').onclick = async () => {
   doc.style.transform = ''; doc.style.marginBottom = ''; doc.classList.add('exporting');
   try {
     await html2pdf().set({
-      margin: 0, filename: 'Ficha ' + (F ? F.titulo : 'Pulso') + '.pdf',
+      margin: 0, filename: 'Ficha ' + (S ? S.titulo : F ? F.titulo : 'Pulso') + '.pdf',
       image: { type: 'jpeg', quality: 0.95 },
       html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
       jsPDF: { unit: 'px', format: [794, 1123], orientation: 'portrait', hotfixes: ['px_scaling'] },
