@@ -18,6 +18,7 @@ export const DOCS = {
   'tasaciones/camino-del-bollenar': '1MFE_PoZXXm_fxkXBetcq88qq6dYmqL2T',
   'tasaciones/cardenal-newman': '1jocZLxDIfdNdXV7HZ-xCF587YRZH8aap',
   'tasaciones/castellon': '1DDho_t4_IYuGjZ-N8daA--i8F2HjeQvC',
+  'tasaciones/garcia-h-mendoza': '1wmbQoXvWSTJNsjaDly4rHnmVh9knykmg',
   'tasaciones/el-retiro': '12TVZHg6r3yAcO3hM54-V4EUdAV6rJXjC',
   'tasaciones/elias-fernandez': '10sY-jHIKKGWYJqhIMTehV6KP-TTJdXED',
   'tasaciones/la-laja': '1_NfYkDpT7vgdW1CSlgnyxCANkxqC4Kfl',

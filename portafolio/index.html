@@ -358,7 +358,7 @@ const PORTAFOLIO = [
     { t:'García H. Mendoza', l:'La Florida', img:'garcia-hurtado-mendoza', chip:['Fecha de inicio','31 / 10 / 26'],
       d:'Casa de 78 m² construidos en 140 m² de terreno, en un sector residencial de La Florida, cercana a colegios, plazas y comercio, con acceso a transporte público y Metro Rojas Magallanes.',
       s:[['Tasación activo','4.843 UF'],['Monto de inversión','2.240 UF'],['Interés mensual','0,9% + UF'],['Plazo','21 meses']],
-      ficha:'fichas/garcia-h-mendoza' },
+      tas:'tasaciones/garcia-h-mendoza.pdf', ficha:'fichas/garcia-h-mendoza' },
     { t:'Larapinta', l:'Lampa', img:'larapinta', chip:['Fecha de inicio','31 / 10 / 26'],
       d:'Casa de dos pisos en Larapinta, con 3 dormitorios, 2 baños, estudio y quincho, cerca de comercio y colegios. Cuenta con 226 m² de terreno y espacios interiores funcionales.',
       s:[['Tasación activo','4.762 UF'],['Monto de inversión','2.308 UF'],['Interés mensual','0,9% + UF'],['Plazo','15 meses']],
@@ -424,7 +424,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':
 const PIN = '<svg width="13" height="16" viewBox="0 0 12 16" fill="currentColor" aria-hidden="true"><path d="M6 0a6 6 0 00-6 6c0 4.5 6 10 6 10s6-5.5 6-10a6 6 0 00-6-6zm0 8.5A2.5 2.5 0 116 3.5a2.5 2.5 0 010 5z"/></svg>';
 const tarjeta = p => `
   <article class="card">
-    <div class="photo"><img src="img/${p.img}.jpg?v=3" alt="${esc(p.t)}, ${esc(p.l)}" loading="lazy">
+    <div class="photo"><img src="img/${p.img}.jpg?v=4" alt="${esc(p.t)}, ${esc(p.l)}" loading="lazy">
       ${p.chip ? `<div class="chip"><small>${p.chip[0]}</small><strong>${p.chip[1]}</strong></div>` : ''}
       ${p.feats ? `<div class="feats">${p.feats.map(f => `<span>${f}</span>`).join('')}</div>` : ''}
       ${p.desc ? `<div class="disc">${p.desc}<small>de descuento</small></div>` : ''}
