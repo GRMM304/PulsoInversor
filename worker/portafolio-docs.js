@@ -32,3 +32,14 @@ export const DOCS = {
   'tasaciones/santa-amalia': '14xBQTVCRGVOLNWgFhR9PQQw8TZGp2Zgl',
   'tasaciones/valparaiso': '1JR6zZe7A5XTlcxrbxmPbBOrfb9gWKAJJ',
 };
+
+// Tasaciones de garantia.pulsoinversor.cl (/tasaciones/<img>.pdf), servidas desde ese mismo dominio.
+export const DOCS_GARANTIA = {
+  'tasaciones/merced': '1UkBdimiwt8NLan-F3rMRGPzPdZd3g9WO',
+  'tasaciones/castellon': '1DDho_t4_IYuGjZ-N8daA--i8F2HjeQvC',
+  'tasaciones/retiro': '12TVZHg6r3yAcO3hM54-V4EUdAV6rJXjC',
+  'tasaciones/placeres': '1esGERoLvRFDxiwuvTe7mnFcR4rtOSnnB',
+  'tasaciones/garcia': '1wmbQoXvWSTJNsjaDly4rHnmVh9knykmg',
+  'tasaciones/miraflores': '14b6HoUhkh_2Z-PUCed5I4dcIayRkrhJp',
+  'tasaciones/apostol': '1H2b3KM7xNKM-cCtdme-GFhPnwziMSPul',
+};

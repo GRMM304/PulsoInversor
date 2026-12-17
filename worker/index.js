@@ -15,7 +15,7 @@
 
 import { informeSemanal } from './informe.js';
 import { cartera } from './cartera.js';
-import { DOCS } from './portafolio-docs.js';
+import { DOCS, DOCS_GARANTIA } from './portafolio-docs.js';
 
 // PDF de Drive servido bajo portafolio.pulsoinversor.cl. Se guarda 1 hora en la caché de Cloudflare.
 async function docDrive(id, ruta, cab, ctx) {
@@ -28,8 +28,8 @@ async function docDrive(id, ruta, cab, ctx) {
       const tipo = ruta.startsWith('tasaciones/') ? 'La tasación' : 'La ficha';
       return new Response(`<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Documento no disponible</title>
 <body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#143229;font-family:Inter,Arial,sans-serif;color:#fff;text-align:center;padding:24px">
-<div><img src="/img/logo-pulso-blanco.webp" alt="Pulso Inversor" style="height:56px;margin-bottom:28px"><h1 style="font-size:26px;margin:0 0 10px">${tipo} no está disponible en este momento</h1>
-<p style="opacity:.8;margin:0 0 24px">Escríbenos por WhatsApp al +56 9 5879 2038 y te la enviamos.</p><a href="/" style="color:#c8d84e;font-weight:700">Volver al portafolio</a></div></body></html>`,
+<div><img src="https://portafolio.pulsoinversor.cl/img/logo-pulso-blanco.webp" alt="Pulso Inversor" style="height:56px;margin-bottom:28px"><h1 style="font-size:26px;margin:0 0 10px">${tipo} no está disponible en este momento</h1>
+<p style="opacity:.8;margin:0 0 24px">Escríbenos por WhatsApp al +56 9 5879 2038 y te la enviamos.</p><a href="/" style="color:#c8d84e;font-weight:700">Volver a la presentación</a></div></body></html>`,
         { status: 503, headers: { ...cab, 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
     }
     const nombre = ruta.replace('/', '-') + '.pdf';
@@ -455,6 +455,9 @@ export default {
         const r = await env.ASSETS.fetch(new Request(new URL('/garantia/', url)));
         return new Response(r.body, { status: r.status, headers: { ...cab, 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' } });
       }
+      // Tasaciones: se sirven desde este mismo dominio, nunca enlazando a Drive.
+      const tas = url.pathname.match(/^\/(tasaciones\/[a-z0-9-]+)\.pdf$/);
+      if (tas && DOCS_GARANTIA[tas[1]]) return docDrive(DOCS_GARANTIA[tas[1]], tas[1], cab, ctx);
       return new Response('No encontrado', { status: 404, headers: { ...cab, 'content-type': 'text/plain; charset=utf-8' } });
     }
     if (/^\/kitdemarca(\/|$)/.test(url.pathname)) {

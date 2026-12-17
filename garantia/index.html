@@ -322,7 +322,7 @@ const tarjeta = p => `
         <div class="stat"><small>Plazo</small><strong>${p.plazo} meses</strong></div>
         <div class="stat hl"><small>Interés mensual</small><strong>UF + ${p.i}%</strong></div>
       </div>
-      ${p.tas ? `<a class="btn" href="https://drive.google.com/file/d/${p.tas}/view" target="_blank" rel="noopener">VER TASACIÓN</a>` : '<span class="btn" style="visibility:hidden" aria-hidden="true">VER TASACIÓN</span>'}
+      ${p.tas ? `<a class="btn" href="/tasaciones/${p.img}.pdf" target="_blank">VER TASACIÓN</a>` : '<span class="btn" style="visibility:hidden" aria-hidden="true">VER TASACIÓN</span>'}
     </div>
   </article>`;
 document.getElementById('props').outerHTML = LAMINAS.map((props, i) => `
