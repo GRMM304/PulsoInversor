@@ -23,6 +23,7 @@ import { ASESORES, AGENDA_BREVO, RESENAS_GOOGLE, asesorDeReunion, esPrueba, SITI
 // - Asesores: solo sus propios leads, chats, reuniones y recursos.
 const ADMINS = [
   { email: 'eorrego@grupomm.cl', nombre: 'Erika', general: true },
+  { email: 'jortega@grupomm.cl', nombre: 'Jorge Ortega', general: true, titulo: 'Administrador general' }, // pedido de la usuaria 17-dic-2026: ve lo mismo que Erika
   { email: 'ibarboza@grupomm.cl', nombre: 'Iván Barboza' },
   { email: 'frojas@grupomm.cl', nombre: 'Felipe Rojas' },
   { email: 'carlos@startlabweb.com', nombre: 'Carlos' },
@@ -31,7 +32,6 @@ const ADMINS = [
 ];
 // Personas de Grupo MM que venden Pulso Inversor sin tramo de edad asignado (todavía sin leads ni agenda propia).
 const MARKETING = [
-  { email: 'jortega@grupomm.cl', nombre: 'Jorge Ortega', perfil: 'marketing' },
   { email: 'pcarrasco@grupomm.cl', nombre: 'Paloma Carrasco', perfil: 'marketing' },
 ];
 const VENDEDORES = [
@@ -46,7 +46,7 @@ export const EQUIPO_PORTAL = [
 ];
 // Quién puede modificar registros de venta y recursos (administradores, no marketing).
 const gestiona = (yo) => yo.rol === 'admin' && yo.perfil !== 'marketing';
-const PERFIL_TXT = (p) => (p.general ? 'Administradora general' : p.perfil === 'marketing' ? 'Marketing' : p.rol === 'admin' ? 'Administrador' : 'Asesor');
+const PERFIL_TXT = (p) => (p.general ? (p.titulo || 'Administradora general') : p.perfil === 'marketing' ? 'Marketing' : p.rol === 'admin' ? 'Administrador' : 'Asesor');
 const persona = (email) => EQUIPO_PORTAL.find((p) => p.acceso && p.email === String(email || '').trim().toLowerCase()) || null;
 const ASESORES_PORTAL = EQUIPO_PORTAL.filter((p) => p.rol === 'asesor');
 
