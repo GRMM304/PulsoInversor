@@ -16,6 +16,7 @@
 import { informeSemanal } from './informe.js';
 import { cartera } from './cartera.js';
 import { DOCS, DOCS_GARANTIA } from './portafolio-docs.js';
+import { procesarSecuencia } from './secuencia.js';
 
 // PDF de Drive servido bajo portafolio.pulsoinversor.cl. Se guarda 1 hora en la caché de Cloudflare.
 async function docDrive(id, ruta, cab, ctx) {
@@ -569,6 +570,8 @@ export default {
     // Formularios de Meta: reintenta las respuestas que fallaron (cada 5 minutos).
     // Leads sin atender: si Renato o Pamela no responden en 15 minutos de horario, pasan a Jessica (worker/rescate.js).
     ctx.waitUntil(rescatarLeads(env).then((r) => { if (r) console.log('rescate', JSON.stringify(r)); }).catch((e) => console.error('rescate', e)));
+    // Secuencia de correos de la campaña de la base (worker/secuencia.js): cada minuto envía los pasos que vencieron.
+    ctx.waitUntil(procesarSecuencia(env).then((r) => { if (r) console.log('secuencia', JSON.stringify(r)); }).catch((e) => console.error('secuencia', e)));
     if (new Date().getUTCMinutes() % 5 === 3) ctx.waitUntil(reintentarFormularios(env).then((r) => { if (r) console.log('formularios', JSON.stringify(r)); }).catch((e) => console.error('formularios', e)));
   },
 };
