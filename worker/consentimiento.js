@@ -127,6 +127,10 @@ const DESTINOS = {
   arquitectura: { txt: 'Simulador Arquitectura de Capital', url: (t) => `${SITIO}/simuladores?pi=${t}#sim-asistido-ac`, alta: true },
   simuladores: { txt: 'Página de simuladores', url: (t) => `${SITIO}/simuladores?pi=${t}`, alta: true },
   como: { txt: 'Cómo funciona', url: () => `${SITIO}/como-funciona` },
+  // Cajas de /inversiones (correo 1): abren la estrategia desplegada. Informativos: no avisan al asesor ni sacan de la secuencia.
+  inv_renta: { txt: 'Estrategia Renta de Capital', url: () => `${SITIO}/inversiones#renta-de-capital` },
+  inv_produccion: { txt: 'Estrategia Producción de Capital', url: () => `${SITIO}/inversiones#produccion-de-capital` },
+  inv_arquitectura: { txt: 'Estrategia Arquitectura de Capital', url: () => `${SITIO}/inversiones#arquitectura-de-capital` },
   // Con op: la ficha de esa propiedad (todas tienen ficha, con botón «Ver portafolio completo»).
   portafolio: { txt: 'Portafolio', url: (t, op) => (op ? `https://portafolio.pulsoinversor.cl/fichas/${op}` : 'https://portafolio.pulsoinversor.cl/'), alta: true },
 };
