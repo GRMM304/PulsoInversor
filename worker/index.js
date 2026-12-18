@@ -376,7 +376,10 @@ export default {
     }
     // Portafolio mensual de proyectos: solo en portafolio.pulsoinversor.cl. Independiente del sitio: no enlazado, no indexado,
     // sin redirecciones a www. Archivos en /portafolio (index.html + img/). En los otros dominios no existe.
-    if (url.hostname === 'portafolio.pulsoinversor.cl') {
+    // presentacion-portafolio.pulsoinversor.cl: la misma presentación, libre, sin la ventana de consentimiento
+    // (se quita el bloque <!--CONSENTIMIENTO--> al servir). Mismas fotos, fichas y tasaciones.
+    if (url.hostname === 'portafolio.pulsoinversor.cl' || url.hostname === 'presentacion-portafolio.pulsoinversor.cl') {
+      const libre = url.hostname === 'presentacion-portafolio.pulsoinversor.cl';
       if (url.pathname === '/robots.txt') return new Response('User-agent: *\nDisallow: /\n', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
       const cab = { 'x-robots-tag': 'noindex, nofollow' };
       if (url.pathname === '/' || url.pathname === '/index.html') {
@@ -384,7 +387,8 @@ export default {
         // El mes (descripción, vistas previas y portada) se pone al servir, según la hora de Chile.
         const mes = new Intl.DateTimeFormat('es-CL', { month: 'long', year: 'numeric', timeZone: 'America/Santiago' }).format(new Date()).replace(' de ', ' ');
         const mesTxt = mes.charAt(0).toUpperCase() + mes.slice(1);
-        const html = (await r.text()).replace(/\{\{MES\}\}/g, mesTxt);
+        let html = (await r.text()).replace(/\{\{MES\}\}/g, mesTxt);
+        if (libre) html = html.replace(/<!--CONSENTIMIENTO-->[\s\S]*?<!--\/CONSENTIMIENTO-->\n?/, '');
         return new Response(html, { status: r.status, headers: { ...cab, 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' } });
       }
       if (/^\/img\/([a-z0-9-]+\/)?[a-z0-9-]+\.(jpg|webp)$/.test(url.pathname)) {
@@ -397,7 +401,7 @@ export default {
         const r = await env.ASSETS.fetch(new Request(new URL('/portafolio/ficha', url)));
         return new Response(r.body, { status: r.status, headers: { ...cab, 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' } });
       }
-      if (url.pathname === '/api/consentimiento') return consentimientoPortafolio(request, env, url, ctx);
+      if (url.pathname === '/api/consentimiento' && !libre) return consentimientoPortafolio(request, env, url, ctx);
       // Tasaciones y fichas que viven en Drive: se traen desde Drive y se muestran bajo esta dirección (ver portafolio-docs.js).
       const doc = url.pathname.match(/^\/((?:tasaciones|fichas)\/[a-z0-9-]+)\.pdf$/);
       if (doc && DOCS[doc[1]]) return docDrive(DOCS[doc[1]], doc[1], cab, ctx);

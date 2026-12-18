@@ -548,6 +548,7 @@ addEventListener('touchend', e => {
 let t; const despierta = () => { document.body.classList.remove('idle'); clearTimeout(t); t = setTimeout(() => document.body.classList.add('idle'), 3000); };
 addEventListener('mousemove', despierta); despierta();
 </script>
+<!--CONSENTIMIENTO-->
 <!-- Ventana de consentimiento (18-dic-2026): nadie ve el portafolio sin dar su consentimiento. Quien llega desde el
      correo (?pc=<token>) solo marca la casilla; el resto deja nombre, correo y teléfono. Una vez aceptado, este navegador
      no vuelve a preguntar (localStorage pulsoPortafolio). -->
@@ -635,5 +636,6 @@ addEventListener('mousemove', despierta); despierta();
   });
 })();
 </script>
+<!--/CONSENTIMIENTO-->
 </body>
 </html>
