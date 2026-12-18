@@ -76,7 +76,8 @@
     if (!contacto && !asistido && !EQUIPO) setTimeout(function () { var n = $('#gate-nombre'); if (n) n.focus({ preventScroll: true }); }, 450);
   }
   // Correos de la campaña de activación: /simuladores?pi=<token> precarga nombre, correo y teléfono que ya tenemos;
-  // la persona solo elige su edad y acepta la Política de privacidad. El token se quita de la dirección.
+  // la persona solo revisa sus datos y acepta la Política de privacidad (sin edad). El token se quita de la dirección.
+  var sinEdad = false;
   try {
     var qs = new URLSearchParams(location.search), pi = qs.get('pi');
     if (pi && /^[A-Z0-9]{12}$/.test(pi)) {
@@ -87,9 +88,11 @@
         if (d.nombre && !f.nombre.value) f.nombre.value = d.nombre;
         if (!f.email.value) f.email.value = d.email;
         if (d.telefono && !f.telefono.value) f.telefono.value = d.telefono;
-        var t = $('#gate-title'); if (t) t.textContent = (d.nombre ? d.nombre.split(' ')[0] + ', solo' : 'Solo') + ' nos falta tu edad';
-        var sb = $('.gate-sub', gate); if (sb) sb.textContent = 'Ya tenemos tus datos: revisa que estén bien, elige tu rango de edad y listo.';
-        if (f.edad) setTimeout(function () { try { f.edad.focus({ preventScroll: true }); } catch (e) {} }, 500);
+        // 18-dic-2026: desde el correo no se pregunta la edad (pedido de la usuaria).
+        sinEdad = true;
+        if (f.edad) { f.edad.required = false; var le = f.edad.closest('label'); if (le) le.hidden = true; }
+        var t = $('#gate-title'); if (t) t.textContent = (d.nombre ? d.nombre.split(' ')[0] + ', ya' : 'Ya') + ' tenemos tus datos';
+        var sb = $('.gate-sub', gate); if (sb) sb.textContent = 'Revisa que estén bien, acepta la Política de privacidad y entra al simulador.';
       }).catch(function () {});
     }
   } catch (e) {}
@@ -275,7 +278,7 @@
     if (nombre.length < 2) faltan.push('nombre');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) faltan.push('correo');
     if (tel.length < 8) faltan.push('teléfono');
-    if (!edad) faltan.push('edad');
+    if (!edad && !sinEdad) faltan.push('edad');
     var msg = faltan.length ? 'Completa correctamente: ' + faltan.join(', ') + '.' : '';
     if (!f.terminos.checked) msg += (msg ? ' ' : '') + 'Para continuar debes aceptar la Política de privacidad.';
     err.textContent = msg;

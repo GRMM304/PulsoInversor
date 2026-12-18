@@ -8,6 +8,7 @@
 //  - cons_eventos: historial que NUNCA se borra ni se sobrescribe (cada cambio es una fila nueva). El estado de la
 //    persona se recalcula desde ahí.
 //  - /c/s/<token>  clic en «Sí, acepto y quiero conversar con un asesor»  → evento acepto_clic → wa.me con el mensaje y el código.
+//  - /c/p/<token>  «Quiero ver todas las propiedades» → página con casilla de consentimiento → acepto_clic → portafolio.
 //  - /c/n/<token>  clic en «No quiero recibir más» → página con botón (los antivirus de correo abren enlaces solos;
 //    sin el botón darían de baja a gente que no lo pidió) → evento rechazo + bloqueo en Brevo.
 //  - /api/brevo-consentimiento?token=…  webhook de Brevo: entregado, abierto, clic, rebotes, spam, desuscrito.
@@ -186,6 +187,36 @@ export async function rutaConsentimiento(request, env, url, ctx) {
     const [base, ancla] = destino.split('#');
     destino = base + (base.includes('?') ? '&' : '?') + `utm_source=brevo&utm_medium=email&utm_campaign=${CAMPANA}&utm_content=${pieza}` + (ancla ? '#' + ancla : '');
     return new Response(null, { status: 302, headers: { location: destino, 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
+  }
+  // /c/p/<token>: «Quiero ver todas las propiedades» (pedido de la usuaria, 18-dic-2026). Para ver el portafolio
+  // completo la persona da su consentimiento en una página con botón (los antivirus abren enlaces solos: el GET no
+  // registra nada). Al confirmar: evento acepto_clic (sale de la secuencia), aviso al asesor y redirige al portafolio.
+  const mp = url.pathname.match(/^\/c\/p\/([A-Z0-9]{12})\/?$/);
+  if (mp) {
+    await tablasConsentimiento(env);
+    const p = await env.DB.prepare('SELECT codigo, nombre, estado FROM cons_personas WHERE token = ?').bind(mp[1]).first();
+    const pieza = /^[a-z0-9-]{1,40}$/.test(url.searchParams.get('c') || '') ? url.searchParams.get('c') : 'sin-pieza';
+    const destino = `https://portafolio.pulsoinversor.cl/?utm_source=brevo&utm_medium=email&utm_campaign=${CAMPANA}&utm_content=${pieza}`;
+    const ir = () => new Response(null, { status: 302, headers: { location: destino, 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
+    if (!p || NO_CONTACTAR.includes(p.estado)) return ir();
+    if (['acepto_clic', 'acepto_whatsapp', 'confirmado'].includes(p.estado)) return ir(); // ya aceptó antes
+    const hu = huella(request);
+    if (request.method === 'POST') {
+      const f = await request.formData().catch(() => null);
+      if (!f || f.get('acepto') !== 'si') return Response.redirect(url.href, 303);
+      const pub = f.get('publicidad') === 'si';
+      await evento(env, p.codigo, 'acepto_clic', { canal: 'correo', detalle: 'Aceptó para ver el portafolio completo. Texto: ' + TEXTO_CONSENTIMIENTO + ' · Acepta recibir publicidad: ' + (pub ? 'Sí' : 'No'), ip: hu.ip, ua: hu.ua }).catch((e) => console.error('consent portafolio', e.message));
+      tarde(avisoAsesor(env, p.codigo, 'Aceptó y quiere ver el portafolio completo'));
+      return new Response(null, { status: 303, headers: { location: destino, 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
+    }
+    if (!hu.sospechoso) await evento(env, p.codigo, 'clic_herramienta', { canal: 'correo', detalle: 'Portafolio completo (página de consentimiento)', ip: hu.ip, ua: hu.ua }).catch(() => {});
+    const nom = p.nombre ? esc(String(p.nombre).split(' ')[0]) + ', ' : '';
+    return PAGINA('Ver todas las propiedades', `<h1>${nom}antes de ver todas las propiedades</h1><p>El portafolio completo muestra las operaciones disponibles con sus tasaciones y respaldos. Para abrirlo necesitamos tu autorización.</p>
+<form method="post" style="margin-top:18px">
+<label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.5;margin-bottom:12px"><input type="checkbox" name="acepto" value="si" required style="margin-top:4px;width:18px;height:18px;flex:none"><span>Acepto que Pulso Inversor trate mis datos y me contacte por WhatsApp y correo con información sobre alternativas para hacer crecer mi capital. Puedo retirar mi consentimiento cuando quiera escribiendo BAJA. <a href="${SITIO}/privacidad" target="_blank">Política de privacidad</a>.</span></label>
+<label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.5;margin-bottom:20px;color:#4b5a53"><input type="checkbox" name="publicidad" value="si" style="margin-top:4px;width:18px;height:18px;flex:none"><span>Quiero recibir novedades y nuevas propiedades del portafolio (opcional).</span></label>
+<button type="submit">Ver todas las propiedades</button></form>
+<p style="font-size:13px;margin-top:18px"><a href="${SITIO}/c/n/${mp[1]}" style="color:#5f6f66">No quiero recibir más información</a></p>`);
   }
   const m = url.pathname.match(/^\/c\/([sn])\/([A-Z0-9]{12})\/?$/);
   if (!m) return PAGINA('Enlace no válido', '<h1>Este enlace no es válido</h1><p>Si quieres conversar con nosotros, escríbenos por <a href="https://wa.me/' + WHATSAPP + '">WhatsApp</a>.</p>');

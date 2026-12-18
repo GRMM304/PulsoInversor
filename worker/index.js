@@ -504,7 +504,7 @@ export default {
     if (url.pathname === '/api/uf') return ufDelDia(request, ctx);
     if (url.pathname === '/api/respondio-webhook') return recibirRespondio(request, env, url);
     if (url.pathname === '/api/brevo-consentimiento') return webhookBrevoConsentimiento(request, env, url);
-    if (/^\/c\/[snh]\//.test(url.pathname)) return rutaConsentimiento(request, env, url, ctx);
+    if (/^\/c\/[snhp]\//.test(url.pathname)) return rutaConsentimiento(request, env, url, ctx);
     if (url.pathname === '/api/precarga') return precarga(env, url);
     if (url.pathname === '/api/ref-wa') return guardarRefWa(request, env);
     // Comentarios de Facebook e Instagram: webhook de la app de Meta (worker/comentarios.js).
