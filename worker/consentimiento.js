@@ -199,7 +199,7 @@ export async function rutaConsentimiento(request, env, url, ctx) {
     const pieza = /^[a-z0-9-]{1,40}$/.test(url.searchParams.get('c') || '') ? url.searchParams.get('c') : 'sin-pieza';
     const pide = p && !NO_CONTACTAR.includes(p.estado) && !YA_ACEPTO.includes(p.estado);
     if (p && pide) { const hu = huella(request); if (!hu.sospechoso) await evento(env, p.codigo, 'clic_herramienta', { canal: 'correo', detalle: 'Portafolio completo (ventana de consentimiento)', ip: hu.ip, ua: hu.ua }).catch(() => {}); }
-    const destino = `https://portafolio.pulsoinversor.cl/?${pide ? 'pc=' + mp[1] + '&' : ''}utm_source=brevo&utm_medium=email&utm_campaign=${CAMPANA}&utm_content=${pieza}`;
+    const destino = `https://portafolio.pulsoinversor.cl/?${p ? 'pc=' + mp[1] + '&' : ''}utm_source=brevo&utm_medium=email&utm_campaign=${CAMPANA}&utm_content=${pieza}`;
     return new Response(null, { status: 302, headers: { location: destino, 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
   }
   const m = url.pathname.match(/^\/c\/([sn])\/([A-Z0-9]{12})\/?$/);
@@ -478,21 +478,40 @@ ${evs.map((e) => `<tr><td>${fecha(e.fecha)}</td><td>${esc(TIPOS[e.tipo] || e.tip
 }
 
 
-// Ventana emergente del portafolio (portafolio.pulsoinversor.cl/api/consentimiento). GET ?t=<token> → si hay que
-// pedir consentimiento y el nombre; POST {t, acepto, publicidad} → evento acepto_clic (sale de la secuencia) y aviso al asesor.
+// Ventana emergente del portafolio (portafolio.pulsoinversor.cl/api/consentimiento). Nadie ve el portafolio sin
+// consentimiento (pedido de la usuaria, 18-dic-2026).
+//  GET ?t=<token> → { pedir, nombre } para quien llega desde el correo; sin token o con token desconocido → { pedir, anonimo }.
+//  POST { t, acepto, publicidad } (persona de la base) o { nombre, email, telefono, acepto, publicidad } (cualquiera):
+//  evento acepto_clic (sale de la secuencia si estaba en ella) y aviso al asesor de turno.
 export async function consentimientoPortafolio(request, env, url, ctx) {
   const resp = (d, st = 200) => new Response(JSON.stringify(d), { status: st, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
   let d = {};
   if (request.method === 'POST') { try { d = await request.json(); } catch (e) { return resp({ ok: false }, 400); } }
-  const t = String((request.method === 'POST' ? d.t : url.searchParams.get('t')) || '');
-  if (!/^[A-Z0-9]{12}$/.test(t)) return resp({ pedir: false });
   await tablasConsentimiento(env);
-  const p = await env.DB.prepare('SELECT codigo, nombre, estado FROM cons_personas WHERE token = ?').bind(t).first();
-  if (!p || NO_CONTACTAR.includes(p.estado) || YA_ACEPTO.includes(p.estado)) return resp({ pedir: false, ok: true });
-  if (request.method !== 'POST') return resp({ pedir: true, nombre: p.nombre ? String(p.nombre).split(' ')[0] : '', baja: `${SITIO}/c/n/${t}` });
-  if (d.acepto !== true) return resp({ ok: false }, 400);
+  const t = String((request.method === 'POST' ? d.t : url.searchParams.get('t')) || '');
+  let p = /^[A-Z0-9]{12}$/.test(t) ? await env.DB.prepare('SELECT codigo, nombre, estado FROM cons_personas WHERE token = ?').bind(t).first() : null;
+  if (p && NO_CONTACTAR.includes(p.estado)) p = null; // se dio de baja: si quiere verlo, deja sus datos de nuevo
+  if (request.method !== 'POST') {
+    if (p && YA_ACEPTO.includes(p.estado)) return resp({ pedir: false });
+    if (p) return resp({ pedir: true, nombre: p.nombre ? String(p.nombre).split(' ')[0] : '', baja: `${SITIO}/c/n/${t}` });
+    return resp({ pedir: true, anonimo: true });
+  }
+  if (d.acepto !== true) return resp({ ok: false, error: 'Debes aceptar la autorización.' }, 400);
   const hu = huella(request);
-  await evento(env, p.codigo, 'acepto_clic', { canal: 'correo', detalle: 'Aceptó en la ventana del portafolio completo. Texto: ' + TEXTO_CONSENTIMIENTO + ' · Acepta recibir publicidad: ' + (d.publicidad === true ? 'Sí' : 'No'), ip: hu.ip, ua: hu.ua });
+  let detalle = 'Aceptó en la ventana del portafolio completo';
+  if (!p) {
+    if (String(d.website || '')) return resp({ ok: true }); // trampa para bots
+    const email = String(d.email || '').trim().toLowerCase(), nombre = String(d.nombre || '').trim().slice(0, 120), tel = fono9(d.telefono);
+    if (nombre.length < 2 || !correoOk(email) || !tel) return resp({ ok: false, error: 'Completa tu nombre, correo y teléfono.' }, 400);
+    p = await env.DB.prepare('SELECT codigo, nombre, estado FROM cons_personas WHERE email = ?').bind(email).first();
+    if (!p) {
+      const fecha = ahora();
+      p = { codigo: 'PI-' + azar(6), nombre, estado: 'sin_respuesta' };
+      await env.DB.prepare("INSERT INTO cons_personas (codigo, token, email, nombre, telefono, rut, campana, creado, estado, actualizado) VALUES (?,?,?,?,?,'','portafolio-web',?, 'sin_respuesta', ?)").bind(p.codigo, azar(12), email, nombre, tel, fecha, fecha).run();
+    }
+    detalle += ` (dejó sus datos: ${nombre}, ${email}, +56 ${tel})`;
+  }
+  await evento(env, p.codigo, 'acepto_clic', { canal: 'portafolio', detalle: detalle + '. Texto: ' + TEXTO_CONSENTIMIENTO + ' · Acepta recibir publicidad: ' + (d.publicidad === true ? 'Sí' : 'No'), ip: hu.ip, ua: hu.ua });
   const pr = avisoAsesor(env, p.codigo, 'Aceptó y quiere ver el portafolio completo').catch((e) => console.error('consent portafolio aviso', e.message));
   if (ctx && ctx.waitUntil) ctx.waitUntil(pr);
   return resp({ ok: true });

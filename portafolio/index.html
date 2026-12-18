@@ -548,15 +548,20 @@ addEventListener('touchend', e => {
 let t; const despierta = () => { document.body.classList.remove('idle'); clearTimeout(t); t = setTimeout(() => document.body.classList.add('idle'), 3000); };
 addEventListener('mousemove', despierta); despierta();
 </script>
-<!-- Ventana de consentimiento (18-dic-2026): quien llega desde el botón «Quiero ver todas las propiedades» de los correos
-     (?pc=<token>) da su autorización antes de ver el portafolio. Sin ?pc= el portafolio se ve igual que siempre. -->
+<!-- Ventana de consentimiento (18-dic-2026): nadie ve el portafolio sin dar su consentimiento. Quien llega desde el
+     correo (?pc=<token>) solo marca la casilla; el resto deja nombre, correo y teléfono. Una vez aceptado, este navegador
+     no vuelve a preguntar (localStorage pulsoPortafolio). -->
 <style>
-#pc-velo{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(14,44,40,.55);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-#pc-velo.on{display:flex}
+#pc-velo{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(14,44,40,.6);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+#pc-velo.off{display:none}
 #pc-caja{box-sizing:border-box;width:100%;max-width:470px;max-height:calc(100vh - 40px);overflow:auto;background:#fff;border-radius:22px;padding:28px 26px;box-shadow:0 30px 80px rgba(0,0,0,.35);font-family:Inter,Arial,Helvetica,sans-serif;color:#173a30}
 #pc-caja .ey{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#224c3f;font-weight:800;margin:0 0 10px}
 #pc-caja h2{font-size:23px;line-height:1.25;margin:0 0 10px;color:#143229}
 #pc-caja p{font-size:15px;line-height:1.55;margin:0 0 16px;color:#33524a}
+#pc-datos{display:none;margin:0 0 14px}
+#pc-caja.anon #pc-datos{display:block}
+#pc-datos input{box-sizing:border-box;display:block;width:100%;margin:0 0 10px;padding:12px 14px;border:1px solid #cfd9cc;border-radius:12px;font:inherit;font-size:15px;color:#173a30}
+#pc-datos input.mal{border-color:#b3261e}
 #pc-caja label{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.5;margin:0 0 12px;cursor:pointer}
 #pc-caja label.op{color:#5b6d66;margin-bottom:20px}
 #pc-caja input[type=checkbox]{flex:none;width:19px;height:19px;margin-top:2px;accent-color:#224c3f}
@@ -564,12 +569,20 @@ addEventListener('mousemove', despierta); despierta();
 #pc-btn{display:block;width:100%;border:0;border-radius:999px;padding:15px 20px;font:inherit;font-size:16px;font-weight:800;cursor:pointer;background:#c7d95d;color:#0e2c28}
 #pc-btn:disabled{opacity:.55;cursor:default}
 #pc-err{color:#b3261e;font-size:13px;min-height:18px;margin:8px 0 0}
-#pc-caja .baja{display:block;text-align:center;font-size:13px;margin-top:14px;color:#5b6d66}
+#pc-caja .baja{display:none;text-align:center;font-size:13px;margin-top:14px;color:#5b6d66}
+#pc-caja.conocido .baja{display:block}
+#pc-caja .trampa{position:absolute;left:-9999px}
 </style>
-<div id="pc-velo" role="dialog" aria-modal="true" aria-labelledby="pc-tit"><form id="pc-caja" novalidate>
+<div id="pc-velo" role="dialog" aria-modal="true" aria-labelledby="pc-tit"><form id="pc-caja" class="anon" novalidate>
   <p class="ey">Pulso Inversor · Portafolio</p>
   <h2 id="pc-tit">Antes de ver todas las propiedades</h2>
   <p>El portafolio muestra las operaciones disponibles con sus tasaciones y respaldos. Para abrirlo necesitamos tu autorización.</p>
+  <div id="pc-datos">
+    <input id="pc-nombre" autocomplete="name" placeholder="Nombre y apellido">
+    <input id="pc-email" type="email" autocomplete="email" placeholder="Correo">
+    <input id="pc-tel" type="tel" autocomplete="tel" placeholder="Teléfono (9 1234 5678)">
+    <input class="trampa" id="pc-web" tabindex="-1" autocomplete="off" aria-hidden="true">
+  </div>
   <label><input type="checkbox" id="pc-acepto"><span>Acepto que Pulso Inversor trate mis datos y me contacte por WhatsApp y correo con información sobre alternativas para hacer crecer mi capital. Puedo retirar mi consentimiento cuando quiera escribiendo BAJA. <a href="https://www.pulsoinversor.cl/privacidad" target="_blank" rel="noopener">Política de privacidad</a>.</span></label>
   <label class="op"><input type="checkbox" id="pc-pub"><span>Quiero recibir novedades y nuevas propiedades del portafolio (opcional).</span></label>
   <button type="submit" id="pc-btn">Ver todas las propiedades</button>
@@ -578,28 +591,42 @@ addEventListener('mousemove', despierta); despierta();
 </form></div>
 <script>
 (function () {
-  var qs = new URLSearchParams(location.search), tk = qs.get('pc');
-  if (!tk || !/^[A-Z0-9]{12}$/.test(tk)) return;
-  qs.delete('pc'); history.replaceState(null, '', location.pathname + (qs.toString() ? '?' + qs.toString() : '') + location.hash);
   var velo = document.getElementById('pc-velo'), caja = document.getElementById('pc-caja'), btn = document.getElementById('pc-btn'), err = document.getElementById('pc-err');
-  velo.classList.add('on');
-  // Mientras la ventana está abierta, el teclado no mueve las láminas de atrás.
-  // (se corta en document, antes de llegar a window; la casilla y el botón siguen funcionando con el teclado).
-  document.addEventListener('keydown', function (e) { if (velo.classList.contains('on')) e.stopPropagation(); });
+  var $i = function (id) { return document.getElementById(id); };
+  var qs = new URLSearchParams(location.search), tk = qs.get('pc');
+  if (tk) { qs.delete('pc'); history.replaceState(null, '', location.pathname + (qs.toString() ? '?' + qs.toString() : '') + location.hash); }
+  if (!/^[A-Z0-9]{12}$/.test(tk || '')) tk = '';
+  var ok = false; try { ok = localStorage.getItem('pulsoPortafolio') === 'ok'; } catch (e) {}
+  function abrir() { velo.classList.add('off'); try { localStorage.setItem('pulsoPortafolio', 'ok'); } catch (e) {} }
+  if (ok && !tk) { velo.classList.add('off'); return; }
+  // Mientras la ventana está abierta, el teclado y los toques no mueven las láminas de atrás.
+  document.addEventListener('keydown', function (e) { if (!velo.classList.contains('off')) e.stopPropagation(); });
   ['touchstart', 'touchend', 'click'].forEach(function (ev) { velo.addEventListener(ev, function (e) { e.stopPropagation(); }); });
-  fetch('/api/consentimiento?t=' + tk).then(function (r) { return r.json(); }).then(function (d) {
-    if (!d.pedir) { velo.classList.remove('on'); return; }
-    if (d.nombre) document.getElementById('pc-tit').textContent = d.nombre + ', antes de ver todas las propiedades';
-    if (d.baja) document.getElementById('pc-baja').href = d.baja;
-    setTimeout(function () { document.getElementById('pc-acepto').focus(); }, 100);
-  }).catch(function () { velo.classList.remove('on'); });
+  if (tk) fetch('/api/consentimiento?t=' + tk).then(function (r) { return r.json(); }).then(function (d) {
+    if (!d.pedir) { abrir(); return; }
+    if (d.anonimo) return;
+    caja.classList.remove('anon'); caja.classList.add('conocido');
+    if (d.nombre) $i('pc-tit').textContent = d.nombre + ', antes de ver todas las propiedades';
+    if (d.baja) $i('pc-baja').href = d.baja;
+  }).catch(function () {});
   caja.addEventListener('submit', function (e) {
     e.preventDefault(); e.stopPropagation();
-    if (!document.getElementById('pc-acepto').checked) { err.textContent = 'Para ver el portafolio debes marcar la autorización.'; return; }
-    err.textContent = ''; btn.disabled = true; btn.textContent = 'Abriendo…';
-    fetch('/api/consentimiento', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: tk, acepto: true, publicidad: document.getElementById('pc-pub').checked }) })
-      .then(function (r) { if (!r.ok) throw 0; velo.classList.remove('on'); })
-      .catch(function () { btn.disabled = false; btn.textContent = 'Ver todas las propiedades'; err.textContent = 'No pudimos registrar tu autorización. Intenta de nuevo.'; });
+    var anon = caja.classList.contains('anon'), cuerpo = { acepto: true, publicidad: $i('pc-pub').checked };
+    var faltan = [];
+    if (anon) {
+      cuerpo.nombre = $i('pc-nombre').value.trim(); cuerpo.email = $i('pc-email').value.trim(); cuerpo.telefono = $i('pc-tel').value; cuerpo.website = $i('pc-web').value;
+      $i('pc-nombre').classList.toggle('mal', cuerpo.nombre.length < 2); if (cuerpo.nombre.length < 2) faltan.push('nombre');
+      var em = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cuerpo.email); $i('pc-email').classList.toggle('mal', !em); if (!em) faltan.push('correo');
+      var tl = cuerpo.telefono.replace(/\D/g, '').replace(/^56/, '').length >= 8; $i('pc-tel').classList.toggle('mal', !tl); if (!tl) faltan.push('teléfono');
+    } else cuerpo.t = tk;
+    var msg = faltan.length ? 'Completa tu ' + faltan.join(', ') + '.' : '';
+    if (!$i('pc-acepto').checked) msg += (msg ? ' ' : '') + 'Para ver el portafolio debes marcar la autorización.';
+    err.textContent = msg; if (msg) return;
+    btn.disabled = true; btn.textContent = 'Abriendo…';
+    fetch('/api/consentimiento', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) })
+      .then(function (r) { return r.json().then(function (d) { if (!r.ok || !d.ok) throw new Error(d.error || ''); }); })
+      .then(abrir)
+      .catch(function (x) { btn.disabled = false; btn.textContent = 'Ver todas las propiedades'; err.textContent = (x && x.message) || 'No pudimos registrar tu autorización. Intenta de nuevo.'; });
   });
 })();
 </script>
