@@ -23,6 +23,8 @@ import { telefonoChile } from './respondio.js';
 
 export const VERSION_TEXTO = 'v1 · 2026-12-14';
 export const BOTON_SI = 'Sí, acepto y quiero conversar con un asesor';
+// Texto exacto de la casilla de la ventana del portafolio (debe coincidir con portafolio/index.html).
+const TEXTO_PORTAFOLIO = 'Sí, autorizo a Pulso Inversor a usar mis datos para contactarme por WhatsApp y correo con información sobre alternativas para hacer crecer mi capital. Sé que puedo retirar esta autorización cuando quiera, escribiendo BAJA. Política de privacidad: www.pulsoinversor.cl/privacidad';
 export const TEXTO_CONSENTIMIENTO = 'Al hacer clic aceptas que Pulso Inversor te contacte por WhatsApp y correo con información sobre alternativas para hacer crecer tu capital. Puedes retirar tu consentimiento cuando quieras escribiendo BAJA. Política de privacidad: www.pulsoinversor.cl/privacidad';
 const CAMPANA = 'activacion-dic-2026';
 const SITIO = 'https://www.pulsoinversor.cl';
@@ -511,7 +513,7 @@ export async function consentimientoPortafolio(request, env, url, ctx) {
     }
     detalle += ` (dejó sus datos: ${nombre}, ${email}, +56 ${tel})`;
   }
-  await evento(env, p.codigo, 'acepto_clic', { canal: 'portafolio', detalle: detalle + '. Texto: ' + TEXTO_CONSENTIMIENTO + ' · Acepta recibir publicidad: ' + (d.publicidad === true ? 'Sí' : 'No'), ip: hu.ip, ua: hu.ua });
+  await evento(env, p.codigo, 'acepto_clic', { canal: 'portafolio', detalle: detalle + '. Texto: ' + TEXTO_PORTAFOLIO + ' · Acepta recibir publicidad: ' + (d.publicidad === true ? 'Sí' : 'No'), ip: hu.ip, ua: hu.ua });
   const pr = avisoAsesor(env, p.codigo, 'Aceptó y quiere ver el portafolio completo').catch((e) => console.error('consent portafolio aviso', e.message));
   if (ctx && ctx.waitUntil) ctx.waitUntil(pr);
   return resp({ ok: true });
