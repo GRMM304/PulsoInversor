@@ -21,11 +21,11 @@
 import { esc, WHATSAPP, json, brevo, plantilla, P, bloqueResumen, ASESORES, GRUPO_TURNO, enTurnoJessica, DEFAULT_SENDER } from './comun.js';
 import { telefonoChile } from './respondio.js';
 
-export const VERSION_TEXTO = 'v1 · 2026-12-14';
+export const VERSION_TEXTO = 'v2 · 2026-12-18 (Pulso Inversor y Grupo MatchMaking)';
 export const BOTON_SI = 'Sí, acepto y quiero conversar con un asesor';
 // Texto exacto de la casilla de la ventana del portafolio (debe coincidir con portafolio/index.html).
-const TEXTO_PORTAFOLIO = 'Sí, autorizo a Pulso Inversor a usar mis datos para contactarme por WhatsApp y correo con información sobre alternativas para hacer crecer mi capital. Sé que puedo retirar esta autorización cuando quiera, escribiendo BAJA. Política de privacidad: www.pulsoinversor.cl/privacidad';
-export const TEXTO_CONSENTIMIENTO = 'Al hacer clic aceptas que Pulso Inversor te contacte por WhatsApp y correo con información sobre alternativas para hacer crecer tu capital. Puedes retirar tu consentimiento cuando quieras escribiendo BAJA. Política de privacidad: www.pulsoinversor.cl/privacidad';
+const TEXTO_PORTAFOLIO = 'Sí, autorizo a Pulso Inversor y a Grupo MatchMaking a usar mis datos para contactarme por WhatsApp y correo con información sobre alternativas para hacer crecer mi capital. Sé que puedo retirar esta autorización cuando quiera, escribiendo BAJA. Política de privacidad: www.pulsoinversor.cl/privacidad';
+export const TEXTO_CONSENTIMIENTO = 'Al hacer clic aceptas que Pulso Inversor y Grupo MatchMaking te contacten por WhatsApp y correo con información sobre alternativas para hacer crecer tu capital. Puedes retirar tu consentimiento cuando quieras escribiendo BAJA. Política de privacidad: www.pulsoinversor.cl/privacidad';
 const CAMPANA = 'activacion-dic-2026';
 const SITIO = 'https://www.pulsoinversor.cl';
 const MENSAJE_WA = (codigo) => `Hola, quiero conversar con un asesor de Pulso Inversor. Acepto recibir información por WhatsApp y correo. (cód. ${codigo})`;
@@ -403,7 +403,7 @@ export async function rutaConsentimientoAdmin(request, env, url, yo) {
 
 const BLOQUE_CORREO = `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px auto;text-align:center"><tr><td>
 <a href="${SITIO}/c/s/{{ contact.CONS_TOKEN }}" style="display:inline-block;background:#C7D95D;color:#0E2C28;font-family:Helvetica,Arial,sans-serif;font-weight:800;font-size:16px;text-decoration:none;padding:15px 26px;border-radius:999px">${BOTON_SI}</a>
-<p style="font-family:Helvetica,Arial,sans-serif;font-size:12px;line-height:1.5;color:#4E5A56;max-width:440px;margin:12px auto 0">Al hacer clic aceptas que Pulso Inversor te contacte por WhatsApp y correo con información sobre alternativas para hacer crecer tu capital. Puedes retirar tu consentimiento cuando quieras escribiendo BAJA. <a href="${SITIO}/privacidad" style="color:#1E5746">Política de privacidad</a></p>
+<p style="font-family:Helvetica,Arial,sans-serif;font-size:12px;line-height:1.5;color:#4E5A56;max-width:440px;margin:12px auto 0">Al hacer clic aceptas que Pulso Inversor y Grupo MatchMaking te contacten por WhatsApp y correo con información sobre alternativas para hacer crecer tu capital. Puedes retirar tu consentimiento cuando quieras escribiendo BAJA. <a href="${SITIO}/privacidad" style="color:#1E5746">Política de privacidad</a></p>
 <p style="font-family:Helvetica,Arial,sans-serif;font-size:12px;margin:14px 0 0"><a href="${SITIO}/c/n/{{ contact.CONS_TOKEN }}" style="color:#4E5A56">No quiero recibir más información</a></p>
 </td></tr></table>`;
 
@@ -459,7 +459,7 @@ ${filas.length === 200 ? '<p class="sub">Se muestran las 200 más recientes. Usa
 <p><strong>Enlaces a las herramientas</strong> (registran el clic, avisan al asesor de turno y abren el simulador con los datos ya llenos; solo pide la edad):</p>
 ${Object.entries(DESTINOS).map(([k2, d]) => `<div class="enlace"><code>${SITIO}/c/h/{{ contact.CONS_TOKEN }}?a=${k2}${k2 === 'portafolio' ? '&amp;op=SLUG-DE-LA-FICHA' : ''}</code><span>${esc(d.txt)}</span></div>`).join('')}
 <p><strong>2. Brevo › Configuración › Webhooks (marketing):</strong> URL <code>${SITIO}/api/brevo-consentimiento?token=</code> + el token que está en Cloudflare (secreto <code>WEBHOOK_CONSENTIMIENTO</code>). Eventos: entregado, abierto, clic, rebote duro y blando, spam, desuscrito.</p>
-<p><strong>3. respond.io (Lorenzo):</strong> cuando el primer mensaje traiga «cód. PI-», Lorenzo saluda, pregunta «¿Aceptas que te contactemos por WhatsApp y correo con información para hacer crecer tu capital?» con los botones <strong>Sí, acepto</strong> / <strong>No acepto</strong>, y sigue su flujo normal. Si alguien escribe BAJA, queda registrado y etiquetado «No contactar» automáticamente.</p></div>`;
+<p><strong>3. respond.io (Lorenzo):</strong> cuando el primer mensaje traiga «cód. PI-», Lorenzo saluda, pregunta «¿Aceptas que Pulso Inversor y Grupo MatchMaking te contacten por WhatsApp y correo con información para hacer crecer tu capital?» con los botones <strong>Sí, acepto</strong> / <strong>No acepto</strong>, y sigue su flujo normal. Si alguien escribe BAJA, queda registrado y etiquetado «No contactar» automáticamente.</p></div>`;
 }
 
 async function detalle(env, codigo) {

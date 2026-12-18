@@ -18,7 +18,7 @@ const ahora = () => new Date().toISOString();
 
 const BREVO = 'https://api.brevo.com/v3';
 const CARPETA = 36; // «Pulso Inversor - Campañas» en la cuenta de campaña
-const REMITENTE = { name: 'Pulso Inversor', email: 'contacto@pulsoinversor.cl' };
+const REMITENTE = { name: 'Pulso Inversor · Grupo MatchMaking', email: 'contacto@grupomm.cl' };
 const DIA = { prueba: 15 * 60e3, real: 24 * 3600e3 };
 const PASO = 3; // días entre correos
 const POR_VUELTA = 3000; // personas por ejecución (las listas se llenan de a 150)
