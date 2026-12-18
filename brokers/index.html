@@ -70,6 +70,18 @@ fbq('track','ViewContent',{content_name:'Programa Brokers',content_category:'Bro
 .so-pie .container{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;align-items:center}
 @media (max-width:980px){.so-hero-grid{grid-template-columns:1fr}.so-beneficios{grid-template-columns:1fr 1fr}.so-estrategias{grid-template-columns:1fr}}
 @media (max-width:560px){.so-beneficios,.so-dos{grid-template-columns:1fr}.so-form{padding:22px}.so-nav .logo img{max-width:52vw}.so-nav .nav-cta{padding:10px 14px;font-size:14px;white-space:nowrap}.so-hero-grid>*{min-width:0}}
+.so-comunidad{background:var(--green-900);color:#fff}
+.so-comunidad .eyebrow{color:var(--lime)}
+.so-comunidad h2{color:#fff}
+.so-comunidad .so-com-txt{max-width:640px;margin:0 auto;text-align:center;color:rgba(255,255,255,.82);font-size:17px}
+.so-galeria{display:grid;grid-template-columns:1.6fr 1fr;grid-template-rows:1fr 1fr;gap:14px;margin-top:30px}
+.so-galeria figure{position:relative;margin:0;border-radius:var(--radius-lg);overflow:hidden;background:#0b231f}
+.so-galeria figure:first-child{grid-row:1 / span 2}
+.so-galeria img{display:block;width:100%;height:100%;object-fit:cover}
+.so-galeria figcaption{position:absolute;left:12px;bottom:12px;background:rgba(14,44,40,.85);color:#fff;font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px}
+.so-com-puntos{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:26px}
+.so-com-puntos span{border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:9px 16px;font-weight:600;font-size:15px}
+@media (max-width:760px){.so-galeria{grid-template-columns:1fr;grid-template-rows:auto}.so-galeria figure:first-child{grid-row:auto}.so-galeria figure{aspect-ratio:4/3}}
 </style>
 </head>
 <body>
@@ -166,6 +178,19 @@ fbq('track','ViewContent',{content_name:'Programa Brokers',content_category:'Bro
     <li><span class="paso-n">3</span><div><strong>Refieres y cobras</strong><p>Nosotros acompañamos a tu cliente hasta la firma.</p></div></li>
   </ol>
   <p style="text-align:center;margin-top:28px"><a class="btn btn-primary btn-xl" href="#postula">Quiero ser broker</a></p>
+</div></section>
+
+<!-- 18-dic-2026: fotos del desayuno con brokers (3-dic-2026), pedido de la usuaria. Originales en Documents/Pulso Inversor/Desayuno Brokers. -->
+<section class="section so-comunidad"><div class="container">
+  <div class="title center"><span class="eyebrow">Comunidad de brokers</span><h2>Aquí no refieres solo</h2></div>
+  <p class="so-com-txt">Nos juntamos con nuestros brokers en desayunos de trabajo y capacitaciones para conocer el modelo a fondo: cómo funciona cada estrategia, qué respalda cada operación y cómo presentarla a tus clientes.</p>
+  <div class="so-galeria">
+    <figure><img src="/assets/img/brokers/desayuno-grupo.jpg" alt="Brokers y equipo de Pulso Inversor en el desayuno de diciembre en Grupo MatchMaking" width="1600" height="1200" loading="lazy"><figcaption>Desayuno con brokers · diciembre 2026</figcaption></figure>
+    <figure><img src="/assets/img/brokers/desayuno-capacitacion.jpg" alt="Capacitación sobre el modelo de Pulso Inversor durante el desayuno" width="1100" height="825" loading="lazy"><figcaption>Capacitación del modelo</figcaption></figure>
+    <figure><img src="/assets/img/brokers/desayuno-reunion.jpg" alt="Brokers revisando una presentación en la sala de reuniones" width="1100" height="825" loading="lazy"></figure>
+  </div>
+  <div class="so-com-puntos"><span>Capacitación en el modelo</span><span>Encuentros con el equipo</span><span>Acompañamiento en cada operación</span></div>
+  <p style="text-align:center;margin-top:28px"><a class="btn btn-primary btn-xl" href="#postula">Quiero ser parte</a></p>
 </div></section>
 
 <section class="section"><div class="container" style="max-width:860px">
