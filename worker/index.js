@@ -57,7 +57,7 @@ import { recibirReunion } from './reuniones.js';
 import { procesarRecordatorios } from './recordatorios.js';
 import { webhookComentarios } from './comentarios.js';
 import { conversionesCrm } from './conversiones.js';
-import { rutaConsentimiento, webhookBrevoConsentimiento, precarga } from './consentimiento.js';
+import { rutaConsentimiento, webhookBrevoConsentimiento, precarga, consentimientoPortafolio } from './consentimiento.js';
 
 
 function correoInversionista({ tipo, nombre, lineas, personas, conWhatsapp }) {
@@ -397,6 +397,7 @@ export default {
         const r = await env.ASSETS.fetch(new Request(new URL('/portafolio/ficha', url)));
         return new Response(r.body, { status: r.status, headers: { ...cab, 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' } });
       }
+      if (url.pathname === '/api/consentimiento') return consentimientoPortafolio(request, env, url, ctx);
       // Tasaciones y fichas que viven en Drive: se traen desde Drive y se muestran bajo esta dirección (ver portafolio-docs.js).
       const doc = url.pathname.match(/^\/((?:tasaciones|fichas)\/[a-z0-9-]+)\.pdf$/);
       if (doc && DOCS[doc[1]]) return docDrive(DOCS[doc[1]], doc[1], cab, ctx);
