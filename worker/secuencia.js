@@ -21,7 +21,10 @@ const CARPETA = 36; // «Pulso Inversor - Campañas» en la cuenta de campaña
 const REMITENTE = { name: 'Pulso Inversor · Grupo MatchMaking', email: 'contacto@grupomm.cl' };
 const PASO = 3; // días entre correos
 const DIA = { prueba: 5 * 60e3 / PASO, real: 24 * 3600e3 }; // en prueba, un correo cada 5 minutos
-const POR_VUELTA = 3000; // personas por ejecución (las listas se llenan de a 150)
+const POR_VUELTA = 500; // personas por ejecución (las listas se llenan de a 150); con olas grandes el cron las reparte minuto a minuto
+// Los códigos (PI-XXXXXX) van escritos en la consulta y no como parámetros: D1 acepta solo 100 parámetros por consulta
+// y limita las consultas por ejecución, así cada paso usa unas pocas consultas sin importar cuántas personas sean.
+const enLista = (cs) => cs.map((c) => "'" + String(c).replace(/[^A-Z0-9-]/g, '') + "'").join(',');
 
 // Plantillas en Brevo (ids de brevo_plantillas.json). 04B = correo 4 con el asunto B como principal.
 const NOM = '{{ contact.NOMBRE | default : "" }}';
@@ -58,9 +61,9 @@ async function brevo(env, metodo, ruta, cuerpo) {
 async function historial(env, codigos) {
   // Solo cuentan aperturas y clics de las campañas de esta secuencia: la cuenta de Brevo también envía otras campañas.
   const h = Object.fromEntries(codigos.map((c) => [c, { abiertas: new Set(), clics: new Set(), clicSitio: false, interactuo: false, sale: '', piezas: {} }]));
-  for (let i = 0; i < codigos.length; i += 90) {
-    const lote = codigos.slice(i, i + 90), q = lote.map(() => '?').join(',');
-    const evs = (await env.DB.prepare(`SELECT e.codigo, e.tipo, e.detalle, e.origen FROM cons_eventos e JOIN cons_secuencia s ON s.codigo = e.codigo WHERE e.codigo IN (${q}) AND e.fecha >= s.creado`).bind(...lote).all()).results || [];
+  if (codigos.length) {
+    const q = enLista(codigos);
+    const evs = (await env.DB.prepare(`SELECT e.codigo, e.tipo, e.detalle, e.origen FROM cons_eventos e JOIN cons_secuencia s ON s.codigo = e.codigo WHERE e.codigo IN (${q}) AND e.fecha >= s.creado`).all()).results || [];
     for (const e of evs) {
       const x = h[e.codigo];
       const camp = String(e.origen || '').split('|')[3] || '';
@@ -70,7 +73,7 @@ async function historial(env, codigos) {
       if (['acepto_clic', 'acepto_whatsapp', 'whatsapp_sin_aceptar', 'confirmo', 'rechazo', 'revoco', 'desuscrito', 'spam', 'rebote_duro', 'bloqueado'].includes(e.tipo)) x.sale = e.tipo;
       if (e.tipo === 'clic_herramienta' && /^(Simulador|Página de simuladores)/.test(e.detalle || '')) x.sale = 'simulador';
     }
-    const env_ = (await env.DB.prepare(`SELECT codigo, pieza, camp_id FROM cons_envios WHERE codigo IN (${q})`).bind(...lote).all()).results || [];
+    const env_ = (await env.DB.prepare(`SELECT codigo, pieza, camp_id FROM cons_envios WHERE codigo IN (${q}) ORDER BY id`).all()).results || [];
     for (const v of env_) h[v.codigo].piezas[v.pieza] = String(v.camp_id);
   }
   for (const x of Object.values(h)) {
@@ -117,11 +120,7 @@ export async function procesarSecuencia(env) {
   const filas = (await env.DB.prepare(`UPDATE cons_secuencia SET estado = 'enviando', actualizado = ? WHERE codigo IN (SELECT codigo FROM cons_secuencia WHERE estado = 'activo' AND prox <= ? ORDER BY prox LIMIT ${POR_VUELTA}) RETURNING codigo, modo, ruta, ultimo, prox`).bind(t, t).all()).results || [];
   if (!filas.length) return null;
   const correos = {};
-  for (let i = 0; i < filas.length; i += 90) {
-    const lote = filas.slice(i, i + 90).map((f) => f.codigo);
-    const r = (await env.DB.prepare(`SELECT codigo, email, estado FROM cons_personas WHERE codigo IN (${lote.map(() => '?').join(',')})`).bind(...lote).all()).results || [];
-    for (const p of r) correos[p.codigo] = p;
-  }
+  for (const p of (await env.DB.prepare(`SELECT codigo, email, estado FROM cons_personas WHERE codigo IN (${enLista(filas.map((f) => f.codigo))})`).all()).results || []) correos[p.codigo] = p;
   const h = await historial(env, filas.map((f) => f.codigo));
   const grupos = {}, cierres = [], resumen = { tomadas: filas.length, enviados: {}, salen: 0, cierres: 0, errores: 0 };
   for (const f of filas) {
@@ -135,29 +134,41 @@ export async function procesarSecuencia(env) {
   }
   for (const [clave, gr] of Object.entries(grupos)) {
     const [pieza, modo] = clave.split('|');
+    let camp;
     try {
-      const camp = await enviarGrupo(env, pieza, modo, gr);
-      const prox = (f) => new Date(Date.now() + PASO * DIA[f.modo]).toISOString();
-      for (let i = 0; i < gr.length; i += 40) {
-        await env.DB.batch(gr.slice(i, i + 40).flatMap((f) => [
-          env.DB.prepare('INSERT INTO cons_envios (codigo, pieza, camp_id, fecha) VALUES (?,?,?,?)').bind(f.codigo, pieza, camp, t),
-          env.DB.prepare("UPDATE cons_secuencia SET estado = 'activo', ultimo = ?, ruta = ?, prox = ?, actualizado = ? WHERE codigo = ?").bind(pieza, f.ruta || null, prox(f), t, f.codigo),
-          env.DB.prepare("INSERT INTO cons_eventos (codigo, fecha, tipo, canal, detalle, autor) VALUES (?, ?, 'nota', 'correo', ?, 'Secuencia automática')").bind(f.codigo, t, `Enviado ${PIEZAS[pieza].nombre}${f.ruta ? ' · ruta ' + f.ruta : ''} (campaña ${camp})`),
-        ]));
-      }
-      resumen.enviados[pieza] = (resumen.enviados[pieza] || 0) + gr.length;
+      camp = await enviarGrupo(env, pieza, modo, gr);
     } catch (e) {
       console.error('secuencia', pieza, e.message); resumen.errores += gr.length;
-      // Se devuelven a «activo» y se reintenta en 5 minutos.
+      // No salió: se devuelven a «activo» y se reintenta en 5 minutos.
       const reintento = new Date(Date.now() + 5 * 60e3).toISOString();
-      for (let i = 0; i < gr.length; i += 90) await env.DB.batch(gr.slice(i, i + 90).map((f) => env.DB.prepare("UPDATE cons_secuencia SET estado = 'activo', prox = ? WHERE codigo = ?").bind(reintento, f.codigo)));
+      await env.DB.prepare(`UPDATE cons_secuencia SET estado = 'activo', prox = ? WHERE codigo IN (${enLista(gr.map((f) => f.codigo))})`).bind(reintento).run();
+      continue;
     }
+    // Ya salió: si el registro fallara, quedan en «enviando» (no se reenvía nunca dos veces).
+    const prox = new Date(Date.now() + PASO * DIA[modo]).toISOString();
+    const porRuta = {};
+    for (const f of gr) (porRuta[f.ruta || ''] ||= []).push(f.codigo);
+    try {
+      for (const [ruta, cs] of Object.entries(porRuta)) {
+        const q = enLista(cs);
+        await env.DB.batch([
+          env.DB.prepare(`INSERT INTO cons_envios (codigo, pieza, camp_id, fecha) SELECT codigo, ?, ?, ? FROM cons_secuencia WHERE codigo IN (${q})`).bind(pieza, camp, t),
+          env.DB.prepare(`UPDATE cons_secuencia SET estado = 'activo', ultimo = ?, ruta = ?, prox = ?, actualizado = ? WHERE codigo IN (${q})`).bind(pieza, ruta || null, prox, t),
+          env.DB.prepare(`INSERT INTO cons_eventos (codigo, fecha, tipo, canal, detalle, autor) SELECT codigo, ?, 'nota', 'correo', ?, 'Secuencia automática' FROM cons_secuencia WHERE codigo IN (${q})`).bind(t, `Enviado ${PIEZAS[pieza].nombre}${ruta ? ' · ruta ' + ruta : ''} (campaña ${camp})`),
+        ]);
+      }
+      resumen.enviados[pieza] = (resumen.enviados[pieza] || 0) + gr.length;
+    } catch (e) { console.error('secuencia registro', pieza, camp, e.message); resumen.errores += gr.length; }
   }
-  for (let i = 0; i < cierres.length; i += 40) {
-    await env.DB.batch(cierres.slice(i, i + 40).flatMap(([c, estado, ruta, motivo]) => [
-      env.DB.prepare('UPDATE cons_secuencia SET estado = ?, ruta = ?, actualizado = ? WHERE codigo = ?').bind(estado, ruta || null, t, c),
-      env.DB.prepare("INSERT INTO cons_eventos (codigo, fecha, tipo, canal, detalle, autor) VALUES (?, ?, 'nota', 'correo', ?, 'Secuencia automática')").bind(c, t, estado === 'salio' ? `Sale de la secuencia (${motivo.replace('sale:', '')})` : estado === 'fin_interactuo' ? `Fin de la secuencia · interactuó${ruta ? ' · ruta ' + ruta : ''}` : `Fin de la secuencia · archivo${ruta ? ' · ruta ' + ruta : ''}`),
-    ]));
+  const porCierre = {};
+  for (const [c, estado, ruta, motivo] of cierres) (porCierre[[estado, ruta, motivo].join('|')] ||= []).push(c);
+  for (const [k, cs] of Object.entries(porCierre)) {
+    const [estado, ruta, motivo] = k.split('|'), q = enLista(cs);
+    const nota = estado === 'salio' ? `Sale de la secuencia (${motivo.replace('sale:', '')})` : estado === 'fin_interactuo' ? `Fin de la secuencia · interactuó${ruta ? ' · ruta ' + ruta : ''}` : `Fin de la secuencia · archivo${ruta ? ' · ruta ' + ruta : ''}`;
+    await env.DB.batch([
+      env.DB.prepare(`UPDATE cons_secuencia SET estado = ?, ruta = ?, actualizado = ? WHERE codigo IN (${q})`).bind(estado, ruta || null, t),
+      env.DB.prepare(`INSERT INTO cons_eventos (codigo, fecha, tipo, canal, detalle, autor) SELECT codigo, ?, 'nota', 'correo', ?, 'Secuencia automática' FROM cons_secuencia WHERE codigo IN (${q})`).bind(t, nota),
+    ]);
   }
   return resumen;
 }
