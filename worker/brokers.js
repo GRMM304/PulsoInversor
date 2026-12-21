@@ -58,21 +58,21 @@ async function avisos(env, s) {
     sender, to: AVISO_A, replyTo: { email: s.email, name: s.nombre },
     subject: `Nuevo broker interesado: ${s.nombre} (${s.perfil})`,
     htmlContent: plantilla({
-      preheader: `${s.perfil} · cartera ${s.cartera}. Llámalo pronto.`, eyebrow: 'Programa Brokers', titulo: `${esc(s.nombre)} quiere ser broker de Pulso`,
+      preheader: `${s.perfil} · cartera ${s.cartera}. Llámalo pronto.`, eyebrow: 'Programa para ejecutivos comerciales', titulo: `${esc(s.nombre)} postuló al programa para ejecutivos comerciales`,
       cuerpo: P('Llegó una postulación desde brokers.pulsoinversor.cl. Un ejecutivo debe llamarlo para conocer su cartera y explicarle el convenio.')
         + bloqueResumen([`Nombre: ${s.nombre}`, `Teléfono: ${s.tel}`, `Correo: ${s.email}`, `Empresa: ${s.empresa || '—'}`, `A qué se dedica: ${s.perfil}`, `Clientes en cartera: ${s.cartera}`, `Acepta publicidad: ${s.publicidad ? 'sí' : 'no'}`, ...(origen ? [`Origen: ${origen}`] : [])])
         + (s.mensaje ? P('<strong>Comentarios:</strong> ' + esc(s.mensaje)) : '')
         + P('<a href="https://www.pulsoinversor.cl/asesores?v=brokers">Ver todas las postulaciones en el portal</a>'),
-      pie: 'Aviso automático del Programa Brokers de Pulso Inversor. Responde este correo para escribirle directamente.',
+      pie: 'Aviso automático del programa para ejecutivos comerciales de Pulso Inversor. Responde este correo para escribirle directamente.',
     }),
     tags: ['brokers-aviso'],
   });
   await brevo(env, {
     sender, to: [{ email: s.email, name: s.nombre }],
-    subject: 'Recibimos tu postulación al Programa Brokers de Pulso Inversor',
+    subject: 'Recibimos tu postulación al programa para ejecutivos comerciales de Pulso Inversor',
     htmlContent: plantilla({
-      preheader: 'Un ejecutivo de Pulso Inversor te contactará pronto.', eyebrow: 'Programa Brokers', titulo: `Hola ${esc(s.nombre.split(' ')[0])}, recibimos tus datos`,
-      cuerpo: P('Gracias por tu interés en el Programa Brokers de Pulso Inversor. Un ejecutivo te llamará pronto para conocer tu cartera y explicarte cómo trabajamos: comisiones, material, capacitación y acompañamiento en tus reuniones.')
+      preheader: 'Un ejecutivo de Pulso Inversor te contactará pronto.', eyebrow: 'Programa para ejecutivos comerciales', titulo: `Hola ${esc(s.nombre.split(' ')[0])}, recibimos tus datos`,
+      cuerpo: P('Gracias por tu interés en el programa para ejecutivos comerciales de Pulso Inversor. Un ejecutivo te llamará pronto para conocer tu cartera y explicarte cómo trabajamos: comisiones, material, capacitación y acompañamiento en tus reuniones.')
         + P('Mientras tanto, puedes conocer las estrategias que ofrecerías a tus clientes en <a href="https://www.pulsoinversor.cl/inversiones">www.pulsoinversor.cl/inversiones</a>.'),
       pie: 'Pulso Inversor SpA · Una empresa de Grupo Matchmaking. Operaciones bajo contratos civiles firmados ante notario. Toda inversión tiene riesgos.',
     }),
@@ -86,7 +86,7 @@ export async function vistaBrokers(env, url) {
   const filas = (await env.DB.prepare('SELECT * FROM socios ORDER BY id DESC LIMIT 1000').all()).results || [];
   const f = (iso) => new Date(iso).toLocaleString('es-CL', { timeZone: 'America/Santiago', day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
   const ult30 = filas.filter((s) => Date.parse(s.creado) >= Date.now() - 30 * 864e5).length;
-  let h = `<h1>Programa Brokers</h1><p class="sub">Brokers y asesores financieros que postularon en <a href="https://${DOMINIO_BROKERS}/" target="_blank" rel="noopener">${DOMINIO_BROKERS}</a>. Cada postulación avisa por correo a los administradores; un ejecutivo debe llamar.</p>
+  let h = `<h1>Programa para ejecutivos comerciales</h1><p class="sub">Ejecutivos comerciales (brokers, ejecutivos bancarios, asesores financieros y otros) que postularon en <a href="https://${DOMINIO_BROKERS}/" target="_blank" rel="noopener">${DOMINIO_BROKERS}</a>. Cada postulación avisa por correo a los administradores; un ejecutivo debe llamar.</p>
 <div class="barra"><span class="chip on">${filas.length} en total</span><span class="chip">${ult30} en los últimos 30 días</span><a class="btn peq" href="/asesores/brokers.csv">Descargar CSV</a><input id="buscar" type="search" placeholder="Buscar…" style="max-width:280px"></div>`;
   if (!filas.length) return h + '<p class="vacio">Todavía no hay postulaciones.</p>';
   h += `<div class="tabla"><table><thead><tr><th>Fecha</th><th>Nombre</th><th>Contacto</th><th>A qué se dedica</th><th>Cartera</th><th>Comentarios</th><th>Origen</th></tr></thead><tbody>${filas.map((s) => {
