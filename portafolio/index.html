@@ -238,8 +238,6 @@ body.idle .ui{opacity:0}
     </div>
   </section>
 
-  <!-- Destacadas del mes: se genera desde DESTACADAS (abajo) -->
-  <div id="destacadas" style="display:contents"></div>
   <!-- 2 · Garantías reales -->
   <section class="slide" aria-label="Garantías reales">
     <div class="top"><div class="rule"></div><span class="tag">Garantías reales</span></div>
@@ -453,22 +451,8 @@ const tarjeta = p => `
     </div>
   </article>`;
 
-// Propiedades destacadas del mes (en este orden). Van en su propia lámina, después de la portada, y con sello en su grupo.
+// Propiedades destacadas del mes: solo llevan sello en su tarjeta (sin lámina propia, pedido 2026-12-21).
 const DESTACADAS = ['amapolas', 'camino-del-bollenar', 'elias-fernandez'];
-const ETIQUETA = { '01': 'Título e hipoteca', '03': 'Título leaseback', '04': 'Para remate' };
-const dest = DESTACADAS.map(slug => { const g = PORTAFOLIO.find(g => g.laminas.flat().some(p => p.slug === slug));
-  return { g, p: g.laminas.flat().find(p => p.slug === slug) }; });
-document.getElementById('destacadas').outerHTML = `
-  <section class="slide destacadas" id="lamina-destacadas" aria-label="Propiedades destacadas del mes" style="--c:var(--c1)">
-    <div class="top"><div class="rule"></div><span class="tag">Destacadas del mes</span></div>
-    <div class="body">
-      <div class="phead"><h2 class="h-title">PROPIEDADES DESTACADAS<span>LAS OPORTUNIDADES DEL MES</span></h2>
-        <span class="pill dark"><b>★</b>Destacadas</span></div>
-      <div class="cards n3">${dest.map(({ g, p }) => tarjeta(p).replace('<article class="card">',
-        `<article class="card" style="--c:${g.c}"><span class="cat${g.oscuro ? ' dark' : ''}">${g.n} · ${ETIQUETA[g.n]}</span>`)).join('')}</div>
-    </div>
-    <div class="foot"><span class="pnum"></span></div>
-  </section>`;
 let html = '';
 PORTAFOLIO.forEach(g => g.laminas.forEach((props, i) => {
   const parte = g.laminas.length > 1 ? `<span class="pg">· ${i + 1}/${g.laminas.length}</span>` : '';
@@ -492,9 +476,7 @@ const deck = document.getElementById('deck');
 const slides = [...deck.querySelectorAll('.slide')];
 const total = slides.length;
 slides.forEach((s, i) => { const n = s.querySelector('.pnum'); if (n) n.textContent = (i + 1) + ' / ' + total; });
-const pideDestacadas = location.hash === '#destacadas';
-let cur = pideDestacadas ? slides.indexOf(document.getElementById('lamina-destacadas'))
-  : Math.min(Math.max((parseInt(location.hash.slice(1), 10) || 1) - 1, 0), total - 1);
+let cur = Math.min(Math.max((parseInt(location.hash.slice(1), 10) || 1) - 1, 0), total - 1);
 const movil = () => matchMedia('(max-width:820px), (max-height:500px) and (orientation:portrait)').matches;
 
 function ir(i) {
@@ -518,8 +500,6 @@ function escalar() {
 }
 addEventListener('resize', escalar);
 escalar(); ir(cur);
-// En celular, el enlace #destacadas baja hasta esa lámina (las láminas van apiladas).
-if (movil() && pideDestacadas) addEventListener('load', () => document.getElementById('lamina-destacadas').scrollIntoView());
 
 document.getElementById('prev').onclick = () => ir(cur - 1);
 document.getElementById('next').onclick = () => ir(cur + 1);
