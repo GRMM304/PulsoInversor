@@ -38,7 +38,7 @@ fbq('track','ViewContent',{content_name:'Pulso Flex',content_category:'Pulso Fle
 .fx-nav .logo img{height:auto;max-width:260px}
 .fx-hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:44px;align-items:center}
 .fx-hero-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
-.fx-wa{display:inline-flex;align-items:center;gap:10px}
+.fx-wa{display:inline-flex;align-items:center;gap:10px;text-decoration:none!important}
 .fx-wa svg{width:22px;height:22px;flex:none}
 .fx-tarjeta{background:#fff;border-radius:var(--radius-lg);box-shadow:var(--shadow);padding:28px;color:var(--gray-900);border-top:4px solid var(--lime)}
 .fx-tarjeta h2{font-size:20px;margin:0 0 4px;color:var(--green-900)}
@@ -65,16 +65,23 @@ fbq('track','ViewContent',{content_name:'Pulso Flex',content_category:'Pulso Fle
 .fx-pie{background:var(--green-900);color:rgba(255,255,255,.8);padding:30px 0;font-size:14px;border-top:1px solid rgba(255,255,255,.12)}
 .fx-pie a{color:#fff}
 .fx-pie .container{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;align-items:center}
-.fx-equipo{display:grid;grid-template-columns:1fr 1fr;gap:22px;max-width:900px;margin:0 auto}
-.fx-persona{display:grid;grid-template-columns:170px 1fr;background:#fff;border:1px solid var(--gray-200);border-radius:var(--radius-lg);overflow:hidden;box-shadow:var(--shadow-soft)}
-.fx-persona img{display:block;width:100%;height:100%;min-height:220px;object-fit:cover;object-position:center 18%}
-.fx-persona div{padding:22px 22px 20px}
-.fx-persona strong{display:block;font-size:20px;color:var(--green-900)}
-.fx-persona em{display:block;font-style:normal;font-weight:600;color:var(--green-700,#2e6b55);font-size:14px;margin:2px 0 10px}
-.fx-persona p{margin:0;color:var(--gray-700);font-size:15px}
-.fx-equipo-txt{max-width:640px;margin:0 auto 28px;text-align:center;color:var(--gray-700);font-size:17px}
-@media (max-width:820px){.fx-equipo{grid-template-columns:1fr}}
-@media (max-width:420px){.fx-persona{grid-template-columns:120px 1fr}.fx-persona div{padding:16px}}
+.fx-sec{padding:48px 0}
+.fx-h2{font-size:26px;margin:0 0 16px;color:var(--green-900)}
+.fx-dos{display:grid;grid-template-columns:1fr 1fr;gap:36px}
+.fx-pasos,.fx-cond{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+.fx-pasos{counter-reset:p}
+.fx-pasos li,.fx-cond li{position:relative;background:#fff;border:1px solid var(--gray-200);border-radius:14px;padding:12px 14px 12px 48px;color:var(--gray-700);font-size:15px;line-height:1.45}
+.fx-pasos li b,.fx-cond li b{color:var(--green-900)}
+.fx-pasos li::before{counter-increment:p;content:counter(p);position:absolute;left:12px;top:11px;width:26px;height:26px;border-radius:50%;background:var(--green-900);color:var(--lime);font-weight:800;font-size:14px;display:grid;place-items:center}
+.fx-cond li::before{content:"";position:absolute;left:17px;top:15px;width:14px;height:8px;border-left:2.5px solid var(--green-500);border-bottom:2.5px solid var(--green-500);transform:rotate(-45deg)}
+.fx-equipo-tit{text-align:center;font-weight:800;font-size:20px;color:var(--green-900);margin:0 0 18px}
+.fx-equipo{display:flex;flex-wrap:wrap;gap:16px;justify-content:center}
+.fx-persona{display:flex;align-items:center;gap:14px;background:#fff;border:1px solid var(--gray-200);border-radius:999px;padding:8px 22px 8px 8px;box-shadow:var(--shadow-soft)}
+.fx-persona img{width:72px;height:72px;border-radius:50%;object-fit:cover;object-position:center 15%}
+.fx-persona strong{display:block;font-size:17px;color:var(--green-900)}
+.fx-persona em{display:block;font-style:normal;font-size:13.5px;color:var(--gray-700)}
+.fx-sec details{margin-bottom:8px}
+@media (max-width:820px){.fx-dos{grid-template-columns:1fr;gap:28px}.fx-persona{width:100%;border-radius:18px}}
 .fx-flota{display:none}
 @media (max-width:980px){.fx-hero-grid{grid-template-columns:1fr}.fx-claves{grid-template-columns:1fr 1fr}}
 @media (max-width:620px){.fx-claves,.fx-claras{grid-template-columns:1fr}.fx-nav .logo img{max-width:52vw}.fx-nav .nav-cta{padding:10px 14px;font-size:14px;white-space:nowrap}.fx-escalera{height:190px}.fx-barra{font-size:16px}.fx-tarjeta{padding:22px}
@@ -116,54 +123,38 @@ fbq('track','ViewContent',{content_name:'Pulso Flex',content_category:'Pulso Fle
 </div></section>
 
 
-<section class="section"><div class="container">
-  <div class="title center"><span class="eyebrow">Las mismas personas de siempre</span><h2>Detrás de Pulso Flex está el equipo que ya conoces</h2></div>
-  <p class="fx-equipo-txt">Pulso Flex viene del mismo equipo que hoy acompaña tus inversiones.</p>
+<section class="fx-sec section-soft"><div class="container fx-dos">
+  <div>
+    <h2 class="fx-h2">Cómo funciona</h2>
+    <ol class="fx-pasos">
+      <li><b>Conversamos.</b> Revisamos contigo el monto y el plazo que te acomodan.</li>
+      <li><b>Firmamos ante notario</b> el mutuo y el pagaré.</li>
+      <li><b>Tu capital trabaja.</b> Desde el mes 3 puedes retirar todo o una parte, avisando por escrito con 30 días. Un retiro por tramo.</li>
+      <li><b>Recibes capital e intereses.</b> Los intereses se pagan al final, junto con cada parte del capital que retiras.</li>
+    </ol>
+  </div>
+  <div>
+    <h2 class="fx-h2">Condiciones claras</h2>
+    <ul class="fx-cond">
+      <li><b>Retiro sin costo</b> desde el mes 3, avisando por escrito con 30 días de anticipación.</li>
+      <li><b>Intereses al final,</b> junto con cada parte del capital que retiras.</li>
+      <li><b>No se renueva sola:</b> al vencer, si quieres seguir, firmamos un contrato nuevo.</li>
+      <li><b>Impuesto de timbres:</b> 0,8% del capital; no se devuelve si sales antes.</li>
+      <li><b>El mismo respaldo de siempre:</b> mutuo y pagaré firmados ante notario, que puedes revisar con tu abogado antes de firmar.</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="fx-sec"><div class="container">
+  <p class="fx-equipo-tit">Detrás de Pulso Flex está el mismo equipo que ya conoces</p>
   <div class="fx-equipo">
-    <article class="fx-persona"><img src="/assets/img/equipo/ivan-barboza.jpg" alt="Iván Barboza, cofundador de Pulso Inversor" width="800" height="999" loading="lazy"><div><strong>Iván Barboza</strong><em>Cofundador y experto inmobiliario</em><p>Más de una década estructurando inversiones respaldadas por activos inmobiliarios, con contratos claros y revisables antes de firmar.</p></div></article>
-    <article class="fx-persona"><img src="/assets/img/equipo/felipe-rojas.jpg" alt="Felipe Rojas, cofundador de Pulso Inversor" width="800" height="999" loading="lazy"><div><strong>Felipe Rojas</strong><em>Cofundador y estratega financiero</em><p>Estructura financieramente cada producto para que sea directo, transparente y competitivo. Empezó como cliente de Pulso.</p></div></article>
+    <div class="fx-persona"><img src="/assets/img/equipo/ivan-barboza.jpg" alt="Iván Barboza, cofundador de Pulso Inversor" width="800" height="999" loading="lazy"><div><strong>Iván Barboza</strong><em>Cofundador y experto inmobiliario</em></div></div>
+    <div class="fx-persona"><img src="/assets/img/equipo/felipe-rojas.jpg" alt="Felipe Rojas, cofundador de Pulso Inversor" width="800" height="999" loading="lazy"><div><strong>Felipe Rojas</strong><em>Cofundador y estratega financiero</em></div></div>
   </div>
 </div></section>
 
-<section class="section section-soft"><div class="container">
-  <div class="title center"><span class="eyebrow">Por qué Pulso Flex</span><h2>Rentabilidad y flexibilidad, sin elegir entre una y otra.</h2></div>
-  <div class="fx-claves">
-    <div class="card"><div class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16M6 16l4-4 3 3 5-6"/><path d="M15 9h3v3"/></svg></div><h3>Tu tasa crece</h3><p>De 0,7% a 1,0% mensual, según el tiempo que dejes tu capital.</p></div>
-    <div class="card"><div class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 7.5-2"/></svg></div><h3>Puedes salir</h3><p>Desde el mes 3 retiras todo o una parte, sin costo, avisando con 30 días.</p></div>
-    <div class="card"><div class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></div><h3>Tú eliges el plazo</h3><p>Hasta 12 meses, desde $5 millones.</p></div>
-    <div class="card"><div class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></div><h3>El mismo respaldo</h3><p>Mutuo y pagaré ante notario, con fianza y codeudoría solidaria.</p></div>
-  </div>
-</div></section>
-
-<section class="section section-soft"><div class="container" style="max-width:860px">
-  <div class="title center"><span class="eyebrow">Cómo funciona</span><h2>Simple, de principio a fin</h2></div>
-  <ol class="pasos">
-    <li><span class="paso-n">1</span><div><strong>Conversamos</strong><p>Revisamos contigo el monto y el plazo que te acomodan.</p></div></li>
-    <li><span class="paso-n">2</span><div><strong>Firmamos ante notario</strong><p>Mutuo y pagaré, con fianza y codeudoría solidaria.</p></div></li>
-    <li><span class="paso-n">3</span><div><strong>Tu capital trabaja</strong><p>Desde el mes 3 puedes retirar todo o una parte, avisando por escrito con 30 días. Un retiro por tramo.</p></div></li>
-    <li><span class="paso-n">4</span><div><strong>Recibes capital e intereses</strong><p>Los intereses se pagan al final, junto con cada parte del capital que retiras.</p></div></li>
-  </ol>
-</div></section>
-
-<section class="section"><div class="container" style="max-width:960px">
-  <div class="title center"><span class="eyebrow">Condiciones claras</span><h2>Lo que conviene saber antes de firmar</h2></div>
-  <div class="fx-claras">
-    <div><strong>Retiro sin costo</strong><p>Desde el mes 3, avisando por escrito con 30 días de anticipación.</p></div>
-    <div><strong>Intereses al final</strong><p>Se pagan junto con cada parte del capital que retiras.</p></div>
-    <div><strong>No se renueva sola</strong><p>Al vencer, si quieres seguir, firmamos un contrato nuevo.</p></div>
-    <div><strong>Impuesto de timbres</strong><p>Es el 0,8% del capital y no se devuelve si sales antes.</p></div>
-  </div>
-</div></section>
-
-<section class="section fx-respaldo"><div class="container">
-  <div class="title center"><span class="eyebrow">Respaldo</span><h2>El mismo respaldo de siempre</h2></div>
-  <p>Cada operación se firma con mutuo y pagaré ante notario, con fianza y codeudoría solidaria. Puedes revisar todos los documentos con tu abogado antes de firmar.</p>
-  <div class="fx-sellos"><span>Mutuo y pagaré</span><span>Firma ante notario</span><span>Fianza y codeudoría solidaria</span></div>
-  <p style="text-align:center;margin-top:28px"><a class="btn btn-primary btn-xl fx-wa" href="#" data-wa>Quiero saber más</a></p>
-</div></section>
-
-<section class="section"><div class="container" style="max-width:860px">
-  <div class="title center"><h2>Preguntas frecuentes</h2></div>
+<section class="fx-sec section-soft"><div class="container" style="max-width:860px">
+  <h2 class="fx-h2" style="text-align:center">Preguntas frecuentes</h2>
   <details><summary>¿Cuál es el monto mínimo?</summary><div class="details-body"><p>$5 millones, con un plazo de hasta 12 meses.</p></div></details>
   <details><summary>¿Cuándo puedo retirar mi dinero?</summary><div class="details-body"><p>Desde el mes 3 puedes retirar todo o una parte, sin costo, avisando por escrito con 30 días de anticipación. Puedes hacer un retiro por tramo.</p></div></details>
   <details><summary>¿Qué tasa recibo si retiro antes de los 12 meses?</summary><div class="details-body"><p>La del tramo que cumplió esa parte del capital: 0,7% mensual a 3 meses, 0,8% a 6, 0,9% a 9 y 1,0% a 12. Esa tasa se aplica a todo el período de esa parte.</p></div></details>
@@ -171,7 +162,8 @@ fbq('track','ViewContent',{content_name:'Pulso Flex',content_category:'Pulso Fle
   <details><summary>¿Se renueva automáticamente?</summary><div class="details-body"><p>No. Al vencer, si quieres seguir, se firma un contrato nuevo.</p></div></details>
   <details><summary>¿Hay algún costo?</summary><div class="details-body"><p>El impuesto de timbres, que es el 0,8% del capital y no se devuelve si sales antes. Retirar desde el mes 3 no tiene costo.</p></div></details>
   <details><summary>Ya invierto con Pulso, ¿puedo pasar a Pulso Flex?</summary><div class="details-body"><p>Sí. Cuando termine tu inversión actual, o con capital nuevo, conversamos y firmamos un contrato de Pulso Flex.</p></div></details>
-  <p class="small" style="text-align:center;margin-top:22px">Operaciones bajo contratos civiles firmados ante notario. Toda inversión tiene riesgos. Las condiciones de cada operación se fijan en su contrato; revisa los documentos con tu abogado antes de firmar. <a href="https://www.pulsoinversor.cl/verifica-a-pulso" target="_blank" rel="noopener">Verifica a Pulso</a>.</p>
+  <p style="text-align:center;margin-top:24px"><a class="btn btn-primary btn-xl fx-wa" href="#" data-wa>Quiero saber más</a></p>
+  <p class="small" style="text-align:center;margin-top:18px">Operaciones bajo contratos civiles firmados ante notario. Toda inversión tiene riesgos. Las condiciones de cada operación se fijan en su contrato; revisa los documentos con tu abogado antes de firmar. <a href="https://www.pulsoinversor.cl/verifica-a-pulso" target="_blank" rel="noopener">Verifica a Pulso</a>.</p>
 </div></section>
 </main>
 <a class="btn btn-primary btn-xl fx-wa fx-flota" href="#" data-wa><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2z"/></svg>Quiero saber más</a>
