@@ -15,7 +15,7 @@ const AVISO_A = [
   { email: 'frojas@grupomm.cl', name: 'Felipe Rojas' },
   { email: 'ebarria@grupomm.cl', name: 'Eric Barría' },
 ];
-const PERFILES = ['Broker o corredor de propiedades', 'Asesor financiero', 'Planificador patrimonial', 'Corredor de seguros', 'Otro'];
+const PERFILES = ['Broker o corredor de propiedades', 'Ejecutivo bancario', 'Asesor financiero', 'Planificador patrimonial', 'Corredor de seguros', 'Otro ejecutivo comercial', 'Otro'];
 const CARTERAS = ['Menos de 20', 'Entre 20 y 100', 'Entre 100 y 500', 'Más de 500'];
 
 let lista = false;
