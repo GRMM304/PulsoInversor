@@ -227,27 +227,73 @@ export async function rutaConsentimiento(request, env, url, ctx) {
 
 /* ---------- Webhook de Brevo ---------- */
 const MAPA_BREVO = { delivered: 'entregado', opened: 'abierto', unique_opened: 'abierto', click: 'clic_correo', hard_bounce: 'rebote_duro', hardbounce: 'rebote_duro', soft_bounce: 'rebote_blando', softbounce: 'rebote_blando', spam: 'spam', complaint: 'spam', unsubscribed: 'desuscrito', unsubscribe: 'desuscrito', blocked: 'bloqueado', invalid_email: 'rebote_duro' };
+// Brevo manda los avisos en paquetes de cientos de eventos. Se procesan por conjunto (unas pocas consultas por cada
+// 200 eventos) porque Cloudflare corta cada ejecución en 1.000 consultas: antes se hacían 4 por evento y se perdía todo
+// lo que pasaba de ~250 (21-dic-2026, ola 1).
 export async function webhookBrevoConsentimiento(request, env, url) {
   if (request.method !== 'POST') return json({ ok: false }, 405);
   if (!env.WEBHOOK_CONSENTIMIENTO || url.searchParams.get('token') !== env.WEBHOOK_CONSENTIMIENTO) return json({ ok: false }, 401);
   let d; try { d = await request.json(); } catch (e) { return json({ ok: false }, 400); }
   await tablasConsentimiento(env);
-  let n = 0;
-  for (const x of Array.isArray(d) ? d : [d]) {
+  const n = await registrarEventosBrevo(env, Array.isArray(d) ? d : [d]);
+  return json({ ok: true, registrados: n });
+}
+
+export async function registrarEventosBrevo(env, lista) {
+  const evs = [];
+  for (const x of lista) {
     const tipo = MAPA_BREVO[String(x.event || '').toLowerCase().replace(/[\s-]/g, '_')];
     const email = String(x.email || '').trim().toLowerCase();
     if (!tipo || !email) continue;
     // Los clics en los botones /c/ ya quedan registrados con más detalle: no se duplican.
     if (tipo === 'clic_correo' && /pulsoinversor\.cl\/c\//.test(String(x.URL || x.link || x.url || ''))) continue;
-    const p = await env.DB.prepare('SELECT codigo FROM cons_personas WHERE email = ?').bind(email).first();
-    if (!p) continue;
     const ts = Number(x.ts_event || x.ts_epoch || x.ts || 0);
-    const fecha = ts ? new Date(ts > 1e12 ? ts : ts * 1000).toISOString() : (x.date ? new Date(String(x.date).replace(' ', 'T')).toISOString() : ahora());
-    const detalle = [x['campaign name'] || x.camp_name || x.subject || '', x.reason || '', x.URL || x.link || ''].filter(Boolean).join(' · ');
+    let fecha = ahora();
+    try { fecha = ts ? new Date(ts > 1e12 ? ts : ts * 1000).toISOString() : (x.date ? new Date(String(x.date).replace(' ', 'T')).toISOString() : ahora()); } catch (e) { /* fecha inválida: ahora */ }
+    const detalle = [x['campaign name'] || x.camp_name || x.subject || '', x.reason || '', x.URL || x.link || ''].filter(Boolean).join(' · ').slice(0, 1500);
     const origen = ['brevo', x.event, email, x.camp_id || x['message-id'] || x.id || '', ts || x.date || ''].join('|');
-    if (await evento(env, p.codigo, tipo, { canal: 'correo', detalle, fecha, origen, ua: x.user_agent || '' }).catch((e) => { console.error('consent brevo ev', e.message); return false; })) n++;
+    evs.push({ email, tipo, fecha, detalle, origen, ua: String(x.user_agent || '').slice(0, 300) });
   }
-  return json({ ok: true, registrados: n });
+  let n = 0;
+  for (let i = 0; i < evs.length; i += 200) n += await registrarLote(env, evs.slice(i, i + 200)).catch((e) => { console.error('consent brevo lote', e.message); return 0; });
+  return n;
+}
+
+async function registrarLote(env, evs) {
+  const correos = [...new Set(evs.map((e) => e.email))];
+  const per = (await env.DB.prepare('SELECT codigo, email FROM cons_personas WHERE email IN (SELECT value FROM json_each(?))').bind(JSON.stringify(correos)).all()).results || [];
+  const cod = Object.fromEntries(per.map((p) => [p.email, p.codigo]));
+  const ya = new Set(((await env.DB.prepare('SELECT origen FROM cons_eventos WHERE origen IN (SELECT value FROM json_each(?))').bind(JSON.stringify(evs.map((e) => e.origen))).all()).results || []).map((r) => r.origen));
+  const nuevos = [], vistos = new Set();
+  for (const e of evs) {
+    if (!cod[e.email] || ya.has(e.origen) || vistos.has(e.origen)) continue;
+    vistos.add(e.origen);
+    nuevos.push({ c: cod[e.email], f: e.fecha, t: e.tipo, d: e.detalle, v: DECISIVOS[e.tipo] ? VERSION_TEXTO : '', o: e.origen, u: e.ua });
+  }
+  if (!nuevos.length) return 0;
+  await env.DB.prepare(`INSERT OR IGNORE INTO cons_eventos (codigo, fecha, tipo, canal, detalle, ip, ua, version, origen, autor)
+    SELECT value->>'c', value->>'f', value->>'t', 'correo', value->>'d', '', value->>'u', value->>'v', value->>'o', '' FROM json_each(?)`).bind(JSON.stringify(nuevos)).run();
+  await recalcularVarios(env, [...new Set(nuevos.map((x) => x.c))]);
+  for (const x of nuevos) if (NO_CONTACTAR.includes(DECISIVOS[x.t] || x.t)) await noContactar(env, x.c, x.t).catch((e) => console.error('consent bloqueo', e.message));
+  return nuevos.length;
+}
+
+// Igual que recalcular(), para muchas personas con dos consultas.
+async function recalcularVarios(env, codigos) {
+  if (!codigos.length) return;
+  const evs = (await env.DB.prepare('SELECT codigo, tipo FROM cons_eventos WHERE codigo IN (SELECT value FROM json_each(?)) ORDER BY fecha, id').bind(JSON.stringify(codigos)).all()).results || [];
+  const est = {};
+  for (const c of codigos) est[c] = { decisivo: '', contacto: 'sin_respuesta' };
+  for (const { codigo, tipo } of evs) {
+    const x = est[codigo]; if (!x) continue;
+    if (DECISIVOS[tipo]) x.decisivo = DECISIVOS[tipo];
+    if (tipo === 'rebote_duro') x.contacto = 'rebotado';
+    else if (tipo === 'entregado' && x.contacto === 'sin_respuesta') x.contacto = 'entregado';
+    else if (tipo === 'clic_herramienta') x.contacto = 'interesado';
+    else if ((tipo === 'abierto' || tipo === 'clic_correo' || tipo === 'vio_baja') && x.contacto !== 'rebotado' && x.contacto !== 'interesado') x.contacto = 'abrio';
+  }
+  const filas = codigos.map((c) => ({ c, e: est[c].decisivo || est[c].contacto }));
+  await env.DB.prepare("UPDATE cons_personas SET estado = (SELECT value->>'e' FROM json_each(?1) WHERE value->>'c' = cons_personas.codigo), actualizado = ?2 WHERE codigo IN (SELECT value->>'c' FROM json_each(?1))").bind(JSON.stringify(filas), ahora()).run();
 }
 
 /* ---------- WhatsApp (desde el webhook de respond.io en crm.js) ---------- */
