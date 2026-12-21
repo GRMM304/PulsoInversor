@@ -28,7 +28,7 @@ const TEXTO_PORTAFOLIO = 'Sí, autorizo a Pulso Inversor y a Grupo MatchMaking a
 export const TEXTO_CONSENTIMIENTO = 'Al hacer clic aceptas que Pulso Inversor y Grupo MatchMaking te contacten por WhatsApp y correo con información sobre alternativas para hacer crecer tu capital. Puedes retirar tu consentimiento cuando quieras escribiendo BAJA. Política de privacidad: www.pulsoinversor.cl/privacidad';
 const CAMPANA = 'activacion-dic-2026';
 const SITIO = 'https://www.pulsoinversor.cl';
-const MENSAJE_WA = (codigo) => `Hola, quiero conversar con un asesor de Pulso Inversor. Acepto recibir información por WhatsApp y correo. (cód. ${codigo})`;
+const MENSAJE_WA = (codigo) => `Hola, quiero conversar con un asesor de Pulso Inversor. Acepto recibir información de Pulso Inversor y Grupo MatchMaking por WhatsApp y correo. (cód. ${codigo})`;
 export const PATRON_COD = /c[oó]d\.?\s*(PI-[A-Z0-9]{6})\b/i;
 
 export const ESTADOS = {
@@ -459,7 +459,7 @@ ${filas.length === 200 ? '<p class="sub">Se muestran las 200 más recientes. Usa
 <p><strong>Enlaces a las herramientas</strong> (registran el clic, avisan al asesor de turno y abren el simulador con los datos ya llenos; solo pide la edad):</p>
 ${Object.entries(DESTINOS).map(([k2, d]) => `<div class="enlace"><code>${SITIO}/c/h/{{ contact.CONS_TOKEN }}?a=${k2}${k2 === 'portafolio' ? '&amp;op=SLUG-DE-LA-FICHA' : ''}</code><span>${esc(d.txt)}</span></div>`).join('')}
 <p><strong>2. Brevo › Configuración › Webhooks (marketing):</strong> URL <code>${SITIO}/api/brevo-consentimiento?token=</code> + el token que está en Cloudflare (secreto <code>WEBHOOK_CONSENTIMIENTO</code>). Eventos: entregado, abierto, clic, rebote duro y blando, spam, desuscrito.</p>
-<p><strong>3. respond.io (Lorenzo):</strong> cuando el primer mensaje traiga «cód. PI-», Lorenzo saluda, pregunta «¿Aceptas que Pulso Inversor y Grupo MatchMaking te contacten por WhatsApp y correo con información para hacer crecer tu capital?» con los botones <strong>Sí, acepto</strong> / <strong>No acepto</strong>, y sigue su flujo normal. Si alguien escribe BAJA, queda registrado y etiquetado «No contactar» automáticamente.</p></div>`;
+<p><strong>3. respond.io (Lorenzo):</strong> Lorenzo no pregunta nada sobre el consentimiento: la persona ya aceptó al hacer clic en <strong>«${esc(BOTON_SI)}»</strong>, con el texto de autorización debajo del botón, y eso queda registrado con fecha y versión del texto. El mensaje que se abre en WhatsApp lo repite y trae el «cód. PI-», y Lorenzo sigue su flujo normal. Si alguien escribe BAJA, queda registrado y etiquetado «No contactar» automáticamente.</p></div>`;
 }
 
 async function detalle(env, codigo) {
