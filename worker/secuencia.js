@@ -11,7 +11,7 @@
 // En cualquier punto sale si acepta, rechaza, se da de baja, marca spam, rebota, escribe por WhatsApp o abre un simulador.
 // Cierre: «interactuó» si abrió o hizo clic en algo; si no, «archivo».
 //
-// Modo «prueba»: un día dura 15 minutos (pedido de la usuaria, 17-dic-2026). Modo «real»: días de 24 horas.
+// Modo «prueba»: cada paso (los 3 días entre correos) dura 5 minutos (pedido de la usuaria, 21-dic-2026). Modo «real»: días de 24 horas.
 // Para empezar: INSERT INTO cons_secuencia (codigo, modo, sig, prox, estado, creado, actualizado) VALUES (?, 'prueba'|'real', '01', <ISO>, 'activo', …).
 
 const ahora = () => new Date().toISOString();
@@ -19,8 +19,8 @@ const ahora = () => new Date().toISOString();
 const BREVO = 'https://api.brevo.com/v3';
 const CARPETA = 36; // «Pulso Inversor - Campañas» en la cuenta de campaña
 const REMITENTE = { name: 'Pulso Inversor · Grupo MatchMaking', email: 'contacto@grupomm.cl' };
-const DIA = { prueba: 15 * 60e3, real: 24 * 3600e3 };
 const PASO = 3; // días entre correos
+const DIA = { prueba: 5 * 60e3 / PASO, real: 24 * 3600e3 }; // en prueba, un correo cada 5 minutos
 const POR_VUELTA = 3000; // personas por ejecución (las listas se llenan de a 150)
 
 // Plantillas en Brevo (ids de brevo_plantillas.json). 04B = correo 4 con el asunto B como principal.
