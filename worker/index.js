@@ -450,6 +450,21 @@ export default {
       const r = await env.ASSETS.fetch(new Request(new URL('/404', url)));
       return new Response(r.body, { status: 404, headers: { 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'noindex' } });
     }
+    // Pulso Flex (21-dic-2026): landing para la campaña de WhatsApp a clientes actuales. flex/index.html, sin formulario
+    // (el botón abre WhatsApp). No indexada.
+    if (url.hostname === 'flex.pulsoinversor.cl') {
+      if (url.pathname === '/robots.txt') return new Response('User-agent: *\nDisallow: /\n', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
+      if (url.pathname.startsWith('/assets/')) return env.ASSETS.fetch(request);
+      if (url.pathname === '/' || url.pathname === '/index.html') {
+        const r = await env.ASSETS.fetch(new Request(new URL('/flex/', url)));
+        return new Response(r.body, { status: r.status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-robots-tag': 'noindex' } });
+      }
+      return Response.redirect('https://flex.pulsoinversor.cl/' + url.search, 302);
+    }
+    if (/^\/flex(\/|$)/.test(url.pathname)) {
+      const r = await env.ASSETS.fetch(new Request(new URL('/404', url)));
+      return new Response(r.body, { status: 404, headers: { 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'noindex' } });
+    }
     if (url.hostname === 'mkt.pulsoinversor.cl') {
       if (url.pathname === '/robots.txt') return new Response('User-agent: *\nDisallow: /\n', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
       if (url.pathname === '/' && request.method === 'GET') {
