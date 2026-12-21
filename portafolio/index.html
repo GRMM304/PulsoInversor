@@ -123,11 +123,8 @@ h1,h2,h3{margin:0;letter-spacing:-.01em}
 .feats{position:absolute;left:12px;top:14px;display:flex;gap:6px}
 .feats span{background:rgba(255,255,255,.95);border-radius:8px;padding:5px 9px;font-size:12px;font-weight:800;box-shadow:0 3px 10px rgba(0,0,0,.15)}
 .disc{position:absolute;right:12px;bottom:12px;background:var(--lime-2);border-radius:12px;padding:8px 14px;font-weight:900;font-size:24px;line-height:1;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.2)}
-.star{position:absolute;right:12px;top:14px;background:var(--gold);color:#203a10;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:900;letter-spacing:.04em;box-shadow:0 4px 12px rgba(0,0,0,.18)}
 .cat{position:absolute;left:0;right:0;top:5px;z-index:3;background:var(--c);color:#fff;font-weight:800;font-size:13px;letter-spacing:.08em;text-transform:uppercase;padding:7px 14px}
 .cat.dark{color:#203a10}
-.destacadas .cat~.photo .feats,.destacadas .cat~.photo .chip{top:44px}
-.destacadas .star{display:none}
 .disc small{display:block;font-size:12px;font-weight:700;margin-top:3px}
 .cbody{padding:16px 20px 18px;display:flex;flex-direction:column;flex:1;min-height:0}
 .cbody h3{font-size:24px;font-weight:900;line-height:1.15}
@@ -439,7 +436,6 @@ const tarjeta = p => `
     <div class="photo"><img src="img/${p.img}.jpg?v=4" alt="${esc(p.t)}, ${esc(p.l)}" loading="lazy">
       ${p.chip ? `<div class="chip"><small>${p.chip[0]}</small><strong>${p.chip[1]}</strong></div>` : ''}
       ${p.feats ? `<div class="feats">${p.feats.map(f => `<span>${f}</span>`).join('')}</div>` : ''}
-      ${DESTACADAS.includes(p.slug) ? '<div class="star">★ Destacada</div>' : ''}
       ${p.desc ? `<div class="disc">${p.desc}<small>de descuento</small></div>` : ''}
     </div>
     <div class="cbody">
@@ -451,8 +447,6 @@ const tarjeta = p => `
     </div>
   </article>`;
 
-// Propiedades destacadas del mes: solo llevan sello en su tarjeta (sin lámina propia, pedido 2026-12-21).
-const DESTACADAS = ['amapolas', 'camino-del-bollenar', 'elias-fernandez'];
 let html = '';
 PORTAFOLIO.forEach(g => g.laminas.forEach((props, i) => {
   const parte = g.laminas.length > 1 ? `<span class="pg">· ${i + 1}/${g.laminas.length}</span>` : '';
