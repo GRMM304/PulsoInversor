@@ -4,19 +4,17 @@
 //  - avisa por correo al equipo (sin agenda directa: un ejecutivo llama),
 //  - envía un acuse de recibo a quien postuló.
 // En el portal de asesores: pestaña «Brokers» (administradores y marketing) con búsqueda y CSV.
-import { brevo, plantilla, P, bloqueResumen, DEFAULT_SENDER, esc } from './comun.js';
+import { brevo, plantilla, P, boton, bloqueResumen, DEFAULT_SENDER, WHATSAPP, esc } from './comun.js';
+import { telefonoChile } from './respondio.js';
 
 export const DOMINIO_BROKERS = 'brokers.pulsoinversor.cl';
 export const DOMINIO_ANTIGUO = 'socios.pulsoinversor.cl';
-// Quién recibe el aviso de cada postulación (administradores de Grupo MM).
-const AVISO_A = [
-  { email: 'eorrego@grupomm.cl', name: 'Erika Orrego' },
-  { email: 'ibarboza@grupomm.cl', name: 'Iván Barboza' },
-  { email: 'frojas@grupomm.cl', name: 'Felipe Rojas' },
-  { email: 'ebarria@grupomm.cl', name: 'Eric Barría' },
-];
+// Quién recibe el aviso de cada postulación (usuaria, 22-dic-2026): solo Iván Barboza. El postulante escribe por WhatsApp
+// desde la pantalla de confirmación; Lorenzo lo recibe en respond.io y lo deriva a Iván.
+const AVISO_A = [{ email: 'ibarboza@grupomm.cl', name: 'Iván Barboza' }];
+const ETIQUETA_RIO = 'Postulante ejecutivo comercial';
 const PERFILES = ['Broker o corredor de propiedades', 'Ejecutivo bancario', 'Asesor financiero', 'Planificador patrimonial', 'Corredor de seguros', 'Otro ejecutivo comercial', 'Otro'];
-const CARTERAS = ['Menos de 20', 'Entre 20 y 100', 'Entre 100 y 500', 'Más de 500'];
+const CARTERAS = ['Aún no tengo cartera', 'Menos de 20', 'Entre 20 y 100', 'Entre 100 y 500', 'Más de 500'];
 
 let lista = false;
 async function tabla(env) {
@@ -45,9 +43,30 @@ export async function postularBroker(request, env, ctx) {
   const r = await env.DB.prepare('INSERT INTO socios (creado, nombre, email, telefono, empresa, perfil, cartera, mensaje, publicidad, utm, pagina) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
     .bind(creado, nombre, email, tel, empresa, perfil, cartera, mensaje, d.publicidad ? 1 : 0, utm, txt(d.pagina, 300)).run();
   const id = r.meta && r.meta.last_row_id;
-  const correos = avisos(env, { id, nombre, email, tel, empresa, perfil, cartera, mensaje, publicidad: !!d.publicidad, utm }).catch((e) => console.error('brokers aviso', e.message));
-  if (ctx && ctx.waitUntil) ctx.waitUntil(correos); else await correos;
+  const s = { id, nombre, email, tel, empresa, perfil, cartera, mensaje, publicidad: !!d.publicidad, utm };
+  const tareas = Promise.all([
+    avisos(env, s).catch((e) => console.error('brokers aviso', e.message)),
+    respondIo(env, s).catch((e) => console.error('brokers respond.io', e.message)),
+  ]);
+  if (ctx && ctx.waitUntil) ctx.waitUntil(tareas); else await tareas;
   return json({ ok: true, evento: 'broker-' + id });
+}
+
+// respond.io: deja el contacto listo con etiqueta y los datos como comentario interno, para que Lorenzo y luego Iván
+// los vean cuando la persona escriba por WhatsApp. No se le envía ningún mensaje (no hay plantilla para esto).
+async function respondIo(env, s) {
+  const fono = telefonoChile(s.tel);
+  if (!env.RESPONDIO_TOKEN || !fono) return;
+  const rio = async (ruta, cuerpo) => {
+    const r = await fetch('https://api.respond.io/v2' + ruta, { method: 'POST', headers: { Authorization: 'Bearer ' + env.RESPONDIO_TOKEN, 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(cuerpo) });
+    if (!r.ok) throw new Error(`${ruta.split('/').slice(0, 3).join('/')} ${r.status}: ${(await r.text()).slice(0, 160)}`);
+  };
+  const id = encodeURIComponent('phone:' + fono), partes = s.nombre.split(/\s+/);
+  await rio(`/contact/create_or_update/${id}`, { firstName: partes[0] || '', lastName: partes.slice(1).join(' '), phone: fono, email: s.email || undefined, language: 'es', countryCode: 'CL' });
+  await rio(`/contact/${id}/tag`, [ETIQUETA_RIO]);
+  const nota = ['Postuló al Programa para ejecutivos comerciales (brokers.pulsoinversor.cl). Derivar a Iván Barboza.', '',
+    `• A qué se dedica: ${s.perfil}`, `• Clientes en cartera: ${s.cartera}`, `• Empresa: ${s.empresa || '—'}`, `• Correo: ${s.email}`, ...(s.mensaje ? [`• Comentarios: ${s.mensaje}`] : [])].join('\n').slice(0, 1800);
+  await rio(`/contact/${id}/comment`, { text: nota });
 }
 
 async function avisos(env, s) {
@@ -59,7 +78,7 @@ async function avisos(env, s) {
     subject: `Nuevo broker interesado: ${s.nombre} (${s.perfil})`,
     htmlContent: plantilla({
       preheader: `${s.perfil} · cartera ${s.cartera}. Llámalo pronto.`, eyebrow: 'Programa para ejecutivos comerciales', titulo: `${esc(s.nombre)} postuló al programa para ejecutivos comerciales`,
-      cuerpo: P('Llegó una postulación desde brokers.pulsoinversor.cl. Un ejecutivo debe llamarlo para conocer su cartera y explicarle el convenio.')
+      cuerpo: P('Llegó una postulación desde brokers.pulsoinversor.cl. Al postular se le pidió escribir por WhatsApp: Lorenzo lo recibe en respond.io y te lo deriva. Coordina con él la reunión personal para conocer su cartera y explicarle el convenio y las comisiones.')
         + bloqueResumen([`Nombre: ${s.nombre}`, `Teléfono: ${s.tel}`, `Correo: ${s.email}`, `Empresa: ${s.empresa || '—'}`, `A qué se dedica: ${s.perfil}`, `Clientes en cartera: ${s.cartera}`, `Acepta publicidad: ${s.publicidad ? 'sí' : 'no'}`, ...(origen ? [`Origen: ${origen}`] : [])])
         + (s.mensaje ? P('<strong>Comentarios:</strong> ' + esc(s.mensaje)) : '')
         + P('<a href="https://www.pulsoinversor.cl/asesores?v=brokers">Ver todas las postulaciones en el portal</a>'),
@@ -71,9 +90,11 @@ async function avisos(env, s) {
     sender, to: [{ email: s.email, name: s.nombre }],
     subject: 'Recibimos tu postulación al programa para ejecutivos comerciales de Pulso Inversor',
     htmlContent: plantilla({
-      preheader: 'Un ejecutivo de Pulso Inversor te contactará pronto.', eyebrow: 'Programa para ejecutivos comerciales', titulo: `Hola ${esc(s.nombre.split(' ')[0])}, recibimos tus datos`,
-      cuerpo: P('Gracias por tu interés en el programa para ejecutivos comerciales de Pulso Inversor. Un ejecutivo te llamará pronto para conocer tu cartera y explicarte cómo trabajamos: comisiones, material, capacitación y acompañamiento en tus reuniones.')
+      preheader: 'Escríbenos por WhatsApp para coordinar tu reunión personal.', eyebrow: 'Programa para ejecutivos comerciales', titulo: `Hola ${esc(s.nombre.split(' ')[0])}, recibimos tus datos`,
+      cuerpo: P('Gracias por tu interés en el programa para ejecutivos comerciales de Pulso Inversor. El siguiente paso es una reunión personal en la que conocemos tu cartera y te explicamos cómo trabajamos: comisiones, material, capacitación y acompañamiento en tus reuniones.')
+        + P('Escríbenos por WhatsApp y coordinamos el día y la hora.')
         + P('Mientras tanto, puedes conocer las estrategias que ofrecerías a tus clientes en <a href="https://www.pulsoinversor.cl/inversiones">www.pulsoinversor.cl/inversiones</a>.'),
+      botones: boton('Escríbenos por WhatsApp', `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(`Hola, soy ${s.nombre}. Postulé al Programa para ejecutivos comerciales de Pulso Inversor y quiero coordinar mi reunión.`)}`),
       pie: 'Pulso Inversor SpA · Una empresa de Grupo Matchmaking. Operaciones bajo contratos civiles firmados ante notario. Toda inversión tiene riesgos.',
     }),
     tags: ['brokers-acuse'],

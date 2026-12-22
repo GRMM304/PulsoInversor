@@ -89,7 +89,7 @@ fbq('track','ViewContent',{content_name:'Programa Brokers',content_category:'Bro
 <header class="header">
   <div class="container so-nav">
     <a class="logo" href="https://www.pulsoinversor.cl/" aria-label="Pulso Inversor"><img src="/assets/img/logo-pulso-gmm.webp" alt="Pulso Inversor · Una empresa de Grupo Matchmaking" width="560" height="62"></a>
-    <a class="btn nav-cta" href="#postula">Quiero postular</a>
+    <a class="btn nav-cta" href="#postula">Postula</a>
   </div>
 </header>
 <main id="contenido">
@@ -107,8 +107,8 @@ fbq('track','ViewContent',{content_name:'Programa Brokers',content_category:'Bro
   </div>
   <div class="so-form" id="postula">
     <form id="form-brokers" novalidate>
-      <h2>Quiero postular</h2>
-      <p>Te toma un minuto. Te llamamos nosotros.</p>
+      <h2>Postula al programa</h2>
+      <p>Te toma un minuto. Después coordinamos una reunión personal por WhatsApp.</p>
       <label class="so-campo"><span>Nombre y apellido</span><input name="nombre" autocomplete="name" required maxlength="120"></label>
       <div class="so-dos">
         <label class="so-campo"><span>Correo</span><input name="email" type="email" autocomplete="email" required maxlength="160"></label>
@@ -128,6 +128,7 @@ fbq('track','ViewContent',{content_name:'Programa Brokers',content_category:'Bro
       </div>
       <label class="so-campo"><span>¿Cuántos clientes tienes?</span><select name="cartera" required>
         <option value="">Elige una opción</option>
+        <option>Aún no tengo cartera</option>
         <option>Menos de 20</option>
         <option>Entre 20 y 100</option>
         <option>Entre 100 y 500</option>
@@ -137,12 +138,13 @@ fbq('track','ViewContent',{content_name:'Programa Brokers',content_category:'Bro
       <div class="so-hp" aria-hidden="true"><label>No llenar<input name="sitio" tabindex="-1" autocomplete="off"></label></div>
       <label class="so-check"><input type="checkbox" name="publicidad" value="1"><span>Acepto recibir novedades y publicidad de Pulso Inversor por correo y WhatsApp (opcional).</span></label>
       <p class="so-error" id="so-error" role="alert"></p>
-      <button class="btn btn-primary btn-xl" type="submit">Quiero mi convenio</button>
+      <button class="btn btn-primary btn-xl" type="submit">Postula</button>
       <p class="so-nota">Usamos tus datos solo para este programa. <a href="https://www.pulsoinversor.cl/privacidad" target="_blank" rel="noopener">Política de privacidad</a>.</p>
     </form>
     <div class="so-ok" id="so-ok" role="status">
-      <strong>¡Listo! Ya estás dentro</strong>
-      <p>Un ejecutivo de Pulso te llamará pronto.</p>
+      <strong>¡Recibimos tu postulación!</strong>
+      <p>Último paso: escríbenos por WhatsApp para coordinar tu reunión personal.</p>
+      <a class="btn btn-primary btn-xl" id="so-wa" href="https://wa.me/56958792038" target="_blank" rel="noopener">Escríbenos por WhatsApp</a>
     </div>
   </div>
 </div></section>
@@ -154,7 +156,7 @@ fbq('track','ViewContent',{content_name:'Programa Brokers',content_category:'Bro
     <li><span class="paso-n">2</span><div><strong>Te capacitamos y firmamos</strong><p>Conoces el modelo; comisiones y plazos quedan por escrito.</p></div></li>
     <li><span class="paso-n">3</span><div><strong>Refieres y cobras</strong><p>Nosotros acompañamos a tu cliente hasta la firma.</p></div></li>
   </ol>
-  <p style="text-align:center;margin-top:28px"><a class="btn btn-primary btn-xl" href="#postula">Quiero postular</a></p>
+  <p style="text-align:center;margin-top:28px"><a class="btn btn-primary btn-xl" href="#postula">Postula</a></p>
 </div></section>
 
 
@@ -162,7 +164,7 @@ fbq('track','ViewContent',{content_name:'Programa Brokers',content_category:'Bro
   <div class="title center"><span class="eyebrow">Por qué Pulso</span><h2>Libertad para trabajar. Respaldo para cerrar.</h2></div>
   <div class="so-beneficios">
     <div class="card"><div class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></div><h3>Tú manejas tu tiempo</h3><p>Sin jefe ni horario fijo. Trabajas cuando quieres.</p></div>
-    <div class="card"><div class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M14.8 9.2c-.5-.8-1.5-1.3-2.8-1.3-1.6 0-2.8.8-2.8 2s1.1 1.7 2.8 2.1c1.7.4 2.9 1 2.9 2.2s-1.3 2-2.9 2c-1.4 0-2.5-.6-3-1.5M12 6.5v11"/></svg></div><h3>Comisión por cliente</h3><p>Por escrito en tu convenio, y cada referido a la vista en tu portal.</p></div>
+    <div class="card"><div class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M14.8 9.2c-.5-.8-1.5-1.3-2.8-1.3-1.6 0-2.8.8-2.8 2s1.1 1.7 2.8 2.1c1.7.4 2.9 1 2.9 2.2s-1.3 2-2.9 2c-1.4 0-2.5-.6-3-1.5M12 6.5v11"/></svg></div><h3>Comisión por cliente</h3><p>Te la explicamos en una reunión personal y queda por escrito en tu convenio.</p></div>
     <div class="card"><div class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l9-4 9 4-9 4z"/><path d="M7 10v5c0 1.5 2.2 3 5 3s5-1.5 5-3v-5"/></svg></div><h3>Te capacitamos</h3><p>Desayunos y capacitaciones para dominar el modelo.</p></div>
     <div class="card"><div class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3.5 19c.6-3 2.8-5 5.5-5s4.9 2 5.5 5M14.5 14.3c2.6-.4 4.9 1.3 5.5 4.2"/></svg></div><h3>Nunca vendes solo</h3><p>Fichas, simuladores y un asesor que va contigo a la reunión.</p></div>
   </div>
@@ -203,13 +205,13 @@ fbq('track','ViewContent',{content_name:'Programa Brokers',content_category:'Bro
     <figure><img src="/assets/img/brokers/desayuno-reunion.jpg" alt="Ejecutivos comerciales revisando una presentación en la sala de reuniones" width="1100" height="825" loading="lazy"></figure>
   </div>
   <div class="so-com-puntos"><span>Capacitación en el modelo</span><span>Encuentros con el equipo</span><span>Acompañamiento en cada operación</span></div>
-  <p style="text-align:center;margin-top:28px"><a class="btn btn-primary btn-xl" href="#postula">Quiero ser parte</a></p>
+  <p style="text-align:center;margin-top:28px"><a class="btn btn-primary btn-xl" href="#postula">Postula</a></p>
 </div></section>
 
 <section class="section"><div class="container" style="max-width:860px">
   <div class="title center"><h2>Preguntas rápidas</h2></div>
-  <details><summary>¿Hay sueldo fijo?</summary><div class="details-body"><p>No. Es un trabajo independiente: ganas una comisión por cada cliente que concreta su operación. Por eso te damos todo para cerrar: capacitación, material y un asesor a tu lado.</p></div></details>
-  <details><summary>¿Cuánto gano?</summary><div class="details-body"><p>Depende de la operación y el monto. Lo ves en la primera llamada y queda en el convenio.</p></div></details>
+  <details><summary>¿Hay sueldo fijo?</summary><div class="details-body"><p>No. Ganas una comisión por cada cliente que concreta su operación, y tú decides cuánto tiempo le dedicas. Por eso te damos todo para cerrar: capacitación, material y un asesor a tu lado.</p></div></details>
+  <details><summary>¿Cuánto gano?</summary><div class="details-body"><p>Depende de la operación y del monto. Te lo explicamos en una reunión personal cuando postulas, y queda por escrito en tu convenio.</p></div></details>
   <details><summary>¿Tengo que vender yo?</summary><div class="details-body"><p>No. Tú presentas; nosotros explicamos, acompañamos y preparamos los documentos.</p></div></details>
   <details><summary>¿Qué respalda cada operación?</summary><div class="details-body"><p>Una propiedad concreta y tasada. Contratos ante notario que tu cliente puede revisar con su abogado.</p></div></details>
   <p class="small" style="text-align:center;margin-top:22px">Operaciones bajo contratos civiles firmados ante notario. Toda inversión tiene riesgos. Revisa los documentos con tu abogado antes de firmar. <a href="https://www.pulsoinversor.cl/verifica-a-pulso" target="_blank" rel="noopener">Verifica a Pulso</a>.</p>
@@ -237,9 +239,11 @@ fbq('track','ViewContent',{content_name:'Programa Brokers',content_category:'Bro
     fetch('/api/brokers',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(d)}).then(function(r){return r.json().catch(function(){return{};}).then(function(j){if(!r.ok||!j.ok)throw new Error(j.error||'error');return j;});})
     .then(function(j){
       f.style.display='none';document.getElementById('so-ok').style.display='block';
+      var wa=document.getElementById('so-wa');wa.href='https://wa.me/56958792038?text='+encodeURIComponent('Hola, soy '+d.nombre+'. Postulé al Programa para ejecutivos comerciales de Pulso Inversor y quiero coordinar mi reunión.');
+      wa.addEventListener('click',function(){medir('brokers_whatsapp');});
       try{fbq('track','Lead',{content_name:'Programa Brokers',content_category:'Brokers'},{eventID:j.evento});}catch(e){}
       medir('generate_lead',{formulario:'brokers'});
-    }).catch(function(){b.disabled=false;b.textContent='Quiero mi convenio';err.textContent='No pudimos enviar tus datos. Intenta de nuevo o escríbenos a contacto@pulsoinversor.cl.';err.style.display='block';});
+    }).catch(function(){b.disabled=false;b.textContent='Postula';err.textContent='No pudimos enviar tus datos. Intenta de nuevo o escríbenos a contacto@pulsoinversor.cl.';err.style.display='block';});
   });
 })();
 </script>
