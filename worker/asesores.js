@@ -12,7 +12,7 @@ import { vistaNoticiasAdmin, rutaNoticiasAdmin } from './noticias.js';
 import { vistaComentarios, rutaComentariosAdmin } from './comentarios.js';
 import { vistaBrokers, csvBrokers } from './brokers.js';
 import { listaFormularios, diagnostico as diagnosticoFormularios, activarLeadgen, importarHistorico, estadoTxt, PLANTILLA_ASESOR, marcarLlamado } from './formularios.js';
-import { informeAsesor, PERIODOS_INFORME, vistaMarketing, vistaChatsPortal, sincronizarMarketing, listaPresenciales, bloquePresenciales, guardarPresencial, estadoPresencial } from './marketing.js';
+import { informeAsesor, resumenInicio, PERIODOS_INFORME, vistaMarketing, vistaChatsPortal, sincronizarMarketing, listaPresenciales, bloquePresenciales, guardarPresencial, estadoPresencial } from './marketing.js';
 import { ASESORES, AGENDA_BREVO, RESENAS_GOOGLE, asesorDeReunion, esPrueba, SITIO, DEFAULT_SENDER, P, esc, clp, brevo, boton, plantilla } from './comun.js';
 
 // Quiénes entran (perfiles definidos por la usuaria el 2026-12-11):
@@ -236,13 +236,24 @@ function tablaReuniones(lista, conAsesor, conAcciones, vacio) {
   return `<div class="tabla"><table><thead><tr><th>Fecha</th><th>Persona</th>${conAsesor ? '<th>Asesor</th>' : ''}<th>Modalidad</th><th>Estado</th><th></th></tr></thead><tbody>${lista.map((r) => filaReunion(r, conAsesor, conAcciones)).join('')}</tbody></table></div>`;
 }
 
-function vistaInicio(yo, ver, datos, dias, q) {
+function vistaInicio(yo, ver, datos, dias, q, rs) {
   const d = deAsesor(datos, ver), m = metricas(d, dias), sem = semanas(d);
+  // Leads = chats de respond.io + simulaciones de la web; reuniones = agendadas en respond.io/Brevo/presenciales.
+  if (rs) rs.semanas.forEach((x, i) => { if (sem[i]) { sem[i].leads += x.chats; sem[i].reus += x.reus; } });
   const max = Math.max(1, ...sem.map((s) => Math.max(s.leads, s.reus)));
   let cuerpo = `<h1>Hola, ${esc(yo.nombre.split(' ')[0])}</h1><p class="sub">${ver ? `Métricas de ${esc(ver.nombre)}` : 'Métricas de todo el equipo'} · solo cuentan personas reales (sin pruebas).</p>
 <div class="barra">${selectorPeriodo('inicio', dias, q)}${selectorAsesor(yo, 'inicio', dias, ver)}</div>${bloqueInforme(yo, ver)}`;
   if (ver && ver.grupo == null) cuerpo += `<div class="aviso"><strong>Todavía no tienes leads ni agenda asignados.</strong> Cuando te asignemos personas, aquí verás tus métricas y reuniones. Mientras tanto, en <a href="/asesores?v=recursos">Recursos de venta</a> tienes la presentación, los simuladores y mensajes listos para WhatsApp.</div>`;
   if (m.porConfirmar.length) cuerpo += `<div class="aviso"><strong>${ver ? 'Tienes' : 'El equipo tiene'} ${m.porConfirmar.length} reunión${m.porConfirmar.length > 1 ? 'es' : ''} por confirmar.</strong> Sin tu confirmación, la persona no recibe el agradecimiento ni el seguimiento. <a href="/asesores?v=reuniones${q}">Confirmar ahora →</a></div>`;
+  if (rs) cuerpo += `<h2 style="margin-top:6px">WhatsApp (respond.io)</h2><div class="kpis">
+${kpi(rs.chats, 'Chats atendidos', rs.derivados + ' derivados por Lorenzo')}
+${kpi(rs.mediana, 'Primera respuesta (mediana)', rs.rapidos + ' respondidos en ≤ 15 min')}
+${kpi(rs.sinResp + rs.esperando, 'Pendientes', rs.sinResp + ' derivados sin respuesta · ' + rs.esperando + ' esperando ahora')}
+${kpi(rs.agendo, 'Agendaron reunión', rs.realizo + ' con reunión realizada o propuesta')}
+${kpi(rs.presenciales, 'Reuniones presenciales', 'registradas en el portal')}
+${kpi(rs.invirtio, 'Invirtieron', 'etapa «Inversión activa»')}
+${kpi(rs.formPorLlamar, 'Formularios Meta por llamar', rs.formTotal + ' asignados en total')}
+</div><h2>Web (simulador y agenda Brevo)</h2>`;
   cuerpo += `<div class="kpis">
 ${kpi(m.leads.length, 'Leads (simulaciones)', m.montoLeads ? clp(m.montoLeads) + ' simulados' : '')}
 ${kpi(m.agendadas.length, 'Reuniones agendadas', pct(m.leadsConReu.length, m.leads.length) + ' de los leads agendó')}
@@ -252,9 +263,9 @@ ${kpi(m.inv.length, 'Invirtieron', m.montoInv ? clp(m.montoInv) + ' simulados' :
 ${yo.rol !== 'admin' ? '' : kpi(m.prom === '—' ? '—' : m.prom + '/5', 'Satisfacción (encuesta)', m.enc.length ? m.enc.length + ' respuesta' + (m.enc.length > 1 ? 's' : '') + (m.nps != null ? ' · NPS ' + m.nps : '') : 'Sin respuestas aún')}
 </div>
 <div class="grid2" style="margin-top:14px">
-<div class="card"><strong>Últimas 8 semanas</strong><div class="ley"><i></i>Leads<i class="r"></i>Reuniones realizadas</div>
+<div class="card"><strong>Últimas 8 semanas</strong><div class="ley"><i></i>Leads${rs ? ' (chats + simulaciones)' : ''}<i class="r"></i>Reuniones${rs ? ' (agendadas en respond.io + realizadas)' : ' realizadas'}</div>
 <div class="bars">${sem.map((s) => `<div><div class="par"><i style="height:${Math.round((s.leads / max) * 100)}%" title="${s.leads} leads"></i><i class="r" style="height:${Math.round((s.reus / max) * 100)}%" title="${s.reus} reuniones"></i></div>${esc(s.etiqueta)}</div>`).join('')}</div></div>
-<div class="card"><strong>Próximas reuniones</strong>${m.proximas.length ? '<ul style="padding-left:18px;margin:10px 0 0">' + m.proximas.slice(0, 6).map((r) => `<li><strong>${esc(fLarga(r.inicio))}</strong> · ${esc(r.nombre || r.email)}${ver ? '' : ` · <small>${esc(r.asesorNombre)}</small>`}</li>`).join('') + '</ul>' : `<p class="vacio">No hay reuniones agendadas.</p>`}
+<div class="card"><strong>Próximas reuniones</strong>${rs && rs.proxPres.length ? '<ul style="padding-left:18px;margin:10px 0 0">' + rs.proxPres.slice(0, 6).map((p) => `<li><strong>${esc(fLarga(p.inicio))}</strong> · ${esc(p.nombre)} · presencial${ver ? '' : ` · <small>${esc(p.asesor)}</small>`}</li>`).join('') + '</ul>' : ''}${m.proximas.length ? '<ul style="padding-left:18px;margin:10px 0 0">' + m.proximas.slice(0, 6).map((r) => `<li><strong>${esc(fLarga(r.inicio))}</strong> · ${esc(r.nombre || r.email)}${ver ? '' : ` · <small>${esc(r.asesorNombre)}</small>`}</li>`).join('') + '</ul>' : (rs && rs.proxPres.length ? '' : `<p class="vacio">No hay reuniones agendadas.</p>`)}
 <p style="margin:12px 0 0"><a href="/asesores?v=reuniones${q}">Ver todas →</a></p></div></div>`;
   // Comparación del equipo (solo administradores, vista "Todo el equipo").
   if (yo.rol === 'admin' && !ver) {
@@ -729,6 +740,6 @@ export async function rutaAsesores(request, env, url) {
   }
   const datos = await cargar(env);
   const pres = vista === 'reuniones' ? bloquePresenciales(await listaPresenciales(env, ver ? ver.nombre : null), { conAsesor: yo.rol === 'admin', asesores: ASESORES_PORTAL.map((a) => a.nombre), yo }) : '';
-  const cuerpo = vista === 'reuniones' ? vistaReuniones(yo, ver, datos, dias, q) + pres : vista === 'leads' ? vistaLeads(yo, ver, datos, dias, q) : vista === 'encuestas' ? vistaEncuestas(yo, ver, datos, dias, q) : vistaInicio(yo, ver, datos, dias, q);
+  const cuerpo = vista === 'reuniones' ? vistaReuniones(yo, ver, datos, dias, q) + pres : vista === 'leads' ? vistaLeads(yo, ver, datos, dias, q) : vista === 'encuestas' ? vistaEncuestas(yo, ver, datos, dias, q) : vistaInicio(yo, ver, datos, dias, q, vista === 'inicio' || !['reuniones','leads','encuestas'].includes(vista) ? await resumenInicio(env, ver ? ver.nombre : null, dias).catch(() => null) : null);
   return marco(yo, vista, cuerpo, q + (dias !== 30 ? '&dias=' + dias : ''));
 }

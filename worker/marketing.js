@@ -781,3 +781,42 @@ export async function informeAsesor(env, nombre, periodo) {
   const quien = nombre || 'Todo el equipo';
   return { asunto: `${per.txt} · ${quien} · Pulso Inversor`, titulo: `${per.txt} · ${quien}`, rango: per.rango, cuerpo };
 }
+
+// Inicio del portal (22-dic-2026): métricas reales de cada asesor desde respond.io, presenciales y formularios de Meta.
+// Antes el Inicio solo contaba simulaciones de la web y reuniones de Brevo, y los asesores veían todo en cero.
+export async function resumenInicio(env, nombre, dias) {
+  const d = enriquecer(await datosPanel(env, Math.max(dias, 56)));
+  const k = nombre ? clavePersona(nombre) : null;
+  const esMio = (n) => (k ? clavePersona(n || '') === k : true);
+  const ahora = Date.now(), desde = ahora - dias * 864e5;
+  const t = (c) => Date.parse(c.primer_msg || c.creado);
+  const todos = d.chats.filter((c) => c.msgs_in > 0 && (k ? esMio(c.responsable) || esMio(c.asignado) : c.responsable));
+  const chats = todos.filter((c) => t(c) >= desde);
+  const resp = chats.filter((c) => c.tAsesorHab != null);
+  const pres = d.pres.filter((p) => esMio(p.asesor));
+  const presP = pres.filter((p) => Date.parse(p.inicio) >= desde && p.estado !== 'cancelada');
+  const sem = [];
+  for (let w = 7; w >= 0; w--) {
+    const fin = ahora - w * 7 * 864e5, ini = fin - 7 * 864e5;
+    sem.push({ ini, chats: todos.filter((c) => t(c) >= ini && t(c) < fin).length, reus: todos.filter((c) => c.agendo && t(c) >= ini && t(c) < fin).length + pres.filter((p) => p.estado === 'realizada' && Date.parse(p.inicio) >= ini && Date.parse(p.inicio) < fin).length });
+  }
+  let form = { total: 0, porLlamar: 0 };
+  try {
+    form = (await env.DB.prepare(`SELECT COUNT(*) total, SUM(llamado IS NULL) porLlamar FROM formularios WHERE ${k ? 'asesor = ?' : "COALESCE(asesor,'') <> ''"}`).bind(...(k ? [nombre] : [])).first()) || form;
+  } catch (e) { /* tabla aún sin crear */ }
+  return {
+    chats: chats.length,
+    derivados: chats.filter((c) => c.derivado).length,
+    sinResp: chats.filter((c) => c.derivado && !c.asesor_resp).length,
+    esperando: todos.filter((c) => c.esperando && c.esperaMin > 10).length,
+    mediana: dur(mediana(resp.map((c) => c.tAsesorHab))),
+    rapidos: pct(resp.filter((c) => c.tAsesorHab <= 15).length, resp.length),
+    agendo: chats.filter((c) => c.agendo).length,
+    realizo: chats.filter((c) => c.realizo).length,
+    invirtio: chats.filter((c) => c.invirtio).length,
+    presenciales: presP.length,
+    proxPres: pres.filter((p) => Date.parse(p.inicio) >= ahora - 30 * 60e3 && p.estado !== 'cancelada').sort((a, b) => Date.parse(a.inicio) - Date.parse(b.inicio)),
+    formTotal: Number(form.total) || 0, formPorLlamar: Number(form.porLlamar) || 0,
+    semanas: sem,
+  };
+}
