@@ -18,7 +18,7 @@
 //  - Portal › Consentimientos (solo administradora general): resumen, buscador, línea de tiempo, retiro manual,
 //    comprobante imprimible, importación de la base y descargas (Brevo, exclusiones de Meta, historial).
 // Ningún texto público menciona a Red Capital (regla de la usuaria).
-import { esc, WHATSAPP, json, brevo, plantilla, P, bloqueResumen, ASESORES, GRUPO_TURNO, enTurnoJessica, DEFAULT_SENDER } from './comun.js';
+import { esc, WHATSAPP, json, brevo, plantilla, P, bloqueResumen, ASESORES, GRUPO_TURNO, DEFAULT_SENDER } from './comun.js';
 import { telefonoChile } from './respondio.js';
 
 export const VERSION_TEXTO = 'v2 · 2026-12-18 (Pulso Inversor y Grupo MatchMaking)';
@@ -140,14 +140,14 @@ const DESTINOS = {
   portafolio: { txt: 'Portafolio', url: (t, op) => (op ? `https://portafolio.pulsoinversor.cl/fichas/${op}` : 'https://portafolio.pulsoinversor.cl/'), alta: true },
 };
 
-// Aviso inmediato al asesor de turno cuando alguien muestra alta intención (corrección 11). Una vez cada 12 horas
-// por persona. Turno de Jessica → Jessica; si no, Renato y Pamela (lo toma quien responda primero).
+// Aviso inmediato cuando alguien muestra alta intención (corrección 11). Una vez cada 12 horas por persona.
+// Desde el 21-dic-2026 (pedido de la usuaria) llega SOLO a Jessica Valenzuela, a toda hora (antes: Renato y Pamela en horario hábil).
 async function avisoAsesor(env, codigo, motivo) {
   const desde = new Date(Date.now() - 12 * 3600e3).toISOString();
   if (await env.DB.prepare("SELECT 1 FROM cons_eventos WHERE codigo = ? AND tipo = 'aviso_asesor' AND fecha >= ?").bind(codigo, desde).first()) return;
   const p = await env.DB.prepare('SELECT * FROM cons_personas WHERE codigo = ?').bind(codigo).first();
   if (!p || !env.BREVO_API_KEY) return;
-  const para = (enTurnoJessica() ? ASESORES[GRUPO_TURNO].personas : [...ASESORES[0].personas, ...ASESORES[1].personas]).map((x) => ({ email: x.email, name: x.nombre }));
+  const para = ASESORES[GRUPO_TURNO].personas.map((x) => ({ email: x.email, name: x.nombre }));
   const nombre = p.nombre || p.email;
   await brevo(env, {
     sender: { name: 'Pulso Inversor', email: DEFAULT_SENDER }, to: para,
