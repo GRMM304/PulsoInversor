@@ -41,7 +41,7 @@ export const ESTADOS = {
 const TIPOS = {
   importado: 'Cargado en la base', entregado: 'Correo entregado', abierto: 'Abrió el correo', clic_correo: 'Clic en el correo',
   acepto_clic: 'Clic en «Sí, acepto y quiero conversar»', clic_sospechoso: 'Clic automático (antivirus o vista previa)',
-  vio_baja: 'Abrió la página de «No quiero recibir más»', clic_herramienta: 'Clic en una herramienta del correo', aviso_asesor: 'Aviso inmediato al asesor', whatsapp_vinculado: 'Chat de WhatsApp vinculado',
+  vio_baja: 'Abrió la página de «No quiero recibir más»', clic_herramienta: 'Clic en una herramienta del correo', aviso_asesor: 'Aviso inmediato al asesor', asignado: 'Asignado a un asesor', whatsapp_vinculado: 'Chat de WhatsApp vinculado',
   acepto_whatsapp: 'Escribió por WhatsApp aceptando', whatsapp_sin_aceptar: 'Escribió por WhatsApp (sin texto de aceptación)',
   confirmo: 'Confirmó en WhatsApp («Sí, acepto»)', rechazo: 'No aceptó', revoco: 'Retiró su consentimiento',
   desuscrito: 'Se desuscribió del correo', spam: 'Marcó el correo como spam', rebote_duro: 'Correo rebotó (dirección inválida)',
@@ -555,10 +555,13 @@ ${Object.entries(DESTINOS).map(([k2, d]) => `<div class="enlace"><code>${SITIO}/
 export async function vistaAltaIntencion(env, yo) {
   await tablasConsentimiento(env);
   const propio = yo.rol !== 'admin';
-  const filas = (await env.DB.prepare(`SELECT p.codigo, p.nombre, p.email, p.telefono, p.estado, p.contacto, COUNT(*) avisos, MIN(e.fecha) primero, MAX(e.fecha) ultimo, GROUP_CONCAT(e.detalle, '|') motivos
+  // El contacto es de quien recibió el último aviso, salvo que después se haya reasignado (evento 'asignado').
+  const filas = (await env.DB.prepare(`SELECT p.codigo, p.nombre, p.email, p.telefono, p.estado, p.contacto, COUNT(CASE WHEN e.tipo = 'aviso_asesor' THEN 1 END) avisos,
+    MIN(CASE WHEN e.tipo = 'aviso_asesor' THEN e.fecha END) primero, MAX(e.fecha) ultimo, GROUP_CONCAT(CASE WHEN e.tipo = 'aviso_asesor' THEN e.detalle END, '|') motivos
     FROM cons_eventos e JOIN cons_personas p ON p.codigo = e.codigo
-    WHERE e.tipo = 'aviso_asesor' AND e.${SIN_PRUEBA} ${propio ? "AND e.detalle LIKE '%' || ? || '%'" : ''}
-    GROUP BY p.codigo ORDER BY ultimo DESC LIMIT 300`).bind(...(propio ? [yo.nombre] : [])).all()).results || [];
+    WHERE e.tipo IN ('aviso_asesor','asignado') AND e.${SIN_PRUEBA}
+    GROUP BY p.codigo ${propio ? `HAVING (SELECT z.detalle FROM cons_eventos z WHERE z.codigo = p.codigo AND z.tipo IN ('aviso_asesor','asignado') ORDER BY z.fecha DESC, z.id DESC LIMIT 1) LIKE '%' || ? || '%'` : "HAVING COUNT(CASE WHEN e.tipo = 'aviso_asesor' THEN 1 END) > 0"}
+    ORDER BY ultimo DESC LIMIT 300`).bind(...(propio ? [yo.nombre] : [])).all()).results || [];
   // Cada acción con su día y hora (el aviso sale una vez cada 12 horas, pero aquí se ven todas).
   const acc = {};
   if (filas.length) for (const x of (await env.DB.prepare(`SELECT codigo, fecha, tipo, detalle FROM cons_eventos WHERE codigo IN (SELECT value FROM json_each(?))

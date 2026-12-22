@@ -11,7 +11,7 @@ import { rutaConsentimientoAdmin, vistaConsentimientos, vistaAltaIntencion } fro
 import { vistaNoticiasAdmin, rutaNoticiasAdmin } from './noticias.js';
 import { vistaComentarios, rutaComentariosAdmin } from './comentarios.js';
 import { vistaBrokers, csvBrokers } from './brokers.js';
-import { listaFormularios, diagnostico as diagnosticoFormularios, activarLeadgen, importarHistorico, estadoTxt, PLANTILLA_ASESOR } from './formularios.js';
+import { listaFormularios, diagnostico as diagnosticoFormularios, activarLeadgen, importarHistorico, estadoTxt, PLANTILLA_ASESOR, marcarLlamado } from './formularios.js';
 import { informeAsesor, PERIODOS_INFORME, vistaMarketing, vistaChatsPortal, sincronizarMarketing, listaPresenciales, bloquePresenciales, guardarPresencial, estadoPresencial } from './marketing.js';
 import { ASESORES, AGENDA_BREVO, RESENAS_GOOGLE, asesorDeReunion, esPrueba, SITIO, DEFAULT_SENDER, P, esc, clp, brevo, boton, plantilla } from './comun.js';
 
@@ -319,6 +319,8 @@ async function rutaInforme(request, env, url, yo) {
 async function vistaFormularios(env, yo, ver, url, dias, q) {
   const lista = await listaFormularios(env, { asesor: ver ? ver.nombre : null, dias });
   const n = (f) => lista.filter(f).length;
+  // Marca «Llamado»: el asesor dueño de la respuesta o un administrador (no en «ver como», que es solo lectura).
+  const puede = (f) => !yo._real && (yo.rol === 'admin' || f.asesor === yo.nombre);
   const tono = (e) => (e === 'asignado' ? 'ok' : e === 'asignado_sin_mensaje' || e === 'recibido' ? 'wait' : e === 'error' || e === 'sin_telefono' ? 'no' : '');
   let h = `<h1>Formularios de Meta</h1><p class="sub">${ver ? (yo.rol === 'admin' ? 'Respuestas asignadas a ' + esc(ver.nombre) : 'Las respuestas de formularios asignadas a ti') : 'Todas las respuestas de los formularios de Meta'}. Cada respuesta se asigna sola al asesor (por edad, o a Jessica en su turno), le llega un WhatsApp a la persona y un correo al asesor.</p>
 <div class="barra">${selectorPeriodo('formularios', dias, q)}${selectorAsesor(yo, 'formularios', dias, ver)}</div>`;
@@ -330,6 +332,7 @@ ${kpi(n((f) => f.estado === 'asignado_sin_mensaje'), 'Falta escribirles')}
 ${kpi(n((f) => f.rio && f.rio.asesor_resp), 'Con respuesta del asesor', pct(n((f) => f.rio && f.rio.asesor_resp), lista.length))}
 ${kpi(n((f) => f.estado === 'ya_en_conversacion'), 'Ya estaban en conversación')}
 ${kpi(n((f) => f.estado === 'sin_telefono' || f.estado === 'error'), 'Sin celular o con error')}
+${kpi(n((f) => f.llamado), 'Ya llamados', 'faltan ' + n((f) => !f.llamado))}
 </div>`;
   if (yo.rol === 'admin' && !ver && lista.length) {
     const por = {};
@@ -337,10 +340,12 @@ ${kpi(n((f) => f.estado === 'sin_telefono' || f.estado === 'error'), 'Sin celula
     h += `<h2>Por asesor</h2><div class="tabla"><table><thead><tr><th>Asesor</th><th>Respuestas</th></tr></thead><tbody>${Object.entries(por).sort((a, b) => b[1] - a[1]).map(([a, x]) => `<tr><td><strong>${esc(a)}</strong></td><td>${x}</td></tr>`).join('')}</tbody></table></div>`;
   }
   h += `<h2>Respuestas</h2><div class="barra"><input id="buscar" type="search" placeholder="Buscar…" style="max-width:320px"><a class="btn peq" href="/asesores/formularios.csv?dias=${dias}${q}">Descargar CSV</a></div>`;
-  h += lista.length ? `<div class="tabla"><table><thead><tr><th>Fecha</th><th>Persona</th><th>Edad</th><th>Monto</th><th>Formulario · anuncio</th><th>Asesor</th><th>Estado</th><th>Etapa respond.io</th></tr></thead><tbody>${lista.map((f) => {
+  h += lista.length ? `<div class="tabla"><table><thead><tr><th>Fecha</th><th>Persona</th><th>Edad</th><th>Monto</th><th>Formulario · anuncio</th><th>Asesor</th><th>Estado</th><th>Etapa respond.io</th><th>Llamado</th></tr></thead><tbody>${lista.map((f) => {
     const resp = JSON.parse(f.respuestas || '[]');
-    return `<tr data-fila><td>${esc(fFecha(f.creado || f.recibido))} ${esc(fHora(f.creado || f.recibido))}</td><td><strong>${esc(f.nombre || '—')}</strong><br><small style="color:var(--g)">${f.telefono ? '+56 ' + esc(f.telefono) : ''}${f.email ? ' · ' + esc(f.email) : ''}</small>${resp.length ? `<details><summary style="font-size:12px;color:var(--v2);cursor:pointer">Respuestas</summary><small>${resp.map(([k, v]) => `<b>${esc(k.replace(/_/g, ' '))}:</b> ${esc(v)}`).join('<br>')}</small></details>` : ''}</td><td>${esc(f.edad || '—')}</td><td>${esc(f.monto || '—')}</td><td><small>${esc(f.form_nombre || '—')}<br><span style="color:var(--g)">${esc(f.ad_nombre || '')}</span></small></td><td>${esc(f.asesor || '—')}</td><td><span class="pill ${tono(f.estado)}" title="${esc(f.detalle || '')}">${esc(estadoTxt(f.estado))}</span></td><td>${esc((f.rio && f.rio.etapa) || '—')}</td></tr>`;
+    return `<tr data-fila><td>${esc(fFecha(f.creado || f.recibido))} ${esc(fHora(f.creado || f.recibido))}</td><td><strong>${esc(f.nombre || '—')}</strong><br><small style="color:var(--g)">${f.telefono ? '+56 ' + esc(f.telefono) : ''}${f.email ? ' · ' + esc(f.email) : ''}</small>${resp.length ? `<details><summary style="font-size:12px;color:var(--v2);cursor:pointer">Respuestas</summary><small>${resp.map(([k, v]) => `<b>${esc(k.replace(/_/g, ' '))}:</b> ${esc(v)}`).join('<br>')}</small></details>` : ''}</td><td>${esc(f.edad || '—')}</td><td>${esc(f.monto || '—')}</td><td><small>${esc(f.form_nombre || '—')}<br><span style="color:var(--g)">${esc(f.ad_nombre || '')}</span></small></td><td>${esc(f.asesor || '—')}</td><td><span class="pill ${tono(f.estado)}" title="${esc(f.detalle || '')}">${esc(estadoTxt(f.estado))}</span></td><td>${esc((f.rio && f.rio.etapa) || '—')}</td><td style="white-space:nowrap"><label style="display:flex;gap:6px;align-items:center;margin:0;font-weight:600"><input type="checkbox" data-llamado="${esc(f.leadgen_id)}"${f.llamado ? ' checked' : ''}${puede(f) ? '' : ' disabled'} style="width:20px;height:20px">Sí</label><small style="color:var(--g)" data-llamado-txt>${f.llamado ? esc(fFecha(f.llamado) + ' ' + fHora(f.llamado)) + (f.llamado_por ? ' · ' + esc(f.llamado_por.split(' ')[0]) : '') : ''}</small></td></tr>`;
   }).join('')}</tbody></table></div>` : `<p class="vacio">Todavía no hay respuestas de formularios en este período.</p>`;
+  h += `<script>document.addEventListener('change',function(e){var c=e.target.closest('[data-llamado]');if(!c)return;var fd=new FormData();fd.append('id',c.getAttribute('data-llamado'));fd.append('si',c.checked?'1':'');var t=c.closest('td').querySelector('[data-llamado-txt]');c.disabled=true;
+fetch('/asesores/formularios/llamado',{method:'POST',body:fd}).then(function(r){return r.json();}).then(function(j){if(!j.ok)throw 0;t.textContent=j.txt||'';}).catch(function(){c.checked=!c.checked;alert('No se pudo guardar. Intenta de nuevo.');}).finally(function(){c.disabled=false;});});</script>`;
   return h;
 }
 
@@ -371,8 +376,8 @@ async function csvFormularios(env, yo, url) {
   const ver = yo.rol === 'asesor' ? yo : ASESORES_PORTAL.find((a) => a.email === url.searchParams.get('ver')) || null;
   const lista = await listaFormularios(env, { asesor: ver ? ver.nombre : null, dias });
   const c = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-  const filas = [['Fecha', 'Nombre', 'Teléfono', 'Correo', 'Edad', 'Monto', 'Formulario', 'Anuncio', 'Campaña', 'Asesor', 'Estado', 'Etapa respond.io', 'Respuestas'].map(c).join(';')]
-    .concat(lista.map((f) => [f.creado || f.recibido, f.nombre, f.telefono ? '+56' + f.telefono : '', f.email, f.edad, f.monto, f.form_nombre, f.ad_nombre, f.campana, f.asesor, estadoTxt(f.estado), f.rio && f.rio.etapa, JSON.parse(f.respuestas || '[]').map(([k, v]) => k + ': ' + v).join(' | ')].map(c).join(';')));
+  const filas = [['Fecha', 'Nombre', 'Teléfono', 'Correo', 'Edad', 'Monto', 'Formulario', 'Anuncio', 'Campaña', 'Asesor', 'Estado', 'Etapa respond.io', 'Llamado', 'Llamado por', 'Respuestas'].map(c).join(';')]
+    .concat(lista.map((f) => [f.creado || f.recibido, f.nombre, f.telefono ? '+56' + f.telefono : '', f.email, f.edad, f.monto, f.form_nombre, f.ad_nombre, f.campana, f.asesor, estadoTxt(f.estado), f.rio && f.rio.etapa, f.llamado || '', f.llamado_por || '', JSON.parse(f.respuestas || '[]').map(([k, v]) => k + ': ' + v).join(' | ')].map(c).join(';')));
   return new Response('﻿' + filas.join('\r\n'), { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="formularios-meta-${dias}d.csv"`, 'cache-control': 'no-store' } });
 }
 
@@ -665,6 +670,15 @@ export async function rutaAsesores(request, env, url) {
   if (p === '/asesores/informe') return rutaInforme(request, env, url, yo);
   if (p === '/asesores/brokers.csv' && yo.rol === 'admin') return csvBrokers(env);
   if (p === '/asesores/formularios.csv') return csvFormularios(env, yo, url);
+  if (p === '/asesores/formularios/llamado' && m === 'POST') {
+    if (yo._real) return new Response(JSON.stringify({ ok: false }), { status: 403, headers: { 'content-type': 'application/json' } });
+    const f = await request.formData(), id = String(f.get('id') || '').slice(0, 60), si = !!f.get('si');
+    const fila = await env.DB.prepare('SELECT asesor FROM formularios WHERE leadgen_id = ?').bind(id).first();
+    if (!fila || (yo.rol !== 'admin' && fila.asesor !== yo.nombre)) return new Response(JSON.stringify({ ok: false }), { status: 403, headers: { 'content-type': 'application/json' } });
+    await marcarLlamado(env, id, si, yo.nombre);
+    const ahora = new Date().toISOString();
+    return new Response(JSON.stringify({ ok: true, txt: si ? fFecha(ahora) + ' ' + fHora(ahora) + ' · ' + yo.nombre.split(' ')[0] : '' }), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+  }
   if (p === '/asesores/formularios/accion' && m === 'POST' && yo.rol === 'admin') {
     const f = await request.formData();
     let msg;

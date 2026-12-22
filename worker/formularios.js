@@ -32,6 +32,8 @@ export async function tablaFormularios(env) {
     leadgen_id TEXT PRIMARY KEY, creado TEXT, recibido TEXT, form_id TEXT, form_nombre TEXT, ad_id TEXT, ad_nombre TEXT, campana TEXT,
     nombre TEXT, telefono TEXT, email TEXT, edad TEXT, monto TEXT, respuestas TEXT, asesor TEXT, estado TEXT, detalle TEXT,
     intentos INTEGER DEFAULT 0, contacto TEXT, historico INTEGER DEFAULT 0)`).run();
+  // Casilla «Llamado» del portal (pedido de la usuaria, 22-dic-2026): cuándo y quién la marcó.
+  for (const col of ['llamado TEXT', 'llamado_por TEXT']) await env.DB.prepare(`ALTER TABLE formularios ADD COLUMN ${col}`).run().catch(() => {});
   tablaLista = true;
 }
 
@@ -286,6 +288,11 @@ export async function importarHistorico(env, dias = 30) {
     }
   }
   return { importados: n, formularios: forms.length };
+}
+
+export async function marcarLlamado(env, leadgenId, si, quien) {
+  await tablaFormularios(env);
+  return env.DB.prepare('UPDATE formularios SET llamado = ?, llamado_por = ? WHERE leadgen_id = ?').bind(si ? new Date().toISOString() : null, si ? quien : null, leadgenId).run();
 }
 
 export async function listaFormularios(env, { asesor, dias }) {
