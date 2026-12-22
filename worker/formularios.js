@@ -204,7 +204,7 @@ export async function procesarLead(env, leadgenId, { historico = false } = {}) {
       if (persona && aprobadas.has(PLANTILLA_ASESOR)) {
         await rio(env, 'POST', `/contact/${id}/message`, { channelId: CANAL_WHATSAPP, message: { type: 'whatsapp_template', template: {
           name: PLANTILLA_ASESOR, languageCode: aprobadas.get(PLANTILLA_ASESOR),
-          components: [{ type: 'body', parameters: [{ type: 'text', text: nombrePila }, { type: 'text', text: `${persona.nombre}, ${String(persona.cargo || 'asesor de inversiones').toLowerCase()}` }] }],
+          components: [{ type: 'body', parameters: [{ type: 'text', text: nombrePila }, { type: 'text', text: persona.nombre.split(' ')[0] /* «te saluda Jessica de Pulso Inversor» (usuaria, 22-dic-2026) */ }] }],
         } } });
         pasos.push('mensaje');
       } else if (!persona && aprobadas.has(PLANTILLA_EDAD)) {
