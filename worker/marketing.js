@@ -46,6 +46,8 @@ export async function tablasMarketing(env) {
     env.DB.prepare(`CREATE TABLE IF NOT EXISTS presenciales (id INTEGER PRIMARY KEY AUTOINCREMENT, creado TEXT, autor TEXT, asesor TEXT,
       nombre TEXT, contacto TEXT, inicio TEXT, lugar TEXT, estado TEXT, nota TEXT)`),
   ]);
+  // Último mensaje escrito por el asesor (pedido de la usuaria, 22-dic-2026).
+  for (const col of ['ult_asesor_txt TEXT', 'ult_asesor_at TEXT']) await env.DB.prepare(`ALTER TABLE mkt_chats ADD COLUMN ${col}`).run().catch(() => {});
   tablasListas = true;
 }
 
@@ -127,10 +129,17 @@ export function resumirMensajes(msgs, usuarios) {
   const t = (m) => Math.round(Number(m.messageId) / 1000);
   const src = (m) => (m.sender && m.sender.source) || '';
   const entrantes = ms.filter((m) => m.traffic === 'incoming');
-  const r = { primer_msg: null, lorenzo_resp: null, derivado: null, asesor: null, asesor_resp: null, ultimo_in: null, ultimo_out: null, esperando: null, msgs_in: entrantes.length, msgs_lorenzo: 0, msgs_asesor: 0, seguimientos: 0, origen: null, canal: null, ultimo_msg: null };
+  const r = { primer_msg: null, lorenzo_resp: null, derivado: null, asesor: null, asesor_resp: null, ultimo_in: null, ultimo_out: null, esperando: null, msgs_in: entrantes.length, msgs_lorenzo: 0, msgs_asesor: 0, seguimientos: 0, origen: null, canal: null, ultimo_msg: null, ult_asesor_txt: null, ult_asesor_at: null };
   if (ms.length) { r.ultimo_msg = iso(t(ms[ms.length - 1])); r.canal = String(ms[0].channelId || ''); }
   r.msgs_lorenzo = ms.filter((m) => src(m) === 'ai_agent').length;
   r.msgs_asesor = ms.filter((m) => src(m) === 'user').length;
+  const ua = ms.filter((m) => src(m) === 'user').pop();
+  if (ua) {
+    const mm = ua.message || {};
+    const txt = mm.text || (/template/i.test(mm.type || '') ? `[Plantilla${mm.template && mm.template.name ? ' ' + mm.template.name : ''}]` : mm.attachment && mm.attachment.type ? `[Archivo: ${mm.attachment.type}]` : mm.type ? `[${mm.type}]` : '');
+    r.ult_asesor_txt = String(txt).replace(/\s+/g, ' ').trim().slice(0, 500) || null;
+    r.ult_asesor_at = iso(t(ua));
+  }
   r.seguimientos = ms.filter((m) => src(m) === 'workflow' && m.sender.workflowId === FLUJO_SEGUIMIENTO).length;
   // Origen del chat
   const primero = ms[0];
@@ -216,9 +225,9 @@ export async function sincronizarMarketing(env, { forzar = false, maxContactos =
       const d = await rio(env, `/contact/id:${contacto}/message/list?limit=100`);
       const r = resumirMensajes(d.items || [], usuarios);
       await env.DB.prepare(`UPDATE mkt_chats SET origen=?, canal=?, primer_msg=?, lorenzo_resp=?, derivado=?, asesor=?, asesor_resp=?, ultimo_in=?, ultimo_out=?, esperando=?,
-        msgs_in=?, msgs_lorenzo=?, msgs_asesor=?, seguimientos=?, ultimo_msg=?, revisado=?, sucio=0 WHERE contacto=?`)
+        msgs_in=?, msgs_lorenzo=?, msgs_asesor=?, seguimientos=?, ultimo_msg=?, ult_asesor_txt=?, ult_asesor_at=?, revisado=?, sucio=0 WHERE contacto=?`)
         .bind(r.origen, r.canal, r.primer_msg, r.lorenzo_resp, r.derivado, r.asesor, r.asesor_resp, r.ultimo_in, r.ultimo_out, r.esperando,
-          r.msgs_in, r.msgs_lorenzo, r.msgs_asesor, r.seguimientos, r.ultimo_msg, new Date().toISOString(), contacto).run();
+          r.msgs_in, r.msgs_lorenzo, r.msgs_asesor, r.seguimientos, r.ultimo_msg, r.ult_asesor_txt, r.ult_asesor_at, new Date().toISOString(), contacto).run();
       out.revisados++;
     } catch (e) {
       out.errores++;
@@ -361,6 +370,7 @@ function dur(min) {
 }
 const fCorta = (s) => { if (!s) return ''; const ms = Date.parse(s), l = local(ms); return diaMes(ms) + ', ' + dd(l.getUTCHours()) + ':' + dd(l.getUTCMinutes()); };
 const kpi = (v, t, extra = '', tono = '') => `<div class="kpi"${tono ? ` style="border-color:${tono}"` : ''}><b>${v}</b><span>${t}</span>${extra ? `<small>${extra}</small>` : ''}</div>`;
+const corto = (t, n) => (String(t).length > n ? String(t).slice(0, n - 1) + '…' : String(t));
 const semaforo = (minHab) => (minHab == null ? '' : minHab <= 15 ? 'ok' : minHab <= 60 ? 'wait' : 'no');
 
 // Une cada chat con reuniones, presenciales y simulaciones (por correo o teléfono).
@@ -633,9 +643,18 @@ function seccionChats(d) {
     return `<span class="pill ${est}">${r.tipo === 'presencial' ? 'Presencial' : 'Brevo'} ${esc(fCorta(r.inicio))}</span>`;
   };
   return `<h2>Chats uno por uno (${ch.length})</h2><p class="sub">Todos los chats del período con su recorrido. Busca por nombre, asesor, origen o etapa.</p>
-<div class="barra"><input id="buscar" placeholder="Buscar" style="max-width:340px"></div>
-<div class="tabla"><table><thead><tr><th>Primer mensaje</th><th>Persona</th><th>Origen</th><th>Lorenzo</th><th>Derivado</th><th>Asesor</th><th>1ª respuesta asesor</th><th>Etapa</th><th>Reunión</th><th>Estado</th></tr></thead><tbody>
-${ch.map((c) => `<tr data-fila><td>${esc(fCorta(c.primer_msg))}${c.fueraHorario ? '<br><small style="color:var(--g)">sin asesor de turno</small>' : ''}</td><td><strong>${esc(c.nombre || '(sin nombre)')}</strong></td><td>${esc(c.origenTxt)}</td><td>${dur(c.tLorenzo)}</td><td>${c.derivado ? esc(fCorta(c.derivado)) : '—'}</td><td>${esc(c.responsable || '—')}</td><td>${c.tAsesorHab != null ? `<span class="pill ${semaforo(c.tAsesorHab)}">${dur(c.tAsesorHab)} háb.</span><br><small style="color:var(--g)">real ${dur(c.tAsesor)}</small>` : c.derivado ? '<span class="pill no">Sin respuesta</span>' : '—'}</td><td>${esc(c.etapa || '—')}</td><td>${reu(c)}</td><td>${c.invirtio ? '<span class="pill ok">Invirtió</span>' : c.esperando && c.esperaMin > 10 ? `<span class="pill wait">Espera ${dur(c.esperaMin)}</span>` : ''}</td></tr>`).join('')}</tbody></table></div>`;
+<div class="barra"><input id="buscarChats" type="search" placeholder="Buscar" style="max-width:340px"></div>
+<div class="tabla"><table id="tablaChats"><thead><tr><th>Primer mensaje</th><th>Persona</th><th>Origen</th><th>Lorenzo</th><th>Derivado</th><th>Asesor</th><th>1ª respuesta asesor</th><th>Último mensaje del asesor</th><th>Etapa</th><th>Reunión</th><th>Estado</th></tr></thead><tbody>
+${ch.map((c) => `<tr data-chat><td>${esc(fCorta(c.primer_msg))}${c.fueraHorario ? '<br><small style="color:var(--g)">sin asesor de turno</small>' : ''}</td><td><strong>${esc(c.nombre || '(sin nombre)')}</strong></td><td>${esc(c.origenTxt)}</td><td>${dur(c.tLorenzo)}</td><td>${c.derivado ? esc(fCorta(c.derivado)) : '—'}</td><td>${esc(c.responsable || '—')}</td><td>${c.tAsesorHab != null ? `<span class="pill ${semaforo(c.tAsesorHab)}">${dur(c.tAsesorHab)} háb.</span><br><small style="color:var(--g)">real ${dur(c.tAsesor)}</small>` : c.derivado ? '<span class="pill no">Sin respuesta</span>' : '—'}</td><td style="min-width:220px;max-width:340px">${c.ult_asesor_at ? `<small style="color:var(--g)">${esc(fCorta(c.ult_asesor_at))}</small><br><span title="${esc(c.ult_asesor_txt || '')}">${esc(corto(c.ult_asesor_txt || '(sin texto)', 140))}</span>` : '—'}</td><td>${esc(c.etapa || '—')}</td><td>${reu(c)}</td><td>${c.invirtio ? '<span class="pill ok">Invirtió</span>' : c.esperando && c.esperaMin > 10 ? `<span class="pill wait">Espera ${dur(c.esperaMin)}</span>` : ''}</td></tr>`).join('')}</tbody></table></div>
+<div id="pagChats" class="barra" style="justify-content:center;margin-top:12px"></div>
+<script>(function(){var POR=10,pag=1,q=document.getElementById('buscarChats'),filas=[].slice.call(document.querySelectorAll('#tablaChats tr[data-chat]')),nav=document.getElementById('pagChats');
+function vis(){var v=(q&&q.value||'').toLowerCase();return filas.filter(function(f){return !v||f.textContent.toLowerCase().indexOf(v)>-1})}
+function pinta(){var ok=vis(),n=Math.max(1,Math.ceil(ok.length/POR));if(pag>n)pag=n;filas.forEach(function(f){f.style.display='none'});ok.slice((pag-1)*POR,pag*POR).forEach(function(f){f.style.display=''});
+var h='',b=function(t,p,on,dis){return '<a href="#" class="chip'+(on?' on':'')+'" data-p="'+p+'"'+(dis?' style="opacity:.4;pointer-events:none"':'')+'>'+t+'</a>'};
+if(n>1){h+=b('← Anterior',pag-1,false,pag===1);var ini=Math.max(1,Math.min(pag-4,n-9)),fin=Math.min(n,ini+9);if(ini>1)h+=b('1',1)+(ini>2?'<span>…</span>':'');for(var i=ini;i<=fin;i++)h+=b(i,i,i===pag);if(fin<n)h+=(fin<n-1?'<span>…</span>':'')+b(n,n);h+=b('Siguiente →',pag+1,false,pag===n)}
+nav.innerHTML=h+'<small style="color:var(--g);margin-left:8px">'+(ok.length?((pag-1)*POR+1)+'–'+Math.min(pag*POR,ok.length)+' de '+ok.length:'Sin resultados')+'</small>'}
+nav.addEventListener('click',function(e){var a=e.target.closest('[data-p]');if(!a)return;e.preventDefault();pag=Number(a.getAttribute('data-p'));pinta();document.getElementById('tablaChats').scrollIntoView({behavior:'smooth',block:'start'})});
+if(q)q.addEventListener('input',function(){pag=1;pinta()});pinta()})();</script>`;
 }
 
 // Pestaña "Mis chats" del portal: cada asesor ve solo los chats de WhatsApp que atiende (respondió o tiene asignados);
