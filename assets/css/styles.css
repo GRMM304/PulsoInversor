@@ -2346,6 +2346,9 @@ iframe[title="Webchat Widget"]{z-index:2147483000!important}
 .nt-f1 img{height:auto}
 .nt-f2{grid-template-columns:1fr 1fr}.nt-f2 a{aspect-ratio:4/3}
 .nt-f3{grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr;aspect-ratio:16/10}.nt-f3 a:first-child{grid-row:1/3}
+.nt-f4{grid-template-columns:1fr 1fr}.nt-f4 a,.nt-f5 a,.nt-f6 a{aspect-ratio:4/3}
+.nt-f5{grid-template-columns:repeat(6,1fr)}.nt-f5 a{grid-column:span 2}.nt-f5 a:nth-child(-n+2){grid-column:span 3}
+.nt-f6{grid-template-columns:repeat(3,1fr)}
 .nt-texto{font-size:18px;line-height:1.7;color:var(--gray-900)}.nt-texto p{margin:0 0 20px}
 .nt-video{display:grid;grid-template-columns:minmax(0,340px) 1fr;gap:34px;align-items:center;margin:40px 0;padding:28px;background:var(--gray-100);border-radius:var(--radius-xl)}
 .nt-video-marco{aspect-ratio:9/16;border-radius:var(--radius-lg);overflow:hidden;background:#000;box-shadow:var(--shadow-soft)}
@@ -2357,6 +2360,7 @@ iframe[title="Webchat Widget"]{z-index:2147483000!important}
 .nt-sh{display:inline-flex;padding:8px 15px;border-radius:999px;border:1px solid var(--gray-200);background:#fff;font:inherit;font-size:14px;font-weight:750;color:var(--green-900);cursor:pointer}.nt-sh:hover{background:var(--gray-100)}
 .nt-previa{background:#FFF4CC;color:#7a5b00;text-align:center;font-weight:700;padding:10px 16px}
 @media (max-width:980px){.nt-grid{grid-template-columns:1fr 1fr}}
+@media (max-width:640px){.nt-f5,.nt-f6{grid-template-columns:1fr 1fr}.nt-f5 a,.nt-f5 a:nth-child(-n+2){grid-column:auto}.nt-f5 a:first-child{grid-column:1/3}}
 @media (max-width:640px){.nt-grid{grid-template-columns:1fr;gap:18px}.nt-video{grid-template-columns:1fr;padding:18px;gap:20px}.nt-video-marco{max-width:340px;width:100%;margin:auto}.nt-f3{grid-template-columns:1fr 1fr;grid-template-rows:auto auto;aspect-ratio:auto}.nt-f3 a{aspect-ratio:4/3}.nt-f3 a:first-child{grid-column:1/3;grid-row:auto;aspect-ratio:16/10}.nt-texto,.nt-video-texto{font-size:17px}}
 
 /* Noticias: portada con estética de portal de noticias (worker/noticias.js) */

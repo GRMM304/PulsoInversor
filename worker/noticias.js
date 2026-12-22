@@ -3,7 +3,7 @@
 //   · /noticias/<slug>        una noticia, sobre la plantilla noticia-plantilla.html (título, Open Graph y JSON-LD propios)
 //   · /noticias/medios/<id>   fotos y video (con Range para que el video se pueda adelantar en todos los navegadores)
 // Se publican desde el portal de asesores (/asesores?v=noticias, solo administradores).
-// Cada noticia: hasta 3 fotos, un video vertical opcional con su texto al lado y el texto de la noticia.
+// Cada noticia: hasta 6 fotos, un video vertical opcional con su texto al lado y el texto de la noticia.
 // Los datos van en D1 (tablas noticias y noticias_medios) y los archivos en Workers KV (NOTICIAS_KV), en partes de 5 MB.
 
 import { esc, SITIO, WHATSAPP } from './comun.js';
@@ -14,7 +14,7 @@ export const CATEGORIAS_NOTICIAS = [
   { k: 'blog', t: 'Blog' },
 ];
 const nombreCat = (k) => (CATEGORIAS_NOTICIAS.find((c) => c.k === k) || CATEGORIAS_NOTICIAS[0]).t;
-export const MAX_FOTOS = 3;
+export const MAX_FOTOS = 6;  // subido de 3 a 6 (22-dic-2026, noticia del desayuno con brokers)
 const MAX_FOTO_BYTES = 8 * 1024 * 1024;
 const MAX_VIDEO_BYTES = 150 * 1024 * 1024;
 const PARTE = 5 * 1024 * 1024;
