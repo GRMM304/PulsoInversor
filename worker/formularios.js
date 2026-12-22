@@ -3,9 +3,8 @@
 // Meta avisa cada respuesta de formulario al mismo webhook de la app de Meta (/api/meta-comentarios, campo "leadgen"
 // de la página). Por cada respuesta (pedido de la usuaria 2026-12-11):
 //   1) Se guarda en D1 (tabla formularios) → pestaña "Formularios" del portal de asesores.
-//   2) Match con el asesor igual que el simulador: por edad (Renato hasta el corte, Pamela desde el corte) y Jessica
-//      en su turno (hábiles 18:00–23:59, fines de semana y festivos). Sin edad en el formulario → Lorenzo pregunta la
-//      edad (plantilla pulso_formulario_meta_edad) y deriva, como se hacía a mano.
+//   2) Asesor: desde el 22-dic-2026 todos los formularios, a cualquier hora, van a Jessica Valenzuela (antes: por edad
+//      y turno, y sin edad Lorenzo preguntaba la edad con pulso_formulario_meta_edad).
 //   3) respond.io: contacto con etiqueta "Formulario Meta", conversación asignada al asesor y WhatsApp al lead con la
 //      plantilla PLANTILLA_ASESOR (solo si está aprobada; mientras no lo esté, el asesor recibe el aviso y escribe él).
 //   4) Correo al asesor con los datos del formulario.
@@ -16,7 +15,7 @@
 // token de la página con permiso leads_retrieval; la página suscrita a la app con el campo leadgen (botón en el portal).
 
 import { VERSION } from './meta.js';
-import { ASESORES, asesoresPara, enTurnoJessica, brevo, plantilla, P, boton, esc, DEFAULT_SENDER, SITIO } from './comun.js';
+import { ASESORES, brevo, plantilla, P, boton, esc, DEFAULT_SENDER, SITIO } from './comun.js';
 import { telefonoChile, CANAL_WHATSAPP, USUARIO_LORENZO } from './respondio.js';
 
 export const PLANTILLA_ASESOR = 'pulso_formulario_asesor';
@@ -111,11 +110,27 @@ async function rio(env, metodo, ruta, cuerpo) {
   if (!r.ok) throw new Error(`respond.io ${metodo} ${ruta.split('/').slice(0, 3).join('/')} ${r.status}: ${t.slice(0, 200)}`);
   try { return JSON.parse(t); } catch (e) { return {}; }
 }
+// Nota interna en la conversación de respond.io con las respuestas del formulario, para que el asesor las vea en el chat
+// (pedido de la usuaria, 22-dic-2026). Los comentarios solo los ve el equipo, no la persona.
+function notaFormulario(base, respuestas) {
+  const fecha = new Date(base.creado).toLocaleString('es-CL', { timeZone: 'America/Santiago', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const lineas = respuestas.filter(([n]) => !/^formulario meta$/i.test(n)).map(([n, v]) => `• ${n.replace(/_/g, ' ')}: ${v}`);
+  return [`Formulario de Meta (${fecha})`, base.form_nombre ? `Formulario: ${base.form_nombre}` : '', base.ad_nombre ? `Anuncio: ${base.ad_nombre}` : '', '', ...lineas].filter((x, i) => x || i === 3).join('\n').slice(0, 1800);
+}
 let cachePlantillas = null;
 export async function plantillasAprobadas(env) {
   if (cachePlantillas && Date.now() - cachePlantillas.t < 10 * 60e3) return cachePlantillas.v;
-  const d = await rio(env, 'GET', `/space/channel/${CANAL_WHATSAPP}/template`);
-  const v = new Map(((d && d.items) || []).filter((t) => t.status === 'approved').map((t) => [t.name, t.languageCode || 'es_CL']));
+  // respond.io entrega las plantillas por páginas (10 por defecto): se recorren todas.
+  const items = [];
+  let ruta = `/space/channel/${CANAL_WHATSAPP}/template?limit=100`;
+  for (let i = 0; ruta && i < 10; i++) {
+    const d = await rio(env, 'GET', ruta);
+    const lote = (d && d.items) || [];
+    items.push(...lote);
+    const sig = lote.length && d.pagination && d.pagination.next;
+    ruta = sig ? sig.replace(RIO, '') : null;
+  }
+  const v = new Map(items.filter((t) => t.status === 'approved').map((t) => [t.name, t.languageCode || 'es_CL']));
   cachePlantillas = { t: Date.now(), v };
   return v;
 }
@@ -140,7 +155,6 @@ export async function procesarLead(env, leadgenId, { historico = false } = {}) {
     return { error: e.message };
   }
   const c = leerCampos(lead.field_data);
-  const edadNum = edadDesdeTexto(c.edad);
   const fono = telefonoChile(c.telefono);
   const base = {
     creado: lead.created_time ? new Date(lead.created_time).toISOString() : ahora, form_id: lead.form_id || '', form_nombre: await nombreFormulario(env, lead.form_id),
@@ -157,8 +171,8 @@ export async function procesarLead(env, leadgenId, { historico = false } = {}) {
   }
 
   // Match (igual que el simulador). Sin edad y fuera del turno de Jessica → Lorenzo pregunta la edad y deriva.
-  const turno = enTurnoJessica(Date.now());
-  const persona = turno || edadNum != null ? asesoresPara(edadNum || 0, Date.now())[0] : null;
+  // Desde el 22-dic-2026 (pedido de la usuaria): todos los formularios, a cualquier hora, van a Jessica Valenzuela.
+  const persona = ASESORES.find((g) => g.turno).personas[0];
   const asesor = persona ? persona.nombre : 'Lorenzo';
   const pasos = [];
   let estado = 'asignado', detalle = '';
@@ -173,6 +187,7 @@ export async function procesarLead(env, leadgenId, { historico = false } = {}) {
         // Ya conversa con alguien del equipo: no se reasigna ni se le escribe de nuevo.
         const quien = [actual.assignee.firstName, actual.assignee.lastName].filter(Boolean).join(' ');
         await rio(env, 'POST', `/contact/${id}/tag`, [ETIQUETA]).catch(() => {});
+        await rio(env, 'POST', `/contact/${id}/comment`, { text: notaFormulario(base, c.respuestas) }).catch((e) => console.error('formulario nota', e.message));
         await guardar({ ...base, asesor: quien || asesor, contacto: String(actual.id || ''), estado: 'ya_en_conversacion', detalle: `Ya estaba en conversación con ${quien || 'otra persona'} en respond.io: no se reasignó ni se le escribió.` });
         await avisoAsesor(env, { ...base, asesor: quien }, 'ya_en_conversacion').catch((e) => console.error('formulario aviso', e.message));
         return { ok: true, estado: 'ya_en_conversacion' };
@@ -183,6 +198,7 @@ export async function procesarLead(env, leadgenId, { historico = false } = {}) {
       });
       pasos.push('contacto');
       await rio(env, 'POST', `/contact/${id}/tag`, [ETIQUETA]).then(() => pasos.push('etiqueta'), (e) => console.error('formulario etiqueta', e.message));
+      await rio(env, 'POST', `/contact/${id}/comment`, { text: notaFormulario(base, c.respuestas) }).then(() => pasos.push('nota'), (e) => console.error('formulario nota', e.message));
       const aprobadas = await plantillasAprobadas(env);
       const nombrePila = partes[0] || 'Hola';
       if (persona && aprobadas.has(PLANTILLA_ASESOR)) {
@@ -245,6 +261,27 @@ export async function reintentarFormularios(env) {
   const ids = (r.results || []).map((x) => x.leadgen_id);
   for (const id of ids) await procesarLead(env, id).catch((e) => console.error('formulario reintento', id, e.message));
   return ids.length ? { reintentados: ids.length } : null;
+}
+
+// Cron cada 5 min: respaldo del webhook (22-dic-2026). Meta no está entregando los avisos «leadgen», así que se
+// revisan los formularios activos y toda respuesta de los últimos 2 días que no esté en el consolidado se procesa
+// completa (match con asesor, respond.io, WhatsApp y aviso), igual que si hubiera llegado por el webhook.
+export async function buscarNuevosFormularios(env) {
+  if (!env.META_PAGE_TOKEN || !env.META_PAGE_ID) return null;
+  await tablaFormularios(env);
+  const desde = Math.floor((Date.now() - 2 * 864e5) / 1000);
+  const forms = ((await graph(env, `${env.META_PAGE_ID}/leadgen_forms?fields=id,status&limit=100`)).data || []).filter((f) => f.status === 'ACTIVE');
+  let nuevos = 0;
+  for (const f of forms) {
+    const d = await graph(env, `${f.id}/leads?fields=id&limit=100&filtering=${encodeURIComponent(JSON.stringify([{ field: 'time_created', operator: 'GREATER_THAN', value: desde }]))}`);
+    for (const l of d.data || []) {
+      const ya = await env.DB.prepare('SELECT 1 FROM formularios WHERE leadgen_id = ?').bind(String(l.id)).first();
+      if (ya) continue;
+      nuevos++;
+      await procesarLead(env, String(l.id)).catch((e) => console.error('formulario nuevo', l.id, e.message));
+    }
+  }
+  return nuevos ? { nuevos } : null;
 }
 
 /* ---------- Diagnóstico y configuración (portal, solo administradores) ---------- */

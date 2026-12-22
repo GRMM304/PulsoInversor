@@ -41,7 +41,7 @@ async function docDrive(id, ruta, cab, ctx) {
   return new Response(r.body, { status: 200, headers: h });
 }
 import { sincronizarMarketing, actualizarFuentes } from './marketing.js';
-import { reintentarFormularios } from './formularios.js';
+import { reintentarFormularios, buscarNuevosFormularios } from './formularios.js';
 import { rescatarLeads } from './rescate.js';
 import { DOMINIO_BROKERS, DOMINIO_ANTIGUO, postularBroker } from './brokers.js';
 import { eventoMeta, datosWeb } from './meta.js';
@@ -592,7 +592,7 @@ export default {
     ctx.waitUntil(rescatarLeads(env).then((r) => { if (r) console.log('rescate', JSON.stringify(r)); }).catch((e) => console.error('rescate', e)));
     // Secuencia de correos de la campaña de la base (worker/secuencia.js): cada minuto envía los pasos que vencieron.
     ctx.waitUntil(procesarSecuencia(env).then((r) => { if (r) console.log('secuencia', JSON.stringify(r)); }).catch((e) => console.error('secuencia', e)));
-    if (new Date().getUTCMinutes() % 5 === 3) ctx.waitUntil(reintentarFormularios(env).then((r) => { if (r) console.log('formularios', JSON.stringify(r)); }).catch((e) => console.error('formularios', e)));
+    if (new Date().getUTCMinutes() % 5 === 3) ctx.waitUntil(buscarNuevosFormularios(env).catch((e) => { console.error('formularios nuevos', e.message); return null; }).then((n) => { if (n) console.log('formularios', JSON.stringify(n)); return reintentarFormularios(env); }).then((r) => { if (r) console.log('formularios', JSON.stringify(r)); }).catch((e) => console.error('formularios', e)));
   },
 };
 
