@@ -20,6 +20,7 @@
 // Ningún texto público menciona a Red Capital (regla de la usuaria).
 import { esc, WHATSAPP, json, brevo, plantilla, P, bloqueResumen, ASESORES, GRUPO_TURNO, DEFAULT_SENDER } from './comun.js';
 import { telefonoChile } from './respondio.js';
+import { PIEZAS } from './secuencia.js';
 
 export const VERSION_TEXTO = 'v2 · 2026-12-18 (Pulso Inversor y Grupo MatchMaking)';
 export const BOTON_SI = 'Sí, acepto y quiero conversar con un asesor';
@@ -393,6 +394,43 @@ const pill = (e) => { const [t, c] = ESTADOS[e] || [e || '—', '']; return `<sp
 const csv = (filas) => '﻿' + filas.map((f) => f.map((v) => { const s = String(v == null ? '' : v); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(';')).join('\n');
 const descarga = (nombre, contenido) => new Response(contenido, { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="${nombre}"`, 'cache-control': 'no-store' } });
 
+// Métricas por correo de la secuencia (pedido de la usuaria, 22-dic-2026: diferenciar cada correo y ver el total).
+// Cada evento se asigna a un correo: los de Brevo (entregado, abierto, rebotes, desuscritos) por el nombre de la
+// campaña; los clics en los botones /c/, aceptaciones, WhatsApp y avisos, al último correo que recibió esa persona
+// antes del evento. Se excluyen las personas de prueba (modo 'prueba' en la secuencia).
+const ORDEN_PIEZAS = ['01', '02', '05', '03', '06', '04', '04B'];
+const T_CLIC = "'clic_correo','clic_herramienta','acepto_clic','vio_baja'";
+const SIN_PRUEBA = "codigo NOT IN (SELECT codigo FROM cons_secuencia WHERE modo = 'prueba')";
+const cuenta = (tipos) => `COUNT(DISTINCT CASE WHEN tipo IN (${tipos}) THEN codigo END)`;
+const COLS = [['entregado', "'entregado'"], ['abrio', "'abierto'," + T_CLIC], ['clic', T_CLIC], ['acepto_clic', "'acepto_clic'"], ['aviso_asesor', "'aviso_asesor'"],
+  ['whatsapp_vinculado', "'whatsapp_vinculado'"], ['rebote', "'rebote_duro','rebote_blando'"], ['baja', "'desuscrito','spam','rechazo'"], ['desuscrito', "'desuscrito'"], ['spam', "'spam'"], ['rechazo', "'rechazo'"]]
+  .map(([k, t]) => `${cuenta(t)} AS ${k}`).join(', ');
+const SQL_POR_CORREO = `WITH ev AS (
+  SELECT e.codigo, e.tipo, COALESCE(CASE ${ORDEN_PIEZAS.map((p) => `WHEN e.detalle LIKE '%${PIEZAS[p].nombre.replace(/'/g, "''")}%' THEN '${p}'`).join(' ')} END,
+    (SELECT v.pieza FROM cons_envios v WHERE v.codigo = e.codigo AND v.fecha <= e.fecha ORDER BY v.fecha DESC LIMIT 1)) AS pieza
+  FROM cons_eventos e
+  WHERE e.tipo IN ('entregado','abierto',${T_CLIC},'rebote_duro','rebote_blando','desuscrito','spam','rechazo','whatsapp_vinculado','aviso_asesor') AND e.${SIN_PRUEBA}
+), x AS (SELECT * FROM ev WHERE pieza IS NOT NULL)
+SELECT pieza, ${COLS} FROM x GROUP BY pieza UNION ALL SELECT 'TOTAL', ${COLS} FROM x`;
+const SQL_ENVIOS = `SELECT pieza, COUNT(*) enviado, COUNT(DISTINCT codigo) personas FROM cons_envios WHERE ${SIN_PRUEBA} GROUP BY pieza
+UNION ALL SELECT 'TOTAL', COUNT(*), COUNT(DISTINCT codigo) FROM cons_envios WHERE ${SIN_PRUEBA}`;
+
+function tablaPorCorreo(filas, envios) {
+  const m = {};
+  for (const r of [...filas, ...envios]) Object.assign((m[r.pieza] ||= {}), r);
+  const piezas = ORDEN_PIEZAS.filter((p) => m[p] && m[p].enviado);
+  if (!piezas.length) return '<p class="sub">Todavía no sale ningún correo de la secuencia.</p>';
+  const n = (v) => (v || 0).toLocaleString('es-CL');
+  const t = (a, b) => (b ? (Math.round(((a || 0) / b) * 1000) / 10).toLocaleString('es-CL') + '%' : '—');
+  const fila = (nombre, d, total) => `<tr${total ? ' style="font-weight:700;background:#F3F5F2"' : ''}><td>${nombre}</td><td>${n(d.enviado)}${total && d.personas ? `<br><small>a ${n(d.personas)} personas</small>` : ''}</td><td>${n(d.entregado)}</td>
+<td>${n(d.abrio)}<br><small>${t(d.abrio, d.entregado)}</small></td><td>${n(d.clic)}<br><small style="white-space:nowrap">CTR ${t(d.clic, d.entregado)}<br>CTOR ${t(d.clic, d.abrio)}</small></td>
+<td>${n(d.acepto_clic)}</td><td>${n(d.aviso_asesor)}</td><td>${n(d.whatsapp_vinculado)}</td><td>${n(d.rebote)}</td><td>${n(d.baja)}<br><small style="white-space:nowrap">${n(d.desuscrito)} desuscritos<br>${n(d.spam)} spam · ${n(d.rechazo)} no aceptó</small></td></tr>`;
+  return `<div class="tabla"><table><tr><th>Correo</th><th>Enviados</th><th>Entregados</th><th>Abrieron</th><th>Clics</th><th>Aceptaron</th><th>Alta intención</th><th>WhatsApp</th><th>Rebotes</th><th>Bajas</th></tr>
+${piezas.map((p) => fila(`<strong>${esc(PIEZAS[p].nombre)}</strong><br><small>«${esc(PIEZAS[p].asunto.replace(/\{\{[^}]*\}\}/g, 'Nombre'))}»</small>`, m[p])).join('')}
+${fila('Total campaña<br><small>personas distintas</small>', m.TOTAL || {}, true)}</table></div>
+<p class="sub" style="margin-top:8px">Aperturas, entregas, rebotes y bajas se asignan por la campaña de Brevo; los clics en los botones, aceptaciones, WhatsApp y avisos, al último correo que recibió la persona antes de hacerlos. En el total cada persona cuenta una vez aunque haya abierto varios correos. Las aperturas son referenciales: los iPhone las marcan solos. Sin las personas de prueba.</p>`;
+}
+
 const SQL_RECEPTIVOS = "SELECT codigo FROM cons_eventos WHERE tipo IN ('clic_correo','acepto_clic','clic_herramienta','vio_baja','acepto_whatsapp','confirmo') UNION SELECT codigo FROM cons_eventos WHERE tipo = 'abierto' GROUP BY codigo HAVING COUNT(DISTINCT detalle) >= 2";
 
 export async function rutaConsentimientoAdmin(request, env, url, yo) {
@@ -470,6 +508,7 @@ export async function vistaConsentimientos(env, url) {
     env.DB.prepare(`SELECT COUNT(*) n FROM (${SQL_RECEPTIVOS})`).first(),
     env.DB.prepare("SELECT detalle, COUNT(DISTINCT codigo) n FROM cons_eventos WHERE tipo = 'clic_herramienta' GROUP BY detalle ORDER BY n DESC LIMIT 8").all(),
   ]);
+  const porCorreo = await Promise.all([env.DB.prepare(SQL_POR_CORREO).all(), env.DB.prepare(SQL_ENVIOS).all()]).then(([a, b]) => tablaPorCorreo(a.results || [], b.results || []), (e) => `<p class="sub">No se pudieron calcular las métricas por correo (${esc(e.message)}).</p>`);
   const tasa = (a, b) => (b ? (Math.round((a / b) * 1000) / 10).toLocaleString('es-CL') + '%' : '—');
   const c = Object.fromEntries((porEstado.results || []).map((x) => [x.estado, x.n]));
   const total = Object.values(c).reduce((a, b) => a + b, 0);
@@ -488,6 +527,8 @@ ${msg ? `<div class="aviso">${esc(msg)}</div>` : ''}
 <h2>Clics</h2>
 <div class="kpis">${k(entregados.n || 0, 'Correos entregados', 'personas distintas')}<div class="kpi"><b>${tasa(clicadores.n || 0, entregados.n || 0)}</b><span>Tasa de clics (CTR)</span><small>clics sobre entregados · ${clicadores.n || 0} personas</small></div><div class="kpi"><b>${tasa(clicadores.n || 0, abrieron.n || 0)}</b><span>Clics sobre aperturas (CTOR)</span><small>referencia de la reunión: 1–3% esperado, 4% muy bueno</small></div>${k(receptivos.n || 0, 'Base receptiva', 'abrió 2 o más correos o hizo clic')}</div>
 ${(herramientas.results || []).length ? `<p class="sub" style="margin-top:12px"><strong>Herramientas más usadas:</strong> ${(herramientas.results || []).map((h) => esc(h.detalle) + ' (' + h.n + ')').join(' · ')}</p>` : ''}
+<h2>Por correo</h2>
+${porCorreo}
 <h2>Buscar</h2>
 <form class="barra" method="get" action="/asesores"><input type="hidden" name="v" value="consentimientos"><input name="q" value="${esc(q)}" placeholder="Correo, nombre, teléfono, RUT o código" style="max-width:340px">
 <select name="estado" style="width:auto"><option value="">Todos los estados</option>${Object.entries(ESTADOS).map(([e, [t]]) => `<option value="${e}"${e === est ? ' selected' : ''}>${t} (${c[e] || 0})</option>`).join('')}</select><button class="btn p peq">Buscar</button></form>
