@@ -58,8 +58,6 @@ fbq('track','ViewContent',{content_name:'Programa Brokers',content_category:'Bro
 .so-beneficios{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
 .so-beneficios .card h3{font-size:18px;margin:12px 0 8px}
 .so-beneficios .card p{margin:0;color:var(--gray-700);font-size:15px}
-.so-perfiles{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:8px}
-.so-perfiles span{background:#fff;border:1px solid var(--gray-200);border-radius:999px;padding:9px 16px;font-weight:600;color:var(--green-900);font-size:15px}
 .so-estrategias{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
 .so-estrategias .card strong{display:block;font-size:18px;color:var(--green-900);margin-bottom:6px}
 .so-estrategias .card p{margin:0;color:var(--gray-700);font-size:15px}
@@ -154,6 +152,17 @@ fbq('track','ViewContent',{content_name:'Programa Brokers',content_category:'Bro
   </div>
 </div></section>
 
+<section class="section section-soft"><div class="container" style="max-width:860px">
+  <div class="title center"><span class="eyebrow">Cómo funciona</span><h2>Tres pasos a tu primera comisión</h2></div>
+  <ol class="pasos">
+    <li><span class="paso-n">1</span><div><strong>Dejas tus datos</strong><p>Un minuto.</p></div></li>
+    <li><span class="paso-n">2</span><div><strong>Te capacitamos y firmamos</strong><p>Conoces el modelo; comisiones y plazos quedan por escrito.</p></div></li>
+    <li><span class="paso-n">3</span><div><strong>Refieres y cobras</strong><p>Nosotros acompañamos a tu cliente hasta la firma.</p></div></li>
+  </ol>
+  <p style="text-align:center;margin-top:28px"><a class="btn btn-primary btn-xl" href="#postula">Quiero postular</a></p>
+</div></section>
+
+
 <section class="section"><div class="container">
   <div class="title center"><span class="eyebrow">Por qué Pulso</span><h2>Libertad para trabajar. Respaldo para cerrar.</h2></div>
   <div class="so-beneficios">
@@ -164,12 +173,6 @@ fbq('track','ViewContent',{content_name:'Programa Brokers',content_category:'Bro
   </div>
 </div></section>
 
-<section class="section section-soft"><div class="container" style="max-width:980px">
-  <div class="title center"><h2>¿Tus clientes te preguntan dónde poner su dinero?</h2>
-  <p class="lead">Ahora tienes una respuesta. El programa es para ejecutivos comerciales:</p></div>
-  <div class="so-perfiles"><span>Brokers</span><span>Ejecutivos bancarios</span><span>Asesores financieros</span><span>Planificadores patrimoniales</span><span>Corredores de seguros</span><span>Otros ejecutivos comerciales</span></div>
-</div></section>
-
 <section class="section"><div class="container" style="max-width:1080px">
   <div class="title center"><span class="eyebrow">Lo que ofreces</span><h2>Tres estrategias. Un respaldo: propiedades.</h2></div>
   <div class="so-estrategias">
@@ -177,18 +180,32 @@ fbq('track','ViewContent',{content_name:'Programa Brokers',content_category:'Bro
     <div class="card"><strong>Producción de Capital</strong><p>Patrimonio en propiedades desde 2.000 UF.</p></div>
     <div class="card"><strong>Arquitectura de Capital</strong><p>Una estrategia a medida para todo el patrimonio.</p></div>
   </div>
-  <div class="so-cifra"><b>Más de $7.300 millones</b><span>en propiedades respaldando operaciones</span></div>
 </div></section>
 
-<section class="section section-soft"><div class="container" style="max-width:860px">
-  <div class="title center"><span class="eyebrow">Cómo funciona</span><h2>Tres pasos a tu primera comisión</h2></div>
-  <ol class="pasos">
-    <li><span class="paso-n">1</span><div><strong>Dejas tus datos</strong><p>Un minuto.</p></div></li>
-    <li><span class="paso-n">2</span><div><strong>Te capacitamos y firmamos</strong><p>Conoces el modelo; comisiones y plazos quedan por escrito.</p></div></li>
-    <li><span class="paso-n">3</span><div><strong>Refieres y cobras</strong><p>Nosotros acompañamos a tu cliente hasta la firma.</p></div></li>
-  </ol>
-  <p style="text-align:center;margin-top:28px"><a class="btn btn-primary btn-xl" href="#postula">Quiero postular</a></p>
-</div></section>
+<!-- 22-dic-2026: copia de la sección de propiedades de /garantias-y-documentos (pedido de la usuaria). -->
+<section class="port-section port-light" id="propiedades">
+  <div class="container port-intro">
+    <span class="eyebrow">El respaldo detrás de nuestras operaciones</span>
+    <h2 class="port-title">Actualmente contamos con más de <span class="port-num">$<span data-count="7300" data-when-visible>7.300</span> millones</span> listos para estructurar tu garantía</h2>
+  </div>
+  <div class="marquee" aria-label="Propiedades del portafolio">
+    <div class="marquee-track"><article class="prop-card"><div class="prop-img" role="img" aria-label="Casa en La Laja, Puerto Varas" style="background-image:url(/assets/img/portafolio/puerto-varas.jpg)"></div>
+      <div class="prop-info"><span class="prop-city">Puerto Varas</span><span class="prop-type">Casa</span></div></article><article class="prop-card"><div class="prop-img" role="img" aria-label="Casa en Pingueral, Tomé" style="background-image:url(/assets/img/portafolio/tome.jpg)"></div>
+      <div class="prop-info"><span class="prop-city">Tomé</span><span class="prop-type">Casa</span></div></article><article class="prop-card"><div class="prop-img" role="img" aria-label="Casa en Camino del Bollenar, Lo Barnechea" style="background-image:url(/assets/img/portafolio/lo-barnechea.jpg)"></div>
+      <div class="prop-info"><span class="prop-city">Lo Barnechea</span><span class="prop-type">Casa</span></div></article><article class="prop-card"><div class="prop-img" role="img" aria-label="Terreno en El Retiro, Loncoche" style="background-image:url(/assets/img/portafolio/loncoche.jpg)"></div>
+      <div class="prop-info"><span class="prop-city">Loncoche</span><span class="prop-type">Terreno</span></div></article><article class="prop-card"><div class="prop-img" role="img" aria-label="Casa en Las Quemas, Osorno" style="background-image:url(/assets/img/portafolio/osorno.jpg)"></div>
+      <div class="prop-info"><span class="prop-city">Osorno</span><span class="prop-type">Casa</span></div></article><article class="prop-card"><div class="prop-img" role="img" aria-label="Departamento en Patricio Lynch, Quinta Normal" style="background-image:url(/assets/img/portafolio/quinta-normal.jpg)"></div>
+      <div class="prop-info"><span class="prop-city">Quinta Normal</span><span class="prop-type">Departamento</span></div></article><article class="prop-card"><div class="prop-img" role="img" aria-label="Departamento en Santa Amalia, La Florida" style="background-image:url(/assets/img/portafolio/la-florida.jpg)"></div>
+      <div class="prop-info"><span class="prop-city">La Florida</span><span class="prop-type">Departamento</span></div></article><div class="marquee-dup" aria-hidden="true"><article class="prop-card"><div class="prop-img" role="img" aria-label="Casa en La Laja, Puerto Varas" style="background-image:url(/assets/img/portafolio/puerto-varas.jpg)"></div>
+      <div class="prop-info"><span class="prop-city">Puerto Varas</span><span class="prop-type">Casa</span></div></article><article class="prop-card"><div class="prop-img" role="img" aria-label="Casa en Pingueral, Tomé" style="background-image:url(/assets/img/portafolio/tome.jpg)"></div>
+      <div class="prop-info"><span class="prop-city">Tomé</span><span class="prop-type">Casa</span></div></article><article class="prop-card"><div class="prop-img" role="img" aria-label="Casa en Camino del Bollenar, Lo Barnechea" style="background-image:url(/assets/img/portafolio/lo-barnechea.jpg)"></div>
+      <div class="prop-info"><span class="prop-city">Lo Barnechea</span><span class="prop-type">Casa</span></div></article><article class="prop-card"><div class="prop-img" role="img" aria-label="Terreno en El Retiro, Loncoche" style="background-image:url(/assets/img/portafolio/loncoche.jpg)"></div>
+      <div class="prop-info"><span class="prop-city">Loncoche</span><span class="prop-type">Terreno</span></div></article><article class="prop-card"><div class="prop-img" role="img" aria-label="Casa en Las Quemas, Osorno" style="background-image:url(/assets/img/portafolio/osorno.jpg)"></div>
+      <div class="prop-info"><span class="prop-city">Osorno</span><span class="prop-type">Casa</span></div></article><article class="prop-card"><div class="prop-img" role="img" aria-label="Departamento en Patricio Lynch, Quinta Normal" style="background-image:url(/assets/img/portafolio/quinta-normal.jpg)"></div>
+      <div class="prop-info"><span class="prop-city">Quinta Normal</span><span class="prop-type">Departamento</span></div></article><article class="prop-card"><div class="prop-img" role="img" aria-label="Departamento en Santa Amalia, La Florida" style="background-image:url(/assets/img/portafolio/la-florida.jpg)"></div>
+      <div class="prop-info"><span class="prop-city">La Florida</span><span class="prop-type">Departamento</span></div></article></div></div>
+  </div>
+</section>
 
 <!-- 18-dic-2026: fotos del desayuno con brokers (3-dic-2026), pedido de la usuaria. Originales en Documents/Pulso Inversor/Desayuno Brokers. -->
 <section class="section so-comunidad"><div class="container">
