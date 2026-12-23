@@ -6,6 +6,7 @@
 // En el portal de asesores: pestaña «Brokers» (administradores y marketing) con búsqueda y CSV.
 import { brevo, plantilla, P, boton, bloqueResumen, DEFAULT_SENDER, WHATSAPP, esc } from './comun.js';
 import { telefonoChile } from './respondio.js';
+import { eventoMeta, datosWeb } from './meta.js';
 
 export const DOMINIO_BROKERS = 'brokers.pulsoinversor.cl';
 export const DOMINIO_ANTIGUO = 'socios.pulsoinversor.cl';
@@ -47,6 +48,8 @@ export async function postularBroker(request, env, ctx) {
   const tareas = Promise.all([
     avisos(env, s).catch((e) => console.error('brokers aviso', e.message)),
     respondIo(env, s).catch((e) => console.error('brokers respond.io', e.message)),
+    // Meta (API de conversiones): el mismo Lead que envió el navegador, con el mismo ID para no duplicarlo.
+    eventoMeta(env, { nombreEvento: 'Lead', eventoId: 'broker-' + id, web: datosWeb(request, d.pagina), persona: { email, telefono: tel, nombre }, datos: { content_name: 'Programa ejecutivos comerciales', content_category: 'Brokers' } }),
   ]);
   if (ctx && ctx.waitUntil) ctx.waitUntil(tareas); else await tareas;
   return json({ ok: true, evento: 'broker-' + id });

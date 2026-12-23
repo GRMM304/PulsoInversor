@@ -28,7 +28,9 @@
 <script>
 !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
 fbq('init','4384764601785320');fbq('track','PageView');
-fbq('track','ViewContent',{content_name:'Programa Brokers',content_category:'Brokers'});
+// ViewContent solo cuando hay interés (baja la mitad, se queda 15 s o empieza el formulario): público para remarketing.
+(function(){var listo=false;function vc(){if(listo)return;listo=true;try{fbq('track','ViewContent',{content_name:'Programa ejecutivos comerciales',content_category:'Brokers'});}catch(e){}}
+setTimeout(vc,15000);addEventListener('scroll',function(){if(scrollY+innerHeight>document.documentElement.scrollHeight*0.5)vc();},{passive:true});window.pulsoInteres=vc;})();
 </script>
 <noscript><img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=4384764601785320&ev=PageView&noscript=1"/></noscript>
 <!-- End Meta Pixel Code -->
@@ -227,7 +229,7 @@ fbq('track','ViewContent',{content_name:'Programa Brokers',content_category:'Bro
   var q=new URLSearchParams(location.search),utm={};
   ['utm_source','utm_medium','utm_campaign','utm_content','utm_term','fbclid'].forEach(function(k){if(q.get(k))utm[k]=q.get(k).slice(0,120);});
   function medir(n,p){try{if(window.gtag)gtag('event',n,p||{});}catch(e){}}
-  var empezo=false;f.addEventListener('input',function(){if(!empezo){empezo=true;medir('brokers_form_inicio');}});
+  var empezo=false;f.addEventListener('input',function(){if(!empezo){empezo=true;medir('brokers_form_inicio');if(window.pulsoInteres)pulsoInteres();}});
   f.addEventListener('submit',function(e){
     e.preventDefault();err.style.display='none';
     var d={};new FormData(f).forEach(function(v,k){d[k]=String(v).trim();});
@@ -240,8 +242,8 @@ fbq('track','ViewContent',{content_name:'Programa Brokers',content_category:'Bro
     .then(function(j){
       f.style.display='none';document.getElementById('so-ok').style.display='block';
       var wa=document.getElementById('so-wa');wa.href='https://wa.me/56958792038?text='+encodeURIComponent('Hola, soy '+d.nombre+'. Postulé al Programa para ejecutivos comerciales de Pulso Inversor y quiero coordinar mi reunión.');
-      wa.addEventListener('click',function(){medir('brokers_whatsapp');});
-      try{fbq('track','Lead',{content_name:'Programa Brokers',content_category:'Brokers'},{eventID:j.evento});}catch(e){}
+      wa.addEventListener('click',function(){medir('brokers_whatsapp');try{fbq('track','Contact',{content_name:'WhatsApp postulación ejecutivos comerciales',content_category:'Brokers'});}catch(e){}});
+      try{fbq('track','Lead',{content_name:'Programa ejecutivos comerciales',content_category:'Brokers'},{eventID:j.evento});}catch(e){}
       medir('generate_lead',{formulario:'brokers'});
     }).catch(function(){b.disabled=false;b.textContent='Postula';err.textContent='No pudimos enviar tus datos. Intenta de nuevo o escríbenos a contacto@pulsoinversor.cl.';err.style.display='block';});
   });
