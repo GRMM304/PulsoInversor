@@ -25,7 +25,7 @@ export const DOCS = {
   'tasaciones/la-laja': '1_NfYkDpT7vgdW1CSlgnyxCANkxqC4Kfl',
   'tasaciones/larapinta': '1DHeEhXiq5srNTKJWgYP8IzCSjmnZAxhP',
   'tasaciones/las-quemas': '1VdPJWdQTpWzkbOPKsJ7IhhfeZyF0sNpL',
-  'tasaciones/merced': '1jG98GO-R8qScE09W_ELyeooy6wnoVHxL',
+  'tasaciones/merced': '1UkBdimiwt8NLan-F3rMRGPzPdZd3g9WO',
   'tasaciones/oxford': '1sq3PRRP2VkEFsIuGusAEqapH8Wvgwhwy',
   'tasaciones/patricio-lynch': '1tRbz0OIYovVIINIiAf2bGX4RBOhlbVT0',
   'tasaciones/pingueral': '1uecDlHDPG3B60dzyPEt610-qSrntR-Wf',
