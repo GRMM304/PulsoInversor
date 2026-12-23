@@ -19,6 +19,27 @@ import { DOCS, DOCS_GARANTIA } from './portafolio-docs.js';
 import { procesarSecuencia } from './secuencia.js';
 
 // PDF de Drive servido bajo portafolio.pulsoinversor.cl. Se guarda 1 hora en la caché de Cloudflare.
+// Tasaciones subidas directo al sitio (KV, clave 'tas:<propiedad>'), para las que no se pueden traer desde Drive.
+// Se suben con POST /api/tasacion?p=<propiedad> y el encabezado x-clave (su SHA-256 debe calzar con CLAVE_TAS_SHA).
+// La clave vive fuera del repo: ~/Documents/PulsoInversor-privado/clave-tasaciones.txt.
+const CLAVE_TAS_SHA = '4b61e9bed90e5ab779107438c781438a5d49560b8230bc1242d666e60120dc07';
+async function tasacionKV(env, slug, cab) {
+  const pdf = await env.NOTICIAS_KV.get('tas:' + slug, 'arrayBuffer');
+  if (!pdf) return null;
+  return new Response(pdf, { headers: { ...cab, 'content-type': 'application/pdf', 'content-disposition': `inline; filename="tasacion-${slug}.pdf"`, 'cache-control': 'public, max-age=3600' } });
+}
+async function subirTasacion(request, env, url) {
+  const clave = request.headers.get('x-clave') || '';
+  const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(clave)))].map(b => b.toString(16).padStart(2, '0')).join('');
+  if (request.method !== 'POST' || h !== CLAVE_TAS_SHA) return new Response('No autorizado', { status: 403 });
+  const slug = url.searchParams.get('p') || '';
+  if (!/^[a-z0-9-]{2,60}$/.test(slug)) return new Response('Propiedad inválida', { status: 400 });
+  const datos = await request.arrayBuffer();
+  if (datos.byteLength > 20 * 1024 * 1024 || new TextDecoder().decode(datos.slice(0, 5)) !== '%PDF-') return new Response('No es un PDF válido', { status: 400 });
+  await env.NOTICIAS_KV.put('tas:' + slug, datos);
+  return new Response('ok ' + slug + ' ' + datos.byteLength, { status: 200 });
+}
+
 async function docDrive(id, ruta, cab, ctx) {
   const cache = caches.default, clave = new Request('https://portafolio.pulsoinversor.cl/__doc/' + id);
   let r = await cache.match(clave);
@@ -396,14 +417,16 @@ export default {
         const h = new Headers(r.headers); h.set('x-robots-tag', cab['x-robots-tag']); h.set('cache-control', 'public, max-age=86400');
         return new Response(r.body, { status: r.status, headers: h });
       }
-      // Fichas web que se recalculan según la fecha (Garantías reales): /fichas/<propiedad>.
-      if (/^\/fichas\/[a-z0-9-]+$/.test(url.pathname)) {
+      // Fichas y tasaciones se ven dentro de la interfaz web (ficha.html): /fichas/<propiedad> y /tasaciones/<propiedad>.
+      if (/^\/(fichas|tasaciones)\/[a-z0-9-]+$/.test(url.pathname)) {
         const r = await env.ASSETS.fetch(new Request(new URL('/portafolio/ficha', url)));
         return new Response(r.body, { status: r.status, headers: { ...cab, 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' } });
       }
       if (url.pathname === '/api/consentimiento' && !libre) return consentimientoPortafolio(request, env, url, ctx);
       // Tasaciones y fichas que viven en Drive: se traen desde Drive y se muestran bajo esta dirección (ver portafolio-docs.js).
-      const doc = url.pathname.match(/^\/((?:tasaciones|fichas)\/[a-z0-9-]+)\.pdf$/);
+      if (url.pathname === '/api/tasacion') return subirTasacion(request, env, url);
+      const doc = url.pathname.match(/^\/((?:tasaciones|fichas)\/([a-z0-9-]+))\.pdf$/);
+      if (doc && doc[1].startsWith('tasaciones/')) { const kv = await tasacionKV(env, doc[2], cab); if (kv) return kv; }
       if (doc && DOCS[doc[1]]) return docDrive(DOCS[doc[1]], doc[1], cab, ctx);
       // Fichas en PDF de las propiedades (se abren en el navegador).
       if (/^\/fichas\/[a-z0-9-]+\.pdf$/.test(url.pathname)) {
@@ -481,7 +504,8 @@ export default {
         return new Response(r.body, { status: r.status, headers: { ...cab, 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' } });
       }
       // Tasaciones: se sirven desde este mismo dominio, nunca enlazando a Drive.
-      const tas = url.pathname.match(/^\/(tasaciones\/[a-z0-9-]+)\.pdf$/);
+      const tas = url.pathname.match(/^\/(tasaciones\/([a-z0-9-]+))\.pdf$/);
+      if (tas) { const kv = await tasacionKV(env, tas[2], cab); if (kv) return kv; }
       if (tas && DOCS_GARANTIA[tas[1]]) return docDrive(DOCS_GARANTIA[tas[1]], tas[1], cab, ctx);
       return new Response('No encontrado', { status: 404, headers: { ...cab, 'content-type': 'text/plain; charset=utf-8' } });
     }

@@ -199,16 +199,26 @@ const PDFS = {
   'castellon': ['Castellón', 7], 'garcia-h-mendoza': ['García H. Mendoza', 7], 'larapinta': ['Larapinta', 7],
   'camino-del-bollenar': ['Camino del Bollenar', 8], 'pingueral-hipoteca-inteligente': ['Pingueral Hipoteca Inteligente', 8], 'cacique-catrini': ['Cacique Catriñi', 8],
 };
-const P = !F && !S && PDFS[slug];
-const noEncontrada = () => { doc.innerHTML = '<div class="page"><div class="in"><h1>Ficha no encontrada</h1></div></div>'; ajustar(); };
+// Tasaciones: /tasaciones/<propiedad> muestra el PDF de la tasación en esta misma interfaz.
+const TAS = {
+  'amapolas': 'Amapolas', 'el-retiro': 'El Retiro', 'bombero-ramon-cornejo': 'Bombero Ramón Cornejo', 'cardenal-newman': 'Cardenal Newman',
+  'pingueral': 'Pingueral', '21-de-mayo': '21 de Mayo', 'la-laja': 'La Laja', 'castellon': 'Castellón', 'garcia-h-mendoza': 'García H. Mendoza',
+  'larapinta': 'Larapinta', 'camino-del-bollenar': 'Camino del Bollenar', 'cacique-catrini': 'Cacique Catriñi', 'elias-fernandez': 'Elías Fernández',
+  'oxford': 'Oxford', 'santa-amalia': 'Santa Amalia', 'merced': 'Merced', 'valparaiso': 'Valparaíso', 'las-quemas': 'Las Quemas',
+  'san-diego': 'San Diego', 'patricio-lynch': 'Patricio Lynch',
+};
+const ES_TAS = location.pathname.startsWith('/tasaciones/') || new URLSearchParams(location.search).get('t') === '1';
+const TIPO = ES_TAS ? 'Tasación' : 'Ficha', CARPETA = ES_TAS ? 'tasaciones' : 'fichas';
+const P = ES_TAS ? (TAS[slug] && [TAS[slug]]) : (!F && !S && PDFS[slug]);
+const noEncontrada = () => { doc.innerHTML = '<div class="page"><div class="in"><h1>' + TIPO + ' no encontrada</h1></div></div>'; ajustar(); };
 const cargarScript = src => new Promise((ok, mal) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = mal; document.head.appendChild(s); });
 
 async function mostrarPDF() {
-  document.title = 'Ficha ' + P[0] + ' | Pulso Inversor';
-  doc.innerHTML = '<div class="page cargando"><div class="in"><div class="k">Cargando ficha…</div></div></div>';
+  document.title = TIPO + ' ' + P[0] + ' | Pulso Inversor';
+  doc.innerHTML = '<div class="page cargando"><div class="in"><div class="k">Cargando ' + TIPO.toLowerCase() + '…</div></div></div>';
   ajustar();
   try {
-    const r = await fetch('/fichas/' + slug + '.pdf');
+    const r = await fetch('/' + CARPETA + '/' + slug + '.pdf');
     if (!r.ok || !/pdf/i.test(r.headers.get('content-type') || '')) throw new Error('no disponible');
     const datos = await r.arrayBuffer();
     const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
@@ -233,14 +243,16 @@ async function mostrarPDF() {
     }
   } catch (e) {
     console.error('ficha', e);
-    doc.innerHTML = '<div class="page"><div class="in"><div class="k">' + P[0] + '</div><h1>Ficha no disponible</h1><p class="desc">La ficha no está disponible en este momento. Escríbenos por WhatsApp al +56 9 5879 2038 y te la enviamos.</p></div></div>';
+    doc.innerHTML = '<div class="page"><div class="in"><div class="k">' + P[0] + '</div><h1>' + TIPO + ' no disponible</h1><p class="desc">' + (ES_TAS ? 'La tasación' : 'La ficha') + ' no está disponible en este momento. Escríbenos por WhatsApp al +56 9 5879 2038 y te la enviamos.</p></div></div>';
     ajustar();
   }
 }
 
-if (S) {
+if (ES_TAS) {
+  if (P) mostrarPDF(); else noEncontrada();
+} else if (S) {
   document.title = 'Ficha ' + S.titulo + ' | Pulso Inversor';
-  const t = document.getElementById('tasacion'); t.href = '/tasaciones/' + S.tas + '.pdf'; t.target = '_blank'; t.hidden = false;
+  const t = document.getElementById('tasacion'); t.href = '/tasaciones/' + S.tas; t.hidden = false;
   doc.innerHTML = `
   <section class="page simple"><div class="head"><div class="rule"></div><img src="/img/logo-pulso-verde.webp" alt="Pulso Inversor"></div>
     <div class="in">
@@ -353,7 +365,7 @@ document.getElementById('descargar').onclick = async () => {
   const b = document.getElementById('descargar');
   if (P) {
     const a = document.createElement('a');
-    a.href = '/fichas/' + slug + '.pdf'; a.download = 'Ficha ' + P[0] + '.pdf';
+    a.href = '/' + CARPETA + '/' + slug + '.pdf'; a.download = TIPO + ' ' + P[0] + '.pdf';
     document.body.appendChild(a); a.click(); a.remove();
     return;
   }
