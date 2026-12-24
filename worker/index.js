@@ -546,6 +546,14 @@ export default {
       const limpio = html[1] && html[1] !== 'index' ? '/' + html[1] : '/';
       return Response.redirect(url.origin + limpio + url.search, 301);
     }
+    // Direcciones del sitio anterior (WordPress) que Google aún rastrea y daban 404 en Search Console (24-dic-2026): 301 a su equivalente.
+    const ANTIGUAS = {
+      'home': '/', 'test-2': '/', 'online-banking': '/', 'agenda-reunion': '/',
+      'soluciones-financieras': '/inversiones', 'services': '/inversiones', 'services-inner': '/inversiones',
+      'simulador-de-inversiones': '/simuladores', 'modelo-igr': '/inversiones', 'about-the-team': '/nosotros',
+    };
+    const antigua = request.method === 'GET' && ANTIGUAS[url.pathname.replace(/^\/+|\/+$/g, '').toLowerCase()];
+    if (antigua) return Response.redirect('https://www.pulsoinversor.cl' + antigua, 301);
     if (url.pathname === '/api/uf') return ufDelDia(request, ctx);
     if (url.pathname === '/api/respondio-webhook') return recibirRespondio(request, env, url);
     if (url.pathname === '/api/brevo-consentimiento') return webhookBrevoConsentimiento(request, env, url);
