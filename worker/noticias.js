@@ -81,7 +81,7 @@ function tarjeta(n, ms, destacada) {
   const fotos = ms.filter((m) => m.tipo === 'foto'), video = ms.find((m) => m.tipo === 'video'), poster = video && ms.find((m) => m.tipo === 'poster');
   const portada = fotos[0]
     ? `<img src="${src(fotos[0])}" alt="" width="${fotos[0].ancho || 1200}" height="${fotos[0].alto || 675}" loading="${destacada ? 'eager' : 'lazy'}" decoding="async">`
-    : poster ? `<img src="${src(poster)}" alt="" width="${poster.ancho || 1080}" height="${poster.alto || 1920}" loading="${destacada ? 'eager' : 'lazy'}" decoding="async">`
+    : poster ? `<img class="img-vert" src="${src(poster)}" alt="" width="${poster.ancho || 1080}" height="${poster.alto || 1920}" loading="${destacada ? 'eager' : 'lazy'}" decoding="async">`
     : video ? `<video src="${src(video)}#t=0.5" muted playsinline preload="metadata" aria-hidden="true" tabindex="-1"></video>`
       : '<div class="nt-sinfoto" aria-hidden="true"><img src="/assets/img/logo-pulso-footer.png" alt="" width="760" height="234"></div>';
   return `<article class="nt-card${destacada ? ' nt-dest' : ''}"><a class="nt-card-a" href="/noticias/${esc(n.slug)}">
@@ -102,7 +102,7 @@ const fechaHtml = (n) => `<time datetime="${esc(n.fecha)}">${esc(fechaCorta(n.fe
 const iconoVideo = '<span class="np-video" title="Incluye video"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>Video</span>';
 function figura(img, clase, eager) {
   if (!img || !img.src) return '';
-  return `<figure class="${clase}"><img src="${img.src}" alt="" width="${img.ancho}" height="${img.alto}" loading="${eager ? 'eager' : 'lazy'}" decoding="async">${img.video ? iconoVideo : ''}</figure>`;
+  return `<figure class="${clase}"><img${img.alto > img.ancho ? ' class="img-vert"' : ''} src="${img.src}" alt="" width="${img.ancho}" height="${img.alto}" loading="${eager ? 'eager' : 'lazy'}" decoding="async">${img.video ? iconoVideo : ''}</figure>`;
 }
 // Nota principal: foto grande, antetítulo, titular, bajada y firma
 function notaPrincipal(n, ms) {
@@ -115,7 +115,7 @@ ${figura(img, 'np-fig', true)}
 // Ítem de la columna "Lo último": titular corto con miniatura opcional
 function notaLateral(n, ms) {
   const img = imagenDe(ms);
-  return `<li><a href="/noticias/${esc(n.slug)}"><div>${antetitulo(n)}<h3>${esc(n.titulo)}</h3><p class="np-meta">${fechaHtml(n)}${img && img.video ? ' · Video' : ''}</p></div>${img && img.src ? `<img src="${img.src}" alt="" width="${img.ancho}" height="${img.alto}" loading="lazy" decoding="async">` : ''}</a></li>`;
+  return `<li><a href="/noticias/${esc(n.slug)}"><div>${antetitulo(n)}<h3>${esc(n.titulo)}</h3><p class="np-meta">${fechaHtml(n)}${img && img.video ? ' · Video' : ''}</p></div>${img && img.src ? `<img${img.alto > img.ancho ? ' class="img-vert"' : ''} src="${img.src}" alt="" width="${img.ancho}" height="${img.alto}" loading="lazy" decoding="async">` : ''}</a></li>`;
 }
 // Nota de sección: con foto arriba si la tiene; si no, solo texto (como en un diario)
 function notaSeccion(n, ms) {

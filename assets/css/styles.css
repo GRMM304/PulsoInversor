@@ -2391,6 +2391,8 @@ iframe[title="Webchat Widget"]{z-index:2147483000!important}
 .np-principal h2{font-size:clamp(28px,3.4vw,44px);line-height:1.06;font-weight:800;letter-spacing:-.04em;margin:2px 0 12px}
 .np-principal .np-bajada{font-size:19px;line-height:1.5}
 .np-principal .np-fig img{aspect-ratio:16/9}
+/* Portada vertical de un video (persona hablando a cámara): se encuadra la cara, no el centro */
+img.img-vert{object-position:50% 22%}
 .np-sinfoto .np-principal-txt{border-top:4px solid var(--green-900);padding-top:18px}
 .np-destacado-solo .np-principal a{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:30px;align-items:center}
 .np-destacado-solo .np-sinfoto a{display:block}
