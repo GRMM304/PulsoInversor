@@ -64,7 +64,7 @@ async function docDrive(id, ruta, cab, ctx) {
 import { sincronizarMarketing, actualizarFuentes } from './marketing.js';
 import { reintentarFormularios, buscarNuevosFormularios } from './formularios.js';
 import { rescatarLeads } from './rescate.js';
-import { DOMINIO_BROKERS, DOMINIO_ANTIGUO, postularBroker } from './brokers.js';
+import { DOMINIO_BROKERS, DOMINIO_ANTIGUO, DOMINIO_ASESORES, postularBroker } from './brokers.js';
 import { eventoMeta, datosWeb } from './meta.js';
 import { whatsappSimulacion, telefonoChile } from './respondio.js';
 import { recibirRespondio, avanzarNegocio, marcarSitio } from './crm.js';
@@ -459,17 +459,18 @@ export default {
     // Programa Brokers (brokers y asesores financieros): brokers.pulsoinversor.cl, landing brokers/index.html + POST /api/brokers.
     // socios.pulsoinversor.cl (primer nombre, 14-dic) redirige a brokers.
     if (url.hostname === DOMINIO_ANTIGUO) return Response.redirect('https://' + DOMINIO_BROKERS + '/' + url.search, 301);
-    if (url.hostname === DOMINIO_BROKERS) {
+    if (url.hostname === DOMINIO_BROKERS || url.hostname === DOMINIO_ASESORES) {
+      const carpeta = url.hostname === DOMINIO_ASESORES ? '/programa-asesores/' : '/brokers/'; // asesores.: versión 23-dic-2026 con mensaje de protección de datos
       if (url.pathname === '/api/brokers') return postularBroker(request, env, ctx);
       if (url.pathname === '/robots.txt') return new Response('User-agent: *\nAllow: /\n', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
       if (url.pathname.startsWith('/assets/')) return env.ASSETS.fetch(request);
       if (url.pathname === '/' || url.pathname === '/index.html') {
-        const r = await env.ASSETS.fetch(new Request(new URL('/brokers/', url)));
+        const r = await env.ASSETS.fetch(new Request(new URL(carpeta, url)));
         return new Response(r.body, { status: r.status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' } });
       }
-      return Response.redirect('https://' + DOMINIO_BROKERS + '/', 302);
+      return Response.redirect('https://' + url.hostname + '/', 302);
     }
-    if (/^\/(brokers|socios)(\/|$)/.test(url.pathname)) {
+    if (/^\/(brokers|socios|programa-asesores)(\/|$)/.test(url.pathname)) {
       const r = await env.ASSETS.fetch(new Request(new URL('/404', url)));
       return new Response(r.body, { status: 404, headers: { 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'noindex' } });
     }

@@ -20,6 +20,7 @@
     { "pattern": "kitdemarca.pulsoinversor.cl", "custom_domain": true },
     { "pattern": "mkt.pulsoinversor.cl", "custom_domain": true },
     { "pattern": "brokers.pulsoinversor.cl", "custom_domain": true },
+    { "pattern": "asesores.pulsoinversor.cl", "custom_domain": true },
     { "pattern": "flex.pulsoinversor.cl", "custom_domain": true },
     { "pattern": "socios.pulsoinversor.cl", "custom_domain": true },
     { "pattern": "www.pulsoinversor.cl/*", "zone_name": "pulsoinversor.cl" },

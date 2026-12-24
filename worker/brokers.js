@@ -10,6 +10,9 @@ import { eventoMeta, datosWeb } from './meta.js';
 
 export const DOMINIO_BROKERS = 'brokers.pulsoinversor.cl';
 export const DOMINIO_ANTIGUO = 'socios.pulsoinversor.cl';
+// 23-dic-2026: segunda versión de la landing (mensaje de protección de datos y activos alternativos), mismo formulario y avisos.
+export const DOMINIO_ASESORES = 'asesores.pulsoinversor.cl';
+const sitioDe = (pagina) => { try { const h = new URL(pagina).hostname; return h === DOMINIO_ASESORES ? h : DOMINIO_BROKERS; } catch (e) { return DOMINIO_BROKERS; } };
 // Quién recibe el aviso de cada postulación (usuaria, 22-dic-2026): solo Iván Barboza. El postulante escribe por WhatsApp
 // desde la pantalla de confirmación; Lorenzo lo recibe en respond.io y lo deriva a Iván.
 const AVISO_A = [{ email: 'ibarboza@grupomm.cl', name: 'Iván Barboza' }];
@@ -44,7 +47,7 @@ export async function postularBroker(request, env, ctx) {
   const r = await env.DB.prepare('INSERT INTO socios (creado, nombre, email, telefono, empresa, perfil, cartera, mensaje, publicidad, utm, pagina) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
     .bind(creado, nombre, email, tel, empresa, perfil, cartera, mensaje, d.publicidad ? 1 : 0, utm, txt(d.pagina, 300)).run();
   const id = r.meta && r.meta.last_row_id;
-  const s = { id, nombre, email, tel, empresa, perfil, cartera, mensaje, publicidad: !!d.publicidad, utm };
+  const s = { id, nombre, email, tel, empresa, perfil, cartera, mensaje, publicidad: !!d.publicidad, utm, sitio: sitioDe(d.pagina) };
   const tareas = Promise.all([
     avisos(env, s).catch((e) => console.error('brokers aviso', e.message)),
     respondIo(env, s).catch((e) => console.error('brokers respond.io', e.message)),
@@ -67,7 +70,7 @@ async function respondIo(env, s) {
   const id = encodeURIComponent('phone:' + fono), partes = s.nombre.split(/\s+/);
   await rio(`/contact/create_or_update/${id}`, { firstName: partes[0] || '', lastName: partes.slice(1).join(' '), phone: fono, email: s.email || undefined, language: 'es', countryCode: 'CL' });
   await rio(`/contact/${id}/tag`, [ETIQUETA_RIO]);
-  const nota = ['Postuló al Programa para ejecutivos comerciales (brokers.pulsoinversor.cl). Derivar a Iván Barboza.', '',
+  const nota = [`Postuló al Programa para ejecutivos comerciales (${s.sitio}). Derivar a Iván Barboza.`, '',
     `• A qué se dedica: ${s.perfil}`, `• Clientes en cartera: ${s.cartera}`, `• Empresa: ${s.empresa || '—'}`, `• Correo: ${s.email}`, ...(s.mensaje ? [`• Comentarios: ${s.mensaje}`] : [])].join('\n').slice(0, 1800);
   await rio(`/contact/${id}/comment`, { text: nota });
 }
@@ -81,7 +84,7 @@ async function avisos(env, s) {
     subject: `Nuevo broker interesado: ${s.nombre} (${s.perfil})`,
     htmlContent: plantilla({
       preheader: `${s.perfil} · cartera ${s.cartera}. Llámalo pronto.`, eyebrow: 'Programa para ejecutivos comerciales', titulo: `${esc(s.nombre)} postuló al programa para ejecutivos comerciales`,
-      cuerpo: P('Llegó una postulación desde brokers.pulsoinversor.cl. Al postular se le pidió escribir por WhatsApp: Lorenzo lo recibe en respond.io y te lo deriva. Coordina con él la reunión personal para conocer su cartera y explicarle el convenio y las comisiones.')
+      cuerpo: P(`Llegó una postulación desde ${s.sitio}. Al postular se le pidió escribir por WhatsApp: Lorenzo lo recibe en respond.io y te lo deriva. Coordina con él la reunión personal para conocer su cartera y explicarle el convenio y las comisiones.`)
         + bloqueResumen([`Nombre: ${s.nombre}`, `Teléfono: ${s.tel}`, `Correo: ${s.email}`, `Empresa: ${s.empresa || '—'}`, `A qué se dedica: ${s.perfil}`, `Clientes en cartera: ${s.cartera}`, `Acepta publicidad: ${s.publicidad ? 'sí' : 'no'}`, ...(origen ? [`Origen: ${origen}`] : [])])
         + (s.mensaje ? P('<strong>Comentarios:</strong> ' + esc(s.mensaje)) : '')
         + P('<a href="https://www.pulsoinversor.cl/asesores?v=brokers">Ver todas las postulaciones en el portal</a>'),
