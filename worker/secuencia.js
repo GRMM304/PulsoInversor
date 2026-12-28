@@ -19,7 +19,7 @@ const ahora = () => new Date().toISOString();
 const BREVO = 'https://api.brevo.com/v3';
 const CARPETA = 36; // «Pulso Inversor - Campañas» en la cuenta de campaña
 const REMITENTE = { name: 'Pulso Inversor · Grupo MatchMaking', email: 'contacto@grupomm.cl' };
-const PASO = 3; // días entre correos
+const PASO = 2; // días entre correos (3 hasta el 28-dic-2026; la usuaria pidió cada 2 días)
 const DIA = { prueba: 5 * 60e3 / PASO, real: 24 * 3600e3 }; // en prueba, un correo cada 5 minutos
 const POR_VUELTA = 500; // personas por ejecución (las listas se llenan de a 150); con olas grandes el cron las reparte minuto a minuto
 // Los códigos (PI-XXXXXX) van escritos en la consulta y no como parámetros: D1 acepta solo 100 parámetros por consulta
