@@ -9,7 +9,7 @@ EMAIL = 'contacto@pulsoinversor.cl'
 WHATSAPP = '56958792038'  # respond.io: contesta Lorenzo y deriva al asesor
 AGENDAR = 'Agendar una reunión'
 # Redes sociales oficiales (pie de página y Verifica).
-INSTAGRAM = 'https://www.instagram.com/pulsoinversorcl'
+INSTAGRAM = 'https://www.instagram.com/pulsoinversor.cl'
 FACEBOOK = 'https://www.facebook.com/pulsoinversor.cl/'
 LINKEDIN = 'https://www.linkedin.com/company/pulsoinversor/'
 # Reseñas de Google (botón del pie de página).
@@ -1309,7 +1309,7 @@ else:
 _datos = [('Razón social', 'Pulso Inversor SpA')]
 if RUT: _datos.append(('RUT', RUT))
 if OFICINA_DIR: _datos.append(('Oficina', OFICINA_DIR + '. Puedes venir a conocernos.'))
-_datos += [('WhatsApp', f'<a href="https://wa.me/{WHATSAPP}" target="_blank" rel="noopener">+56 9 5879 2038</a>'), ('Correo', f'<a href="mailto:{EMAIL}">{EMAIL}</a>'), ('Instagram', f'<a href="{INSTAGRAM}" target="_blank" rel="noopener">@pulsoinversorcl</a>'), ('Facebook', f'<a href="{FACEBOOK}" target="_blank" rel="noopener">pulsoinversor.cl</a>'), ('LinkedIn', f'<a href="{LINKEDIN}" target="_blank" rel="noopener">Pulso Inversor</a>'), ('Grupo', 'Una empresa de Grupo Matchmaking')]
+_datos += [('WhatsApp', f'<a href="https://wa.me/{WHATSAPP}" target="_blank" rel="noopener">+56 9 5879 2038</a>'), ('Correo', f'<a href="mailto:{EMAIL}">{EMAIL}</a>'), ('Instagram', f'<a href="{INSTAGRAM}" target="_blank" rel="noopener">@pulsoinversor.cl</a>'), ('Facebook', f'<a href="{FACEBOOK}" target="_blank" rel="noopener">pulsoinversor.cl</a>'), ('LinkedIn', f'<a href="{LINKEDIN}" target="_blank" rel="noopener">Pulso Inversor</a>'), ('Grupo', 'Una empresa de Grupo Matchmaking')]
 datos = ''.join(f'<div class="of-row"><span>{k}</span><strong>{v}</strong></div>' for k, v in _datos)
 
 page('verifica-a-pulso.html', 'Verifica a Pulso',
@@ -1606,7 +1606,7 @@ page('tu-dinero-en-el-banco.html', 'Tu dinero en el banco puede trabajar más',
 </div></section>''')
 
 # ---------------- Enlaces del perfil de Instagram (/instagram) ----------------
-# Página simple para el enlace de la biografía de @pulsoinversorcl: sin menú, pie ni chat, pensada para celular.
+# Página simple para el enlace de la biografía de @pulsoinversor.cl: sin menú, pie ni chat, pensada para celular.
 # Cada enlace lleva utm_source=instagram para medir en Analytics cuántas visitas y contactos trae el perfil. No se indexa.
 def _ig(ruta, contenido):
     limpia = '/' if ruta == 'index.html' else '/' + ruta[:-5]
