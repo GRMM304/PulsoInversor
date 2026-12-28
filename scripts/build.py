@@ -1699,8 +1699,9 @@ lp_gonzalo('hipoteca-a-tu-favor.html', 'Una hipoteca a tu favor',
 # ---------------- Landings de embudo de los testimonios (t1 Oscar, t2 Fadi) ----------------
 # Solo hablan de confianza: no mencionan inversión, montos, rentabilidad, plazos ni garantías (decisión de la empresa).
 # Sin menú ni enlaces de salida; la única acción es WhatsApp con Lorenzo. Video que parte solo (assets/js/vsl.js).
-def lp_testimonio(slug, titulo, desc, kicker, quien, h1, bajada, wa_texto, nombre_vc, medio, nombre, video_txt):
+def lp_testimonio(slug, titulo, desc, kicker, quien, h1, bajada, wa_texto, nombre_vc, medio, nombre, video_txt, video_v='', aviso=''):
     wa = whatsapp(wa_texto)
+    nota = f'<p class="lpg-nota" style="text-align:center;margin-top:18px">{aviso}</p>' if aviso else ''
     chips = ['Un equipo con nombre y apellido', 'Todo por escrito, ante notario', 'Atención 24/7 por WhatsApp']
     ch = ''.join(f'<li>{_CHECK}<span>{c}</span></li>' for c in chips)
     body = f'''<div data-vc="{nombre_vc}" hidden></div>
@@ -1714,7 +1715,7 @@ def lp_testimonio(slug, titulo, desc, kicker, quien, h1, bajada, wa_texto, nombr
     <ul class="lpg-confianza">{ch}</ul>
     <span class="lpg-google">{_ESTRELLAS} <strong>{GOOGLE_NOTA}</strong> en Google · {GOOGLE_TOTAL} opiniones</span>
   </div>
-  <figure class="lpg-video lpg-vertical lpg-vsl"><div class="vsl-marco"><video autoplay muted loop playsinline preload="auto" poster="assets/media/{medio}.jpg"><source src="assets/media/{medio}.mp4" type="video/mp4"></video>
+  <figure class="lpg-video lpg-vertical lpg-vsl"><div class="vsl-marco"><video autoplay muted loop playsinline preload="auto" poster="assets/media/{medio}.jpg"><source src="assets/media/{medio}.mp4{video_v}" type="video/mp4"></video>
   <button class="vsl-play" type="button" aria-label="Activar el sonido del video de {nombre}"><span class="vsl-texto"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Toca para activar el sonido</span></button>
   <div class="vsl-fin" hidden><p>¿Quieres conocernos?</p><span class="vsl-sub">Lorenzo, nuestro asesor, te atiende 24/7.</span><a class="btn btn-primary" href="{wa}" target="_blank" rel="noopener" data-origen="video">{_ICONO_WA} Habla con Lorenzo por WhatsApp</a><button class="vsl-otra" type="button">Ver de nuevo</button></div></div>
   <figcaption>{video_txt}</figcaption></figure>
@@ -1746,16 +1747,19 @@ def lp_testimonio(slug, titulo, desc, kicker, quien, h1, bajada, wa_texto, nombr
         ('Conversas con un asesor del equipo', 'Con nombre y apellido. Resuelve tus dudas con calma y te cuenta cómo trabajamos.'),
         ('Decides con toda la información', 'Revisas todo con tranquilidad, si quieres con tu abogado. Tú decides si avanzar.')])}
 <p style="display:flex;justify-content:center;margin-top:30px"><a class="btn btn-primary btn-xl" style="text-decoration:none" href="{wa}" target="_blank" rel="noopener" data-origen="pasos">Habla con Lorenzo por WhatsApp</a></p>
+{nota}
 </div></section>'''
     page(slug, titulo, desc, body, scripts=VC_DIFERIDO + VSL_JS, landing=wa, embudo=True)
 
+# Oscar: sin citas sobre pagos ni resultados (políticas de Meta). El video va cortado: se quitó de 0:31 a 0:44 del original.
 lp_testimonio('testimonio-oscar.html', 'Oscar confió en nosotros',
               'Oscar confió en Pulso Inversor y hoy nos refiere a sus cercanos. Mira su testimonio y conversa con Lorenzo, nuestro asesor, por WhatsApp.',
               'Confió en Pulso Inversor', 'Oscar, cliente de Pulso Inversor',
-              '“Todo ha salido como lo contraté.” <span class="accent">Oscar confió en nosotros.</span>',
-              'Oscar conoció a nuestro equipo, revisó todo con calma y decidió confiar en Pulso Inversor. Hoy nos refiere a sus cercanos.',
+              'Oscar nos cuenta <span class="accent">su experiencia.</span>',
+              'Oscar es cliente de Pulso Inversor y hoy nos refiere a sus cercanos. Mira su testimonio, conócenos y haz todas tus preguntas antes de decidir.',
               'Hola, vi el video de Oscar y quiero conocer más de Pulso Inversor.',
-              'Testimonio Oscar', 'testimonio-oscar', 'Oscar', 'Mira el testimonio completo de Oscar (1 minuto).')
+              'Testimonio Oscar', 'testimonio-oscar', 'Oscar', 'Mira el testimonio de Oscar (45 segundos, video editado).',
+              video_v='?v=2', aviso='El testimonio refleja la experiencia personal de Oscar y no asegura que otras personas tengan la misma.')
 lp_testimonio('testimonio-fadi.html', 'Fadi eligió confiar en nosotros',
               'Fadi buscó con pinza y eligió confiar en Pulso Inversor por la transparencia y por conocer al equipo. Mira su testimonio y conversa con Lorenzo, nuestro asesor, por WhatsApp.',
               'Buscó con pinza antes de decidir', 'Fadi Layous, cliente de Pulso Inversor',
