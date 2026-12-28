@@ -142,13 +142,24 @@ const DESTINOS = {
 };
 
 // Aviso inmediato cuando alguien muestra alta intención (corrección 11). Una vez cada 12 horas por persona.
-// Desde el 21-dic-2026 (pedido de la usuaria) llega SOLO a Jessica Valenzuela, a toda hora (antes: Renato y Pamela en horario hábil).
+// Desde el 28-dic-2026 (pedido de la usuaria) se reparte en partes iguales entre Renato, Pamela y Jessica, a toda hora:
+// cada aviso va a quien lleva menos avisos desde REPARTO_DESDE (empate: en el orden de la lista). Antes (21–28 dic) iba solo a Jessica.
+const REPARTO = () => [ASESORES[0].personas[0], ASESORES[1].personas[0], ASESORES[GRUPO_TURNO].personas[0]];
+const REPARTO_DESDE = '2026-12-28T19:00:00.000Z';
+async function siguienteAsesor(env) {
+  const gente = REPARTO();
+  const cuenta = await Promise.all(gente.map((a) => env.DB.prepare("SELECT COUNT(*) n FROM cons_eventos WHERE tipo = 'aviso_asesor' AND fecha >= ? AND detalle LIKE ?").bind(REPARTO_DESDE, '%→ ' + a.nombre).first('n')));
+  let i = 0;
+  cuenta.forEach((n, k) => { if ((n || 0) < (cuenta[i] || 0)) i = k; });
+  return gente[i];
+}
 async function avisoAsesor(env, codigo, motivo) {
   const desde = new Date(Date.now() - 12 * 3600e3).toISOString();
   if (await env.DB.prepare("SELECT 1 FROM cons_eventos WHERE codigo = ? AND tipo = 'aviso_asesor' AND fecha >= ?").bind(codigo, desde).first()) return;
   const p = await env.DB.prepare('SELECT * FROM cons_personas WHERE codigo = ?').bind(codigo).first();
   if (!p || !env.BREVO_API_KEY) return;
-  const para = ASESORES[GRUPO_TURNO].personas.map((x) => ({ email: x.email, name: x.nombre }));
+  const elegido = await siguienteAsesor(env);
+  const para = [{ email: elegido.email, name: elegido.nombre }];
   const nombre = p.nombre || p.email;
   await brevo(env, {
     sender: { name: 'Pulso Inversor', email: DEFAULT_SENDER }, to: para,
