@@ -111,13 +111,18 @@ async function enviarGrupo(env, pieza, modo, filas) {
   return String(camp.id);
 }
 
+// Pausa de la campaña real (pedido de la usuaria 28-dic-2026): la ola 2 sale solo hasta su correo 2 (4 y 6-ene-2027)
+// porque el saldo de Brevo no alcanza hasta la renovación del 18-ene. Desde esta fecha no sale ningún correo real;
+// las filas quedan 'activo' con su prox y se retoman al vaciar PAUSA_REAL_DESDE (o moverla). El modo prueba sigue.
+const PAUSA_REAL_DESDE = '2027-01-07T03:00:00.000Z'; // 7-ene-2027 00:00 Chile
+
 // Se llama cada minuto desde el cron.
 export async function procesarSecuencia(env) {
   if (!env.DB || !env.BREVO_CAMPANA_KEY) return null;
   await tablasSecuencia(env);
   const t = ahora();
   // Se toman las que vencieron y se marcan «enviando» para que una ejecución paralela no las repita.
-  const filas = (await env.DB.prepare(`UPDATE cons_secuencia SET estado = 'enviando', actualizado = ? WHERE codigo IN (SELECT codigo FROM cons_secuencia WHERE estado = 'activo' AND prox <= ? ORDER BY prox LIMIT ${POR_VUELTA}) RETURNING codigo, modo, ruta, ultimo, prox`).bind(t, t).all()).results || [];
+  const filas = (await env.DB.prepare(`UPDATE cons_secuencia SET estado = 'enviando', actualizado = ? WHERE codigo IN (SELECT codigo FROM cons_secuencia WHERE estado = 'activo' AND prox <= ?${PAUSA_REAL_DESDE && t >= PAUSA_REAL_DESDE ? " AND modo <> 'real'" : ''} ORDER BY prox LIMIT ${POR_VUELTA}) RETURNING codigo, modo, ruta, ultimo, prox`).bind(t, t).all()).results || [];
   if (!filas.length) return null;
   const correos = {};
   for (const p of (await env.DB.prepare(`SELECT codigo, email, estado FROM cons_personas WHERE codigo IN (${enLista(filas.map((f) => f.codigo))})`).all()).results || []) correos[p.codigo] = p;
