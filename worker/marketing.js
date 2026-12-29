@@ -317,7 +317,8 @@ async function actualizarGa4(env) {
     windsorGa4(env, ['date', 'hostname', 'event_name', 'event_count'], desde, hasta),
   ]);
   const n = (v) => Number(v) || 0;
-  const EVENTOS = ['contacto_whatsapp', 'chat_lorenzo', 'simulador_iniciado', 'simulacion_enviada', 'generate_lead', 'agendar_reunion', 'ver_video', 'video_sonido', 'video_completo'];
+  const EVENTOS = ['contacto_whatsapp', 'chat_lorenzo', 'simulador_iniciado', 'simulacion_enviada', 'generate_lead', 'agendar_reunion', 'ver_video', 'video_sonido', 'video_completo',
+    'video_inicio', 'video_progreso', 'landing_interes', 'scroll_profundidad', 'tiempo_en_pagina', 'barra_whatsapp_visible'];
   await guardarCache(env, 'ga4', {
     ses: ses.filter((x) => n(x.sessions)).map((x) => [x.date, x.hostname, x.landing_page, x.session_source_medium, n(x.sessions), n(x.active_users), n(x.engaged_sessions)]),
     ev: ev.filter((x) => EVENTOS.includes(x.event_name)).map((x) => [x.date, x.hostname, x.event_name, n(x.event_count)]),
@@ -631,7 +632,42 @@ ${hosts.map((x) => `<tr><td><strong>${esc(x.host)}</strong></td><td>${fmt(x.ses)
 <div class="grid2" style="margin-top:14px">
 <div class="card"><strong>Fuentes de las visitas</strong><div class="tabla" style="border:0;margin-top:8px"><table><thead><tr><th>Fuente / medio</th><th>Sesiones</th></tr></thead><tbody>${top(fuentes, 12).map(([k, v]) => `<tr><td>${esc(k || '(sin dato)')}</td><td>${fmt(v)}</td></tr>`).join('')}</tbody></table></div></div>
 <div class="card"><strong>Páginas de entrada</strong><div class="tabla" style="border:0;margin-top:8px"><table><thead><tr><th>Página</th><th>Sesiones</th></tr></thead><tbody>${top(paginas, 12).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${fmt(v)}</td></tr>`).join('')}</tbody></table></div></div>
-</div>`;
+</div>${seccionTestimonios(d, porHost)}`;
+}
+
+// Landings de testimonios (t1 Oscar, t2 Fadi): embudo GA4 + anuncios Meta + clics a WhatsApp con referencia.
+const TESTIMONIOS = [
+  { host: 't1.pulsoinversor.cl', nombre: 'Oscar', ref: 'testimonio-oscar', anuncio: /testimonio oscar/i },
+  { host: 't2.pulsoinversor.cl', nombre: 'Fadi Layous', ref: 'testimonio-fadi', anuncio: /testimonio fadi/i },
+];
+function seccionTestimonios(d, porHost) {
+  const filas = TESTIMONIOS.map((t) => {
+    const g = porHost.get(t.host) || { ses: 0, usu: 0, eng: 0, ev: {} };
+    const e = (k) => g.ev[k] || 0;
+    const m = (d.meta ? d.meta.filas : []).filter((f) => t.anuncio.test(f[2] || ''));
+    const gasto = m.reduce((a, f) => a + f[3], 0), impr = m.reduce((a, f) => a + f[4], 0), clics = m.reduce((a, f) => a + f[6], 0), lpv = m.reduce((a, f) => a + f[7], 0);
+    const r = d.refs.find((x) => x.landing === t.ref) || { n: 0, vinculados: 0 };
+    return { ...t, g, e, gasto, impr, clics, lpv, refN: r.n || 0, refV: r.vinculados || 0 };
+  });
+  if (!filas.some((x) => x.g.ses || x.gasto)) return '';
+  const paso = (t, v, base) => `<tr><td>${t}</td><td><strong>${fmt(v)}</strong></td><td>${base == null ? '' : pct(v, base)}</td></tr>`;
+  return `<h3 style="color:var(--v);margin:22px 0 6px">Landings de testimonios</h3><p class="sub">Embudo de cada landing en el periodo elegido. Visitas, interés, barra y video vienen de GA4; gasto y clics del anuncio, de Meta; "Chats que llegaron" son clics a WhatsApp con referencia (ref. Oscar / Fadi) que aparecieron en respond.io. El % se calcula sobre las sesiones.</p>
+<div class="grid2">${filas.map((x) => `<div class="card"><strong>${esc(x.nombre)}</strong> <small>· ${esc(x.host)}</small>
+<div class="kpis" style="margin-top:8px">${kpi(x.gasto ? clp(x.gasto) : '—', 'Gasto en Meta', x.lpv ? clp(x.gasto / x.lpv) + ' por visita a la landing' : '')}${kpi(fmt(x.e('contacto_whatsapp')), 'Clics a WhatsApp', x.e('contacto_whatsapp') && x.gasto ? clp(x.gasto / x.e('contacto_whatsapp')) + ' por clic' : '')}</div>
+<div class="tabla" style="border:0;margin-top:8px"><table><thead><tr><th>Paso</th><th>Cantidad</th><th>%</th></tr></thead><tbody>
+${x.gasto ? paso('Impresiones del anuncio', x.impr) + paso('Clics en el anuncio', x.clics) + paso('Visitas a la landing (Meta)', x.lpv) : ''}
+${paso('Sesiones (GA4)', x.g.ses)}
+${paso('Sesiones con interacción', x.g.eng, x.g.ses)}
+${paso('Mostraron interés (50% de scroll o 15 s)', x.e('landing_interes'), x.g.ses)}
+${paso('Bajaron por la página', x.e('scroll_profundidad'), x.g.ses)}
+${paso('Vieron la barra de WhatsApp', x.e('barra_whatsapp_visible'), x.g.ses)}
+${paso('Activaron el sonido del video', x.e('video_sonido'), x.g.ses)}
+${paso('Iniciaron el video con sonido', x.e('video_inicio'), x.g.ses)}
+${paso('Avance del video (25/50/75%)', x.e('video_progreso'))}
+${paso('Video completo', x.e('video_completo'), x.g.ses)}
+${paso('Clic a WhatsApp', x.e('contacto_whatsapp'), x.g.ses)}
+${paso('Chats que llegaron (ref.)', x.refV, null)}
+</tbody></table></div></div>`).join('')}</div>`;
 }
 
 function seccionChats(d) {
