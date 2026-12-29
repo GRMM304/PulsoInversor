@@ -36,6 +36,7 @@ const MARKETING = [
 ];
 const VENDEDORES = [
   { email: 'jvalenzuela@grupomm.cl', nombre: 'Jessica Valenzuela', cargo: 'Asesora de inversiones', grupo: 3 }, // turno tarde, fines de semana y festivos
+  { email: 'fjana@grupomm.cl', nombre: 'Felipe Jaña', cargo: 'Asesor de inversiones' }, // agregado a pedido de la usuaria 29-dic-2026; recibe avisos de alta intención (sin tramo de edad)
 ];
 export const EQUIPO_PORTAL = [
   // Renato y Pamela con acceso desde 2026-12-11 (correos confirmados por la usuaria).

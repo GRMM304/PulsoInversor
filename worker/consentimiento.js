@@ -142,16 +142,18 @@ const DESTINOS = {
 };
 
 // Aviso inmediato cuando alguien muestra alta intención (corrección 11). Una vez cada 12 horas por persona.
-// Desde el 28-dic-2026 (pedido de la usuaria) se reparte en partes iguales entre Renato, Pamela y Jessica, a toda hora:
-// cada aviso va a quien lleva menos avisos desde REPARTO_DESDE (empate: en el orden de la lista). Antes (21–28 dic) iba solo a Jessica.
-const REPARTO = () => [ASESORES[0].personas[0], ASESORES[1].personas[0], ASESORES[GRUPO_TURNO].personas[0]];
-const REPARTO_DESDE = '2026-12-28T19:00:00.000Z';
+// Desde el 29-dic-2026 (pedido de la usuaria) los avisos van en ciclo: 10 a Jessica Valenzuela, luego 5 a Felipe Jaña, y vuelve a empezar.
+// La posición en el ciclo sale de cuántos avisos se han enviado desde REPARTO_DESDE.
+// Antes: 28–29 dic en partes iguales entre Renato, Pamela y Jessica; 21–28 dic solo Jessica.
+const FELIPE_JANA = { email: 'fjana@grupomm.cl', nombre: 'Felipe Jaña' };
+const CICLO = () => [[ASESORES[GRUPO_TURNO].personas[0], 10], [FELIPE_JANA, 5]];
+const REPARTO_DESDE = '2026-12-29T18:49:00.000Z';
 async function siguienteAsesor(env) {
-  const gente = REPARTO();
-  const cuenta = await Promise.all(gente.map((a) => env.DB.prepare("SELECT COUNT(*) n FROM cons_eventos WHERE tipo = 'aviso_asesor' AND fecha >= ? AND detalle LIKE ?").bind(REPARTO_DESDE, '%→ ' + a.nombre).first('n')));
-  let i = 0;
-  cuenta.forEach((n, k) => { if ((n || 0) < (cuenta[i] || 0)) i = k; });
-  return gente[i];
+  const n = (await env.DB.prepare("SELECT COUNT(*) n FROM cons_eventos WHERE tipo = 'aviso_asesor' AND fecha >= ?").bind(REPARTO_DESDE).first('n')) || 0;
+  const ciclo = CICLO(), largo = ciclo.reduce((a, [, k]) => a + k, 0);
+  let pos = n % largo;
+  for (const [persona, k] of ciclo) { if (pos < k) return persona; pos -= k; }
+  return ciclo[0][0];
 }
 async function avisoAsesor(env, codigo, motivo) {
   const desde = new Date(Date.now() - 12 * 3600e3).toISOString();
