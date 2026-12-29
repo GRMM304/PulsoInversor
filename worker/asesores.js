@@ -254,7 +254,7 @@ function vistaInicio(yo, ver, datos, dias, q, rs) {
   const max = Math.max(1, ...sem.map((s) => Math.max(s.leads, s.reus)));
   let cuerpo = `<h1>Hola, ${esc(yo.nombre.split(' ')[0])}</h1><p class="sub">${ver ? `Métricas de ${esc(ver.nombre)}` : 'Métricas de todo el equipo'} · solo cuentan personas reales (sin pruebas).</p>
 <div class="barra">${selectorPeriodo('inicio', dias, q)}${selectorAsesor(yo, 'inicio', dias, ver)}</div>${bloqueInforme(yo, ver)}`;
-  if (ver && ver.grupo == null) cuerpo += `<div class="aviso"><strong>Todavía no tienes leads ni agenda asignados.</strong> Cuando te asignemos personas, aquí verás tus métricas y reuniones. Mientras tanto, en <a href="/asesores?v=recursos">Recursos de venta</a> tienes la presentación, los simuladores y mensajes listos para WhatsApp.</div>`;
+  if (ver && ver.grupo == null) cuerpo += `<div class="aviso"><strong>Tus leads asignados son contactos de alta intención.</strong> Los ves en <a href="/asesores?v=leads${q}">Leads</a> (y en <a href="/asesores?v=consentimientos">Alta intención</a>), con su teléfono, correo y lo que hicieron. Contáctalos desde el WhatsApp de Pulso Inversor. En <a href="/asesores?v=recursos">Recursos de venta</a> tienes la presentación, los simuladores y mensajes listos para WhatsApp.</div>`;
   if (m.porConfirmar.length) cuerpo += `<div class="aviso"><strong>${ver ? 'Tienes' : 'El equipo tiene'} ${m.porConfirmar.length} reunión${m.porConfirmar.length > 1 ? 'es' : ''} por confirmar.</strong> Sin tu confirmación, la persona no recibe el agradecimiento ni el seguimiento. <a href="/asesores?v=reuniones${q}">Confirmar ahora →</a></div>`;
   if (rs) cuerpo += `<h2 style="margin-top:6px">WhatsApp (respond.io)</h2><div class="kpis">
 ${kpi(rs.chats, 'Chats atendidos', rs.derivados + ' derivados por Lorenzo')}
@@ -439,7 +439,7 @@ function vistaLeads(yo, ver, datos, dias, q) {
     const asesorTxt = ASESORES[s.grupo] ? ASESORES[s.grupo].personas.map((p) => p.nombre.split(' ')[0]).join(' y ') : '—';
     return `<tr data-fila><td>${esc(fFecha(s.creado))}</td><td><strong>${esc(s.nombre)}</strong><br><small style="color:var(--g)">${esc(s.email)}${s.telefono ? ' · +56 ' + esc(s.telefono) : ''}</small></td>${equipo ? `<td>${esc(asesorTxt)}</td>` : ''}<td>${esc(s.edad || '—')}</td><td>${esc(s.tipo)}</td><td>${s.monto ? clp(s.monto) : '—'}</td><td>${wa}</td><td>${reu}</td>${yo.rol === 'admin' ? `<td>${enc}</td>` : ''}<td>${inv}</td></tr>`;
   }).join('');
-  return `<h1>Leads</h1><p class="sub">Simulaciones ${ver ? 'asignadas a ' + esc(ver.nombre) : 'de todo el equipo'}${ver && ver.grupo == null ? '. Todavía no tienes leads asignados' : ' (asignación por edad: hasta 40 años Renato, 41 y más Pamela)'}.</p>
+  return `<h1>Leads</h1><p class="sub">Simulaciones ${ver ? 'asignadas a ' + esc(ver.nombre) : 'de todo el equipo'}${ver && ver.grupo == null ? '. No tienes tramo de edad asignado, así que aquí no llegan simulaciones; tus leads asignados son los contactos de alta intención, más abajo' : ' (asignación por edad: hasta 40 años Renato, 41 y más Pamela)'}.</p>
 <div class="aviso"><strong>Contacta solo desde el WhatsApp de Pulso Inversor (+56 9 5879 2038)</strong>, nunca desde tu WhatsApp personal. Así la conversación queda registrada y Lorenzo puede precalificar. <a href="${BANDEJA_WHATSAPP}" target="_blank" rel="noopener">Abrir la bandeja de WhatsApp →</a></div>
 <div class="barra">${selectorPeriodo('leads', dias, q)}${selectorAsesor(yo, 'leads', dias, ver)}</div>
 <input id="buscar" type="search" placeholder="Buscar por nombre, correo, estrategia…" style="max-width:420px;margin:0 0 12px">
@@ -751,6 +751,6 @@ export async function rutaAsesores(request, env, url) {
   }
   const datos = await cargar(env);
   const pres = vista === 'reuniones' ? bloquePresenciales(await listaPresenciales(env, ver ? ver.nombre : null), { conAsesor: yo.rol === 'admin', asesores: ASESORES_PORTAL.map((a) => a.nombre), yo }) : '';
-  const cuerpo = vista === 'reuniones' ? vistaReuniones(yo, ver, datos, dias, q) + pres : vista === 'leads' ? vistaLeads(yo, ver, datos, dias, q) : vista === 'encuestas' ? vistaEncuestas(yo, ver, datos, dias, q) : vistaInicio(yo, ver, datos, dias, q, vista === 'inicio' || !['reuniones','leads','encuestas'].includes(vista) ? await resumenInicio(env, ver ? ver.nombre : null, dias).catch(() => null) : null);
+  const cuerpo = vista === 'reuniones' ? vistaReuniones(yo, ver, datos, dias, q) + pres : vista === 'leads' ? vistaLeads(yo, ver, datos, dias, q) + (ver && ver.grupo == null ? '<div style="margin-top:26px"></div>' + await vistaAltaIntencion(env, ver) : '') : vista === 'encuestas' ? vistaEncuestas(yo, ver, datos, dias, q) : vistaInicio(yo, ver, datos, dias, q, vista === 'inicio' || !['reuniones','leads','encuestas'].includes(vista) ? await resumenInicio(env, ver ? ver.nombre : null, dias).catch(() => null) : null);
   return marco(yo, vista, cuerpo, q + (dias !== 30 ? '&dias=' + dias : ''));
 }
