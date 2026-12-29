@@ -1189,7 +1189,7 @@ PILARES_N = [
     ('Intereses atractivos', 'Búsqueda constante de intereses atractivos que superen a los instrumentos de ahorro convencionales.'),
     ('Inversión con sentido', 'Generamos valor más allá del dinero, con soluciones que ayudan a los propietarios frente a escenarios de pérdida patrimonial y abren nuevas oportunidades financieras.'),
 ]
-ASESORES = [   # certificados por la CMF
+ASESORES = [   # ejecutivos comerciales (no decir que están certificados por la CMF)
     ('Pamela Herrera', 'Ejecutiva comercial', 'assets/img/asesores/pamela.webp'),
     ('Renato Vargas', 'Ejecutivo comercial', 'assets/img/equipo/renato-vargas.jpg'),
     ('Santiago Fernández', 'Ejecutivo comercial internacional', 'assets/img/equipo/santiago-fernandez.jpg'),
@@ -1246,7 +1246,7 @@ page('nosotros.html', 'Nosotros',
   <h3 class="team-sub">El equipo que te acompaña</h3>
   <div class="eq2">
     <div class="eq2-col eq2-cmf">
-      <div class="eq2-h"><span class="eq2-badge">✓ Certificados por la CMF</span><strong>Ejecutivos comerciales</strong></div>
+      <div class="eq2-h"><strong>Ejecutivos comerciales</strong></div>
       <ul>{crew_asesores}</ul>
     </div>
     <div class="eq2-col">
