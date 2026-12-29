@@ -6,7 +6,7 @@ EMAIL = 'contacto@pulsoinversor.cl'
 
 # WhatsApp comercial. PENDIENTE: confirmar el número (hoy es el que aparecía en el sitio anterior).
 # Si cambia, actualizarlo también en assets/js/main.js (WHATSAPP).
-WHATSAPP = '56958792038'  # respond.io: contesta Lorenzo y deriva al asesor
+WHATSAPP = '56958792038'  # respond.io: contesta Lorenzo y deriva al ejecutivo comercial
 AGENDAR = 'Agendar una reunión'
 # Redes sociales oficiales (pie de página y Verifica).
 INSTAGRAM = 'https://www.instagram.com/pulsoinversor.cl'
@@ -14,15 +14,15 @@ FACEBOOK = 'https://www.facebook.com/pulsoinversor.cl/'
 LINKEDIN = 'https://www.linkedin.com/company/pulsoinversor/'
 # Reseñas de Google (botón del pie de página).
 RESENAS_GOOGLE = 'https://g.page/r/CV1wmi0Qf_B7EAE/review'
-# Ningún botón del sitio va directo a la agenda de los asesores: todos pasan por el WhatsApp de
+# Ningún botón del sitio va directo a la agenda de los ejecutivos comerciales: todos pasan por el WhatsApp de
 # Pulso Inversor, donde Lorenzo precalifica (monto, perfil) antes de derivar y agendar.
-AGENDA_URL = 'https://wa.me/56958792038?text=' + urllib.parse.quote('Hola, quiero agendar una reunión con un asesor de Pulso Inversor.')
-WA_ASISTIDA = 'https://wa.me/56958792038?text=' + urllib.parse.quote('Hola, quiero hacer una simulación asistida con un asesor de Pulso Inversor.')
+AGENDA_URL = 'https://wa.me/56958792038?text=' + urllib.parse.quote('Hola, quiero agendar una reunión con un ejecutivo comercial de Pulso Inversor.')
+WA_ASISTIDA = 'https://wa.me/56958792038?text=' + urllib.parse.quote('Hola, quiero hacer una simulación asistida con un ejecutivo comercial de Pulso Inversor.')
 AGENDA_POR_PAGINA = {}
 
 def mail(subject=None):
     """Enlace de contacto de los botones: abre WhatsApp con un mensaje que conserva el tema."""
-    texto = 'Hola, quiero agendar una reunión con un asesor de Pulso Inversor.'
+    texto = 'Hola, quiero agendar una reunión con un ejecutivo comercial de Pulso Inversor.'
     if subject:
         texto += f' Tema: {subject}.'
     return f'https://wa.me/{WHATSAPP}?text=' + urllib.parse.quote(texto)
@@ -32,7 +32,7 @@ def P(text):
     return f'<!-- PENDIENTE: {text} -->'
 
 # Botón "Agendar una reunión" del menú (y "Agendar" de la barra del celular): abre WhatsApp de Pulso Inversor.
-WA_MENU = f'https://wa.me/{WHATSAPP}?text=' + urllib.parse.quote('Hola, quiero agendar una reunión con un asesor de Pulso Inversor.')
+WA_MENU = f'https://wa.me/{WHATSAPP}?text=' + urllib.parse.quote('Hola, quiero agendar una reunión con un ejecutivo comercial de Pulso Inversor.')
 
 NAV = [
     ('Cómo invertir', [('como-funciona.html', 'Cómo funciona'), ('inversiones.html', 'Inversiones'),
@@ -355,7 +355,7 @@ def testimonio(nombre, cargo, ini, parrafos):
     </figure>'''
 
 page('index.html', 'Inicio',
-     'Explora alternativas de inversión vinculadas al mercado inmobiliario y encuentra un punto de partida para tus objetivos. Agenda una conversación con un asesor.', f'''
+     'Explora alternativas de inversión vinculadas al mercado inmobiliario y encuentra un punto de partida para tus objetivos. Agenda una conversación con un ejecutivo comercial.', f'''
 <section class="hero">
   <img class="hero-bg" src="assets/media/hero-santiago.jpg" srcset="assets/media/hero-santiago-movil.jpg 1000w, assets/media/hero-santiago.jpg 1920w" sizes="100vw" alt="" fetchpriority="high" decoding="async">
   <div class="container"><div class="hero-content">
@@ -486,7 +486,7 @@ pilares = ''.join(f'''<button class="flip" type="button" aria-pressed="false">
 PASOS_CAMINO = [
     ('Simula tu inversión', 'Explora nuestras soluciones: conoce una estimación de tus intereses según el monto y el plazo.',
      'Tus números, primero.', [('Exploras', 'Nuestras soluciones'), ('Defines', 'Monto y plazo'), ('Obtienes', 'Una estimación de tus intereses')]),
-    ('Conversemos sobre tus objetivos', 'Un asesor conoce tu perfil, resuelve tus dudas y te orienta sobre las alternativas disponibles.',
+    ('Conversemos sobre tus objetivos', 'Un ejecutivo comercial conoce tu perfil, resuelve tus dudas y te orienta sobre las alternativas disponibles.',
      'Hablamos contigo.', [('Conocemos', 'Tu perfil'), ('Resolvemos', 'Tus dudas'), ('Te orientamos', 'Sobre las alternativas disponibles')]),
     ('Evalúa una operación concreta', 'Recibe información del inmueble, su tasación, las condiciones financieras y la estructura de la inversión.',
      'Una operación real.', [('El inmueble', 'Información y tasación'), ('Las condiciones', 'Financieras'), ('La inversión', 'Su estructura')]),
@@ -627,13 +627,13 @@ ESTRATEGIAS_IGR = [
      'Personas con capacidad de crédito hipotecario y buen comportamiento financiero.',
      [('', 'Propiedades', 'Desde 2.000 UF', []), ('', 'Retorno', '5% + UF anual', []), ('', 'Horizonte', '2 a 5 años', [])],
      'Produces capital con financiamiento del banco, generas flujo por arriendo y construyes patrimonio.',
-     f'<a class="btn btn-primary btn-xl" href="{WA_ASISTIDA}" target="_blank" rel="noopener">Solicitar una simulación asistida <span aria-hidden="true">→</span></a><p class="inv-asist">Esta simulación la haces junto a un asesor de Pulso Inversor.</p>'),
+     f'<a class="btn btn-primary btn-xl" href="{WA_ASISTIDA}" target="_blank" rel="noopener">Solicitar una simulación asistida <span aria-hidden="true">→</span></a><p class="inv-asist">Esta simulación la haces junto a un ejecutivo comercial de Pulso Inversor.</p>'),
     ('arquitectura-de-capital', 'Arquitectura de Capital',
      'Te permite diseñar una estructura integral de inversión y patrimonio, combinando tus bienes, ingresos y ahorros, según tus objetivos, plazos y necesidades especiales (tributarias, sucesorias o familiares).',
      'Personas con bienes, ingresos y/o ahorros que buscan una estrategia patrimonial integral.',
      [('', 'Diseño a medida', 'Opciones de inversión', []), ('', 'Diseño a medida', 'Opciones de financiamiento', []), ('', 'Diseño a medida', 'Estructura legal', [])],
      'Protección, eficiencia, continuidad y crecimiento de tu patrimonio, con una configuración personalizada.',
-     f'<a class="btn btn-primary btn-xl" href="{WA_ASISTIDA}" target="_blank" rel="noopener">Solicitar una simulación asistida <span aria-hidden="true">→</span></a><p class="inv-asist">Esta simulación la haces junto a un asesor de Pulso Inversor.</p>'),
+     f'<a class="btn btn-primary btn-xl" href="{WA_ASISTIDA}" target="_blank" rel="noopener">Solicitar una simulación asistida <span aria-hidden="true">→</span></a><p class="inv-asist">Esta simulación la haces junto a un ejecutivo comercial de Pulso Inversor.</p>'),
 ]
 tipos = ''.join(f"""<button type="button" class="tipo tipo-solo" data-inv-tab="{a_}" aria-expanded="false" aria-controls="{a_}">
       <span class="tipo-n">0{i+1}</span><h3>{t}</h3>
@@ -669,7 +669,7 @@ PASOS_AC = [
     ('Nos cuentas qué tienes', 'Revisamos tus bienes, ingresos y ahorros.'),
     ('Definimos tus objetivos', 'Plazos, flujo esperado y necesidades tributarias, sucesorias o familiares.'),
     ('Diseñamos tu configuración', 'Combinamos opciones de inversión, financiamiento y estructura legal.'),
-    ('La simulamos contigo', 'Un asesor te muestra los números y cómo crecería tu patrimonio.'),
+    ('La simulamos contigo', 'Un ejecutivo comercial te muestra los números y cómo crecería tu patrimonio.'),
 ]
 PERFILES = [
     ('Tengo capital disponible y quiero una renta periódica', 'Renta de Capital · Pagaré', 'Desde $5MM', '#estrategia-pagare'),
@@ -710,7 +710,7 @@ page('inversiones.html', 'Inversiones',
   <div class="perfiles">{perfiles}</div>
 </div></section>
 """ + cta_final('¿Te ves en más de una?', 'Revisemos juntos <span class="accent">tu caso</span>',
-                'Un asesor te ayuda a elegir la alternativa que calza con lo que quieres construir.', AGENDAR, 'Ayúdenme a encontrar mi alternativa'))
+                'Un ejecutivo comercial te ayuda a elegir la alternativa que calza con lo que quieres construir.', AGENDAR, 'Ayúdenme a encontrar mi alternativa'))
 
 # ---------------- 2.3 Garantías y respaldo ----------------
 _ICONS['pagare'] = '<path d="M6 3h9l3 3v15H6z"/><path d="M15 3v3h3"/><path d="M9 10h6M9 13h4"/><path d="M8.5 18c1-1.4 1.8-1.4 2.4 0s1.4 1.4 2.4-.4"/>'
@@ -960,7 +960,7 @@ f"""
             <p class="pro-dap-base" id="d-base">Calculado con un depósito a plazo a 365 días renovable (4,8% anual).</p>
           </div>
         </div>
-        <p class="pro-pref" id="p-pref" hidden>Sobre $250.000.000 puedes acceder a condiciones preferentes. Pregúntale a tu asesor.</p>
+        <p class="pro-pref" id="p-pref" hidden>Sobre $250.000.000 puedes acceder a condiciones preferentes. Pregúntale a tu ejecutivo comercial.</p>
         <div class="pro-actions"><button type="button" class="btn btn-primary btn-xl" id="p-correo">Enviar a mi correo <span aria-hidden="true">→</span></button></div>
         <p class="sim-aut">Al completar tus datos personales, Pulso Inversor SpA podrá usarlos para contactarte por correo y WhatsApp, enviarte tu simulación y entregarte opciones de inversión, además de verificar el funcionamiento de la plataforma. Si quieres saber más sobre el uso y resguardo de tu información, revisa nuestra <a href="privacidad.html" target="_blank">Política de privacidad</a>.</p>
         <p class="sim-status" id="p-status" role="status"></p>
@@ -981,9 +981,9 @@ f"""
 PICKS_PUBLICO = f'''    <button type="button" class="sim-pick" role="tab" data-sim-tab="sim-proyecta" aria-selected="false">
       <span class="sim-pick-ico">RC</span><strong>Renta de Capital</strong><span>Invierte tu capital con título, hipoteca o pagaré y compáralo con un depósito a plazo.</span><em>Simulación habilitada</em><span class="sim-pick-go">Abrir simulador <i aria-hidden="true">↓</i></span></button>
     <button type="button" class="sim-pick sim-pick-asist" role="tab" data-sim-tab="sim-asistido-pc" aria-selected="false">
-      <span class="sim-pick-ico">PC</span><strong>Producción de Capital</strong><span>Tu capacidad de crédito genera retorno y patrimonio. La simulas junto a un asesor.</span><em>Simulación asistida</em><span class="sim-pick-go">Ver simulador <i aria-hidden="true">↓</i></span></button>
+      <span class="sim-pick-ico">PC</span><strong>Producción de Capital</strong><span>Tu capacidad de crédito genera retorno y patrimonio. La simulas junto a un ejecutivo comercial.</span><em>Simulación asistida</em><span class="sim-pick-go">Ver simulador <i aria-hidden="true">↓</i></span></button>
     <button type="button" class="sim-pick sim-pick-asist" role="tab" data-sim-tab="sim-asistido-ac" aria-selected="false">
-      <span class="sim-pick-ico">AC</span><strong>Arquitectura de Capital</strong><span>Una estructura a la medida de tus bienes, ingresos y ahorros. La simulas junto a un asesor.</span><em>Simulación asistida</em><span class="sim-pick-go">Ver simulador <i aria-hidden="true">↓</i></span></button>'''
+      <span class="sim-pick-ico">AC</span><strong>Arquitectura de Capital</strong><span>Una estructura a la medida de tus bienes, ingresos y ahorros. La simulas junto a un ejecutivo comercial.</span><em>Simulación asistida</em><span class="sim-pick-go">Ver simulador <i aria-hidden="true">↓</i></span></button>'''
 PICKS_EQUIPO = '''    <button type="button" class="sim-pick" role="tab" data-sim-tab="sim-proyecta" aria-selected="false">
       <span class="sim-pick-ico">RC</span><strong>Renta de Capital</strong><span>Invierte tu capital con título, hipoteca o pagaré y compáralo con un depósito a plazo.</span><em>Simulación habilitada</em><span class="sim-pick-go">Abrir simulador <i aria-hidden="true">↓</i></span></button>
     <button type="button" class="sim-pick" role="tab" data-sim-tab="sim-hipoteca" aria-selected="false">
@@ -998,26 +998,26 @@ def _asistido(id_, t, img, texto):
       <img class="asist-img" src="assets/img/sim/{img}" alt="" width="1160" height="760" loading="lazy">
       <div class="asist-card">
         <span class="asist-lock" aria-hidden="true">🔒</span>
-        <h3>Este simulador lo usas junto a un asesor</h3>
+        <h3>Este simulador lo usas junto a un ejecutivo comercial</h3>
         <p>{texto}</p>
-        <a class="btn btn-primary" href="{WA_ASISTIDA}" target="_blank" rel="noopener">Agendar hora con un asesor <span aria-hidden="true">→</span></a>
-        <a class="asist-acceso" href="/panel/simuladores">¿Eres asesor de Pulso Inversor? Ingresa aquí</a>
+        <a class="btn btn-primary" href="{WA_ASISTIDA}" target="_blank" rel="noopener">Agendar hora con un ejecutivo comercial <span aria-hidden="true">→</span></a>
+        <a class="asist-acceso" href="/panel/simuladores">¿Eres ejecutivo comercial de Pulso Inversor? Ingresa aquí</a>
       </div>
     </div>
   </div></div>
 """
 PANELES_ASISTIDOS = (_asistido('sim-asistido-pc', 'Producción de Capital', 'asistido-produccion.jpg',
-                               'Para ver tus números, agenda una hora con un asesor. Lo revisan juntos, con tu capacidad de crédito y tus objetivos.') +
+                               'Para ver tus números, agenda una hora con un ejecutivo comercial. Lo revisan juntos, con tu capacidad de crédito y tus objetivos.') +
                      _asistido('sim-asistido-ac', 'Arquitectura de Capital', 'asistido-arquitectura.jpg',
-                               'Para ver tus números, agenda una hora con un asesor. Lo revisan juntos, con tus bienes, ingresos y ahorros.'))
-ACCESO_ASESORES = '<p class="sim-acceso"><a href="/panel/simuladores">Acceso asesores <span aria-hidden="true">→</span></a></p>'
+                               'Para ver tus números, agenda una hora con un ejecutivo comercial. Lo revisan juntos, con tus bienes, ingresos y ahorros.'))
+ACCESO_ASESORES = '<p class="sim-acceso"><a href="/panel/simuladores">Acceso ejecutivos <span aria-hidden="true">→</span></a></p>'
 
 _sim_page('simuladores.html', 'Simuladores',
-          'Simula tu inversión en Renta de Capital (Acción, Hipoteca o Título) y compárala con un depósito a plazo. Producción y Arquitectura de Capital se simulan junto a un asesor.',
+          'Simula tu inversión en Renta de Capital (Acción, Hipoteca o Título) y compárala con un depósito a plazo. Producción y Arquitectura de Capital se simulan junto a un ejecutivo comercial.',
           '¿Qué quieres simular?', 'Elige un simulador, completa tus datos una vez y revisa tus números con calma. Los resultados son referenciales.',
           PICKS_PUBLICO, PANELES_ASISTIDOS,
           cta_final('¿Prefieres ver los números con alguien?', 'Revisemos tu simulación <span class="accent">juntos</span>',
-                    'Un asesor te acompaña a leer los resultados y a resolver tus dudas.', AGENDAR, 'mi simulación'),
+                    'Un ejecutivo comercial te acompaña a leer los resultados y a resolver tus dudas.', AGENDAR, 'mi simulación'),
           ACCESO_ASESORES)
 
 # Simuladores asistidos: solo para el equipo. Se sirven en /panel/simuladores (con la clave del panel);
@@ -1123,7 +1123,7 @@ page('inversion-circular.html', 'Inversión Inmobiliaria Circular',
         <p class="ic-note">Proyectar diez años exige continuidad de tasa, condiciones y cumplimiento de pagos. La nueva compra es opcional y se evalúa por separado.</p>
         <p class="ic-note">Esta simulación no constituye una cotización ni asegura rentabilidades futuras. La rentabilidad simulada es referencial a esta fecha y no compromete a Pulso Inversor SpA. La rentabilidad y las condiciones finales se fijan al momento de la firma del contrato respectivo.</p>
         <p class="ic-note" id="ic-uf-hoy"></p>
-        <p class="ic-asesor"><b>Esta es una simulación referencial.</b> Los valores son estimados y se pueden ajustar a tu caso. Si tienes dudas, <a href="https://wa.me/{WHATSAPP}?text={urllib.parse.quote('Hola, simulé la Inversión Circular y tengo dudas.')}" target="_blank" rel="noopener">habla con un asesor de Pulso Inversor</a>.</p>
+        <p class="ic-asesor"><b>Esta es una simulación referencial.</b> Los valores son estimados y se pueden ajustar a tu caso. Si tienes dudas, <a href="https://wa.me/{WHATSAPP}?text={urllib.parse.quote('Hola, simulé la Inversión Circular y tengo dudas.')}" target="_blank" rel="noopener">habla con un ejecutivo comercial de Pulso Inversor</a>.</p>
         <div class="pro-actions"><button type="button" class="btn btn-primary btn-xl" id="ic-correo">Enviar a mi correo <span aria-hidden="true">→</span></button><button type="button" class="btn btn-outline btn-xl" id="ic-compartir">Enviar a otra persona</button></div>
         <div class="ic-share" id="ic-share" hidden>
           <p class="ic-share-t">Envía tu simulación a otra persona</p>
@@ -1143,7 +1143,7 @@ page('inversion-circular.html', 'Inversión Inmobiliaria Circular',
 </div>
 <img id="sim-logo" class="pdf-logo" src="assets/img/logo-pulso-gmm.png" alt="" width="396" height="44">
 """ + cta_final('¿Prefieres verlo con alguien?', 'Revisemos tu propiedad <span class="accent">juntos</span>',
-                'Un asesor te ayuda a ver si la Inversión Circular calza con tu caso, sin apuro y sin compromiso.', AGENDAR, 'Inversión Circular'),
+                'Un ejecutivo comercial te ayuda a ver si la Inversión Circular calza con tu caso, sin apuro y sin compromiso.', AGENDAR, 'Inversión Circular'),
      scripts='\n<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>\n<script src="assets/js/simuladores.js"></script>\n<script src="assets/js/sim-movil.js"></script>')
 
 # ---------------- Política de privacidad ----------------
@@ -1154,9 +1154,9 @@ page('privacidad.html', 'Política de privacidad',
 <section class="section"><div class="container legal-text">
   <p>En Pulso Inversor, empresa de Grupo Matchmaking, cuidamos los datos personales que nos entregas a través de este sitio. Aquí te contamos qué datos recogemos, para qué los usamos y cómo puedes ejercer tus derechos, conforme a la Ley N° 19.628 sobre protección de la vida privada y sus modificaciones.</p>
   <h2>1. Qué datos recogemos</h2>
-  <p>Cuando usas los simuladores o nos contactas, recogemos tu nombre, correo, teléfono o WhatsApp, tu edad (para asignarte el asesor que corresponde), los datos de tu simulación (estrategia, monto, plazo y resultado referencial) y, en Hipoteca Inteligente, la capacidad financiera que declares.</p>
+  <p>Cuando usas los simuladores o nos contactas, recogemos tu nombre, correo, teléfono o WhatsApp, tu edad (para asignarte el ejecutivo comercial que corresponde), los datos de tu simulación (estrategia, monto, plazo y resultado referencial) y, en Hipoteca Inteligente, la capacidad financiera que declares.</p>
   <h2>2. Para qué los usamos</h2>
-  <ul><li>Responder tu solicitud: un asesor puede contactarte para revisar tu simulación y orientarte.</li>
+  <ul><li>Responder tu solicitud: un ejecutivo comercial puede contactarte para revisar tu simulación y orientarte.</li>
     <li>Enviarte contenido e información sobre inversiones por correo y WhatsApp, si lo autorizaste. Puedes darte de baja cuando quieras.</li></ul>
   <p>No vendemos ni cedemos tus datos a terceros para fines comerciales propios de ellos.</p>
   <h2>3. Quién más trata tus datos</h2>
@@ -1190,9 +1190,9 @@ PILARES_N = [
     ('Inversión con sentido', 'Generamos valor más allá del dinero, con soluciones que ayudan a los propietarios frente a escenarios de pérdida patrimonial y abren nuevas oportunidades financieras.'),
 ]
 ASESORES = [   # certificados por la CMF
-    ('Pamela Herrera', 'Asesora de inversiones', 'assets/img/asesores/pamela.webp'),
-    ('Renato Vargas', 'Asesor de inversiones', 'assets/img/equipo/renato-vargas.jpg'),
-    ('Santiago Fernández', 'Asesor internacional', 'assets/img/equipo/santiago-fernandez.jpg'),
+    ('Pamela Herrera', 'Ejecutiva comercial', 'assets/img/asesores/pamela.webp'),
+    ('Renato Vargas', 'Ejecutivo comercial', 'assets/img/equipo/renato-vargas.jpg'),
+    ('Santiago Fernández', 'Ejecutivo comercial internacional', 'assets/img/equipo/santiago-fernandez.jpg'),
 ]
 EQUIPO = [
     ('Jessica Valenzuela', 'Jefa comercial', 'assets/img/equipo/jessica-valenzuela.jpg'),
@@ -1246,7 +1246,7 @@ page('nosotros.html', 'Nosotros',
   <h3 class="team-sub">El equipo que te acompaña</h3>
   <div class="eq2">
     <div class="eq2-col eq2-cmf">
-      <div class="eq2-h"><span class="eq2-badge">✓ Certificados por la CMF</span><strong>Asesores de inversión</strong></div>
+      <div class="eq2-h"><span class="eq2-badge">✓ Certificados por la CMF</span><strong>Ejecutivos comerciales</strong></div>
       <ul>{crew_asesores}</ul>
     </div>
     <div class="eq2-col">
@@ -1459,7 +1459,7 @@ page('mi-primera-inversion.html', 'Mi primera inversión',
                'Quieres entender qué hay detrás de tu dinero antes de moverlo.', 'Estás dispuesto a conversar y revisar documentos con calma.'],
               ['Buscas hacerte rico rápido.', 'Ese ahorro es tu único fondo de emergencia.', 'Quieres que alguien decida por ti sin explicarte.'])
      + rx_proceso('Qué pasa después de que dejas tus datos', 'Así de simple, y sin sorpresas',
-                  [('Te escribe un asesor con nombre y apellido', 'Por WhatsApp, en el horario que elijas, para coordinar una conversación. No es un robot vendiéndote algo.'),
+                  [('Te escribe un ejecutivo comercial con nombre y apellido', 'Por WhatsApp, en el horario que elijas, para coordinar una conversación. No es un robot vendiéndote algo.'),
                    ('Conversamos sobre ti, sin compromiso', 'Revisamos tu situación y te decimos con honestidad si esto es para ti hoy. Puedes venir con tu pareja, un socio o tu abogado.'),
                    ('Te mostramos una operación real y sus documentos', 'La propiedad, su tasación, el precio de compra, el documento que queda a tu favor y el calendario de pagos.'),
                    ('Te los llevas y los revisas con calma', 'Con quien quieras, el tiempo que necesites. Si algo no queda claro, no avanzas.'),
@@ -1467,7 +1467,7 @@ page('mi-primera-inversion.html', 'Mi primera inversión',
                   'Y después de firmar, no quedas solo',
                   [('reloj', 'Pagos en fecha', 'En tu cuenta, en las fechas pactadas en tu contrato.'),
                    ('grafico', 'Reportes simples', 'Cada trimestre sabes cómo va tu inversión.'),
-                   ('manos', 'Tu asesor al teléfono', 'Una persona a quien llamar si tienes una duda.'),
+                   ('manos', 'Tu ejecutivo comercial al teléfono', 'Una persona a quien llamar si tienes una duda.'),
                    ('brote', 'Al terminar, decides', 'Recuperas tu capital y te ayudamos a evaluar si reinviertes.')])
      + cta_unico('Tu primer paso', 'Antes de decidir, <span class="accent">entiende cómo funciona</span>',
                  'Te explicamos paso a paso qué respalda tu inversión, cómo queda por escrito y cuándo recibes tus pagos.',
@@ -1503,7 +1503,7 @@ page('ya-tengo-experiencia.html', 'Ya tengo experiencia invirtiendo',
               ['Buscas duplicar tu capital rápido. Eso no existe, y si alguien te lo ofrece, aléjate.', 'Vas a necesitar ese dinero en los próximos 12 meses.',
                'Prefieres que te digan «confía en mí» en vez de mostrarte los papeles.'])
      + rx_proceso('Qué pasa después de que dejas tus datos', 'Un proceso a tu ritmo, sin presión para decidir',
-                  [('Te escribe el asesor que corresponde a tu monto', 'Por WhatsApp, con su nombre, en el horario que elijas. Si quieres, te envía la ficha de una operación antes de conversar.'),
+                  [('Te escribe el ejecutivo comercial que corresponde a tu monto', 'Por WhatsApp, con su nombre, en el horario que elijas. Si quieres, te envía la ficha de una operación antes de conversar.'),
                    ('Diagnóstico patrimonial, uno a uno', '45 minutos para revisar tu situación y ver si esto tiene sentido para ti hoy. Puedes venir con tu socio, tu pareja o tu abogado.'),
                    ('Revisas una operación concreta', 'La propiedad, la tasación, el precio de compra, el documento a tu favor, el calendario y el peor escenario.'),
                    ('Te llevas los documentos', 'Para que tu abogado o tu contador los revisen el tiempo que necesiten.'),
@@ -1511,7 +1511,7 @@ page('ya-tengo-experiencia.html', 'Ya tengo experiencia invirtiendo',
                   'Y durante la operación',
                   [('reloj', 'Pagos en fecha', 'En tu cuenta, en las fechas de tu contrato.'),
                    ('grafico', 'Reportes trimestrales', 'Sabes cómo va tu operación sin tener que preguntar.'),
-                   ('manos', 'Una persona al teléfono', 'Tu asesor responde, no un bot.'),
+                   ('manos', 'Una persona al teléfono', 'Tu ejecutivo comercial responde, no un bot.'),
                    ('brote', 'Al cierre, decides', 'Recuperas tu capital o evalúas una nueva operación.')])
      + cta_unico('Tu siguiente paso', 'Conoce nuestras <span class="accent">inversiones</span>',
                  'Revisa las tres estrategias de la Matriz IGR, sus condiciones y su respaldo, y elige la que va con tus objetivos.',
@@ -1552,11 +1552,11 @@ page('404.html', 'Página no encontrada', 'La página que buscas no existe o cam
 # ---------------- Reunión agendada (Brevo Meetings redirige aquí después de reservar) ----------------
 # En Brevo: Meetings > tipo de reunión > "Enlace de redirección después de la reserva" = https://www.pulsoinversor.cl/reunion-agendada
 # El píxel de Meta (Schedule) sale desde el servidor con el aviso de Brevo; aquí solo se mide en Analytics para no contarlo doble.
-page('reunion-agendada.html', 'Tu reunión quedó agendada', 'Tu reunión con un asesor de Pulso Inversor quedó agendada. Te enviamos los detalles por correo y WhatsApp.',
+page('reunion-agendada.html', 'Tu reunión quedó agendada', 'Tu reunión con un ejecutivo comercial de Pulso Inversor quedó agendada. Te enviamos los detalles por correo y WhatsApp.',
      f'''<section class="page-hero"><div class="container" style="max-width:760px">
 <span class="eyebrow">Reunión agendada</span>
 <h1>¡Listo! Tu reunión quedó agendada</h1>
-<p>Gracias por darte el tiempo. Tu asesor de Pulso Inversor ya tiene tu reserva y va a preparar la conversación según lo que nos contaste.</p>
+<p>Gracias por darte el tiempo. Tu ejecutivo comercial de Pulso Inversor ya tiene tu reserva y va a preparar la conversación según lo que nos contaste.</p>
 </div></section>
 <section class="section"><div class="container" style="max-width:760px">
 <h2>Qué pasa ahora</h2>
@@ -1573,7 +1573,7 @@ page('reunion-agendada.html', 'Tu reunión quedó agendada', 'Tu reunión con un
 # ---------------- Página para los anuncios de Meta: "tu dinero en el banco" ----------------
 # Continúa el mensaje del video (Gonzalo, "plata/ahorros en el banco"): un solo objetivo, escribir por WhatsApp,
 # donde Lorenzo precalifica. No se indexa (seo.NO_INDEXAR) para no competir con Mi primera inversión.
-WA_BANCO = whatsapp('Hola, vi el video de Pulso Inversor sobre el dinero en el banco y quiero conversar con un asesor.')
+WA_BANCO = whatsapp('Hola, vi el video de Pulso Inversor sobre el dinero en el banco y quiero conversar con un ejecutivo comercial.')
 _comp_banco = f"""<aside class="rx-card lp-comp" data-reveal><span class="rx-card-kicker">Ejemplo con $10.000.000 a 12 meses</span>
 <div class="lp-fila lp-banco"><div><strong>Depósito a plazo</strong><small>4,8% anual, renovable</small></div><b>$480.000</b></div>
 <div class="lp-fila lp-pulso"><div><strong>Renta de Capital con pagaré</strong><small>1,0% mensual</small></div><b>$1.200.000</b></div>
@@ -1598,7 +1598,7 @@ page('tu-dinero-en-el-banco.html', 'Tu dinero en el banco puede trabajar más',
 <section class="section section-soft"><div class="container" style="max-width:860px">
 <div class="title center"><span class="eyebrow">Cómo empezar</span><h2>Así de simple, y sin apuro</h2></div>
 {pasos([('Nos escribes por WhatsApp', 'Te responde Lorenzo, el asistente de Pulso Inversor, para entender lo que buscas.'),
-        ('Conversas con un asesor', 'Con nombre y apellido. Revisa tu situación y te dice con honestidad si esto es para ti hoy.'),
+        ('Conversas con un ejecutivo comercial', 'Con nombre y apellido. Revisa tu situación y te dice con honestidad si esto es para ti hoy.'),
         ('Revisas una operación real', 'La propiedad, su tasación y los documentos. Te los llevas y los revisas con tu abogado.'),
         ('Firmas ante notario, solo si decides avanzar', 'Después recibes tus pagos en las fechas pactadas y un reporte cada trimestre.')])}
 <p style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:30px"><a class="btn btn-primary btn-xl" href="{WA_BANCO}" target="_blank" rel="noopener">Conversar por WhatsApp</a> <a class="btn btn-outline btn-xl" href="simuladores.html">Simular con mis números</a></p>
@@ -1611,7 +1611,7 @@ page('tu-dinero-en-el-banco.html', 'Tu dinero en el banco puede trabajar más',
 def _ig(ruta, contenido):
     limpia = '/' if ruta == 'index.html' else '/' + ruta[:-5]
     return f'{limpia}?utm_source=instagram&amp;utm_medium=social&amp;utm_campaign=bio&amp;utm_content={contenido}'
-_IG_WA = whatsapp('Hola, vengo desde Instagram y quiero conversar con un asesor de Pulso Inversor.')
+_IG_WA = whatsapp('Hola, vengo desde Instagram y quiero conversar con un ejecutivo comercial de Pulso Inversor.')
 _ig_botones = [
     ('ig-primario', _ig('simuladores.html', 'simular'), 'Simular mi inversión', 'Compárala con un depósito a plazo', False),
     ('ig-blanco', _IG_WA, 'Conversar por WhatsApp', 'Te responde una persona del equipo', True),
@@ -1621,7 +1621,7 @@ _ig_botones = [
 _EXT = ' target="_blank" rel="noopener"'
 _ig_html = ''.join(f'<a class="ig-btn {c}" href="{h}"{_EXT if ext else ""} data-cta="instagram-{t.lower().split()[0]}"><b>{t}</b><span>{d}</span></a>' for c, h, t, d, ext in _ig_botones)
 page('instagram.html', 'Pulso Inversor en Instagram',
-     'Simula tu inversión, conversa con un asesor por WhatsApp, lee Pulso al Día y verifica a Pulso Inversor.',
+     'Simula tu inversión, conversa con un ejecutivo comercial por WhatsApp, lee Pulso al Día y verifica a Pulso Inversor.',
      f'''<style>.header,.tabbar,.footer,.to-top,.skip,[class^="lz-"],[class*=" lz-"]{{display:none!important}}main{{padding:0!important}}body{{background:#111514}}</style>
 <section class="ig">
   <div class="ig-in">
@@ -1639,7 +1639,7 @@ page('instagram.html', 'Pulso Inversor en Instagram',
 
 # ---------------- Noticias y blog ----------------
 # Plantillas: el Worker (worker/noticias.js) reemplaza <!--NOTICIAS--> por las tarjetas y <!--NOTICIA--> por la noticia,
-# con lo que se publica desde el portal de asesores (/asesores?v=noticias). noticia-plantilla no se publica sola (404).
+# con lo que se publica desde el portal de ejecutivos comerciales (/asesores?v=noticias). noticia-plantilla no se publica sola (404).
 page('noticias.html', 'Noticias',
      'Noticias de Pulso Inversor y de las empresas de Grupo Matchmaking: encuentros con inversionistas, novedades y artículos para invertir con más información.',
      '''<section class="np"><div class="container">

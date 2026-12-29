@@ -2,12 +2,12 @@
 //
 // Meta avisa cada respuesta de formulario al mismo webhook de la app de Meta (/api/meta-comentarios, campo "leadgen"
 // de la página). Por cada respuesta (pedido de la usuaria 2026-12-11):
-//   1) Se guarda en D1 (tabla formularios) → pestaña "Formularios" del portal de asesores.
+//   1) Se guarda en D1 (tabla formularios) → pestaña "Formularios" del portal de ejecutivos comerciales.
 //   2) Asesor: desde el 22-dic-2026 todos los formularios, a cualquier hora, van a Jessica Valenzuela (antes: por edad
 //      y turno, y sin edad Lorenzo preguntaba la edad con pulso_formulario_meta_edad).
-//   3) respond.io: contacto con etiqueta "Formulario Meta", conversación asignada al asesor y WhatsApp al lead con la
-//      plantilla PLANTILLA_ASESOR (solo si está aprobada; mientras no lo esté, el asesor recibe el aviso y escribe él).
-//   4) Correo al asesor con los datos del formulario.
+//   3) respond.io: contacto con etiqueta "Formulario Meta", conversación asignada al ejecutivo comercial y WhatsApp al lead con la
+//      plantilla PLANTILLA_ASESOR (solo si está aprobada; mientras no lo esté, el ejecutivo comercial recibe el aviso y escribe él).
+//   4) Correo al ejecutivo comercial con los datos del formulario.
 // Si la persona ya está en conversación con alguien en respond.io, no se reasigna ni se le escribe: solo se registra.
 // Si Meta o respond.io fallan, el cron lo reintenta (hasta 5 veces).
 //
@@ -110,7 +110,7 @@ async function rio(env, metodo, ruta, cuerpo) {
   if (!r.ok) throw new Error(`respond.io ${metodo} ${ruta.split('/').slice(0, 3).join('/')} ${r.status}: ${t.slice(0, 200)}`);
   try { return JSON.parse(t); } catch (e) { return {}; }
 }
-// Nota interna en la conversación de respond.io con las respuestas del formulario, para que el asesor las vea en el chat
+// Nota interna en la conversación de respond.io con las respuestas del formulario, para que el ejecutivo comercial las vea en el chat
 // (pedido de la usuaria, 22-dic-2026). Los comentarios solo los ve el equipo, no la persona.
 function notaFormulario(base, respuestas) {
   const fecha = new Date(base.creado).toLocaleString('es-CL', { timeZone: 'America/Santiago', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -210,7 +210,7 @@ export async function procesarLead(env, leadgenId, { historico = false } = {}) {
       } else if (!persona && aprobadas.has(PLANTILLA_EDAD)) {
         await rio(env, 'POST', `/contact/${id}/message`, { channelId: CANAL_WHATSAPP, message: { type: 'whatsapp_template', template: { name: PLANTILLA_EDAD, languageCode: aprobadas.get(PLANTILLA_EDAD), components: [] } } });
         pasos.push('mensaje lorenzo');
-      } else { estado = 'asignado_sin_mensaje'; detalle = `La plantilla ${PLANTILLA_ASESOR} aún no está aprobada: el asesor debe escribirle.`; }
+      } else { estado = 'asignado_sin_mensaje'; detalle = `La plantilla ${PLANTILLA_ASESOR} aún no está aprobada: el ejecutivo comercial debe escribirle.`; }
       const uid = persona ? USUARIOS_RIO[persona.nombre] : USUARIO_LORENZO;
       if (uid) await rio(env, 'POST', `/contact/${id}/conversation/assignee`, { assignee: uid }).then(() => pasos.push('asignado'), (e) => { pasos.push('sin asignar'); console.error('formulario asignar', e.message); });
       if (persona) await rio(env, 'POST', `/contact/${id}/lifecycle/update`, { name: 'Derivado a asesor' }).then(() => pasos.push('etapa'), () => {});
@@ -235,7 +235,7 @@ async function avisoAsesor(env, f, estado) {
   const p = ASESORES.flatMap((g) => g.personas || []).find((x) => x.nombre === f.asesor);
   if (!p || !p.email) return;
   const filas = JSON.parse(f.respuestas || '[]').map(([n, v]) => `<tr><td style="padding:6px 8px;color:#4E5A56;font-size:13px;border-bottom:1px solid #E3E8E1">${esc(n.replace(/_/g, ' '))}</td><td style="padding:6px 8px;font-size:14px;border-bottom:1px solid #E3E8E1"><strong>${esc(v)}</strong></td></tr>`).join('');
-  const qué = estado === 'asignado' ? 'Ya le escribimos por WhatsApp presentándote como su asesor. Revisa el chat en respond.io y sigue la conversación.'
+  const qué = estado === 'asignado' ? 'Ya le escribimos por WhatsApp presentándote como su ejecutivo comercial. Revisa el chat en respond.io y sigue la conversación.'
     : estado === 'ya_en_conversacion' ? 'Esta persona ya estaba conversando contigo en respond.io: completó además un formulario. No le enviamos otro mensaje.'
     : estado === 'sin_telefono' ? 'El celular del formulario no es válido, así que no pudimos escribirle por WhatsApp. Contáctala por correo o llamada.'
     : 'Quedó asignada a ti en respond.io, pero todavía no le escribimos: envíale un mensaje (plantilla "hola_comoestas") y preséntate.';

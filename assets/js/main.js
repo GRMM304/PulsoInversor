@@ -419,10 +419,10 @@ document.addEventListener('click', function (e) {
       + '<button type="button" class="ag-x" data-ag-cerrar aria-label="Cerrar">✕</button>'
       + '<p class="ag-eyebrow">Agendar una reunión</p>'
       + '<h2 id="ag-titulo">¿Cómo prefieres partir?</h2>'
-      + '<p class="ag-sub">Elige la forma que te acomode. Un asesor de Pulso Inversor te acompaña en cualquiera de ellas.</p>'
+      + '<p class="ag-sub">Elige la forma que te acomode. Un ejecutivo comercial de Pulso Inversor te acompaña en cualquiera de ellas.</p>'
       + '<div class="ag-ops">'
       + opcion('ag-meet', agenda, 'Google Meet', 'Videollamada. Eliges día y hora en la agenda.', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="12" height="12" rx="2.5"/><path d="M15 10.5l6-3.5v10l-6-3.5"/></svg>')
-      + opcion('ag-wa', WA + encodeURIComponent('Hola, quiero agendar una conversación por WhatsApp con un asesor de Pulso Inversor.'), 'WhatsApp', 'Conversamos por chat o llamada.', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/><path d="M9 9.5c.3 2 1.8 3.8 4 4.6l1.2-1.1 1.8.8-.4 1.6c-3.6.2-7.3-3.4-7.2-7l1.6-.4.8 1.8z" stroke-width="1.4"/></svg>')
+      + opcion('ag-wa', WA + encodeURIComponent('Hola, quiero agendar una conversación por WhatsApp con un ejecutivo comercial de Pulso Inversor.'), 'WhatsApp', 'Conversamos por chat o llamada.', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/><path d="M9 9.5c.3 2 1.8 3.8 4 4.6l1.2-1.1 1.8.8-.4 1.6c-3.6.2-7.3-3.4-7.2-7l1.6-.4.8 1.8z" stroke-width="1.4"/></svg>')
       + opcion('ag-pres', WA + encodeURIComponent('Hola, quiero agendar una reunión presencial en la oficina de Pulso Inversor.'), 'Presencial', 'En nuestra oficina en Las Condes.', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-6.1-6.5-11a6.5 6.5 0 0 1 13 0c0 4.9-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>')
       + '</div></div>';
     document.body.appendChild(caja);

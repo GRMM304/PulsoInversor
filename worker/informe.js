@@ -181,7 +181,7 @@ export async function armarInforme(env, s = semanas()) {
 
   // Datos propios del sitio
   const A = own.a, B = own.b;
-  secciones.push(H2('Simulaciones y reuniones', 'Datos propios del sitio: simulaciones enviadas, agenda con asesores y encuestas.')
+  secciones.push(H2('Simulaciones y reuniones', 'Datos propios del sitio: simulaciones enviadas, agenda con ejecutivos comerciales y encuestas.')
     + tabla(['Indicador', 'Semana', 'vs. anterior'], [
       ['Simulaciones enviadas', fmt(A.sim.n), delta(A.sim.n, B.sim.n)],
       ['Monto simulado', clp(A.sim.monto), delta(A.sim.monto, B.sim.monto)],
@@ -191,7 +191,7 @@ export async function armarInforme(env, s = semanas()) {
       ['Reuniones realizadas', fmt(A.reu.iniciadas), delta(A.reu.iniciadas, B.reu.iniciadas)],
       ['Encuestas respondidas', fmt(A.sim.encuestas), delta(A.sim.encuestas, B.sim.encuestas)],
     ], ['left', 'right', 'right'])
-    + (A.tipos.length ? `<p style="margin:14px 0 4px;font-size:13px;font-weight:bold;color:${C.verde}">Por simulador y asesor</p>` + tabla(['Simulador', 'N.º'], A.tipos.map((t) => [esc(t.tipo), fmt(t.n)]), ['left', 'right']) + tabla(['Asesor asignado', 'N.º'], A.asesores.map((t) => [esc(t.asesor), fmt(t.n)]), ['left', 'right']) : ''));
+    + (A.tipos.length ? `<p style="margin:14px 0 4px;font-size:13px;font-weight:bold;color:${C.verde}">Por simulador y asesor</p>` + tabla(['Simulador', 'N.º'], A.tipos.map((t) => [esc(t.tipo), fmt(t.n)]), ['left', 'right']) + tabla(['Ejecutivo asignado', 'N.º'], A.asesores.map((t) => [esc(t.asesor), fmt(t.n)]), ['left', 'right']) : ''));
 
   // Resumen arriba
   const resumen = tarjetas([

@@ -3,10 +3,10 @@
 export const DEFAULT_SENDER = 'contacto@pulsoinversor.cl';
 export const EQUIPO = ['eorrego@grupomm.cl', 'ibarboza@grupomm.cl', 'frojas@grupomm.cl'];
 export const SITIO = 'https://www.pulsoinversor.cl';
-// WhatsApp de Pulso Inversor en respond.io: contesta el agente Lorenzo y deriva al asesor.
+// WhatsApp de Pulso Inversor en respond.io: contesta el agente Lorenzo y deriva al ejecutivo comercial.
 export const WHATSAPP = '56958792038';
 export const WHATSAPP_TXT = '+56 9 5879 2038';
-// Los asesores contactan a los clientes por WhatsApp SOLO con el WhatsApp de Pulso Inversor (nunca el personal).
+// Los ejecutivos comerciales contactan a los clientes por WhatsApp SOLO con el WhatsApp de Pulso Inversor (nunca el personal).
 export function avisoWhatsapp(telefono) {
   const tel = telefono ? '+56 ' + String(telefono).replace(/^56/, '') : null;
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FFF8E6;border:1px solid #F2D58A;border-radius:14px;margin:8px 0 18px"><tr><td style="padding:16px 18px;font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#1F2523"><strong>Escríbele solo desde el WhatsApp de Pulso Inversor (${WHATSAPP_TXT})</strong>, nunca desde tu WhatsApp personal.${tel ? ` Su teléfono: <strong>${tel}</strong>.` : ''} Si la persona aún no le ha escrito a Pulso Inversor, inicia la conversación con una plantilla aprobada.</td></tr></table>`;
@@ -21,7 +21,7 @@ export const TIPOS = {
   patrimonial: 'Arquitectura de Capital',
 };
 
-// Enlaces de agendamiento de Brevo Meetings por tramo (pegar la URL de la página de reservas de cada asesor).
+// Enlaces de agendamiento de Brevo Meetings por tramo (pegar la URL de la página de reservas de cada ejecutivo comercial).
 // Si un tramo no tiene enlace, el correo de seguimiento usa el formulario propio de /seguimiento/agendar.
 // Con un enlace se redirige directo; con varios, la persona elige con quién agendar.
 export const AGENDA_BREVO = {
@@ -37,18 +37,18 @@ export const AGENDA_BREVO = {
 //   hasta 40 años       → Renato Vargas   (grupo 0)
 //   41 años o más       → Pamela Herrera  (grupo 1)
 // El grupo 2 (Iván Barboza y Felipe Rojas) queda solo para leer simulaciones antiguas: ya no se asigna ni toma reuniones,
-// pero ambos siguen recibiendo copia de cada simulación (EQUIPO y copia a todos los asesores).
+// pero ambos siguen recibiendo copia de cada simulación (EQUIPO y copia a todos los ejecutivos comerciales).
 export const ASESORES = [
-  { hasta: 25e6, personas: [{ nombre: 'Renato Vargas', cargo: 'Asesor de inversiones', email: 'rvargas@grupomm.cl' }] },
-  { hasta: 50e6, personas: [{ nombre: 'Pamela Herrera', cargo: 'Asesora de inversiones', email: 'pherrera@partnersadvisers.cl' }] },
+  { hasta: 25e6, personas: [{ nombre: 'Renato Vargas', cargo: 'Ejecutivo comercial', email: 'rvargas@grupomm.cl' }] },
+  { hasta: 50e6, personas: [{ nombre: 'Pamela Herrera', cargo: 'Ejecutiva comercial', email: 'pherrera@partnersadvisers.cl' }] },
   { hasta: Infinity, personas: [
     { nombre: 'Iván Barboza', cargo: 'Cofundador', email: 'ibarboza@grupomm.cl' },
     { nombre: 'Felipe Rojas', cargo: 'Cofundador', email: 'frojas@grupomm.cl' },
   ] },
   // Grupo 3: turno de tarde, fines de semana y festivos (ver enTurnoJessica). Agenda Brevo desde el 14-dic-2026.
-  { turno: true, personas: [{ nombre: 'Jessica Valenzuela', cargo: 'Asesora de inversiones', email: 'jvalenzuela@grupomm.cl' }] },
+  { turno: true, personas: [{ nombre: 'Jessica Valenzuela', cargo: 'Ejecutiva comercial', email: 'jvalenzuela@grupomm.cl' }] },
 ];
-// Reconoce al asesor por el nombre de la reunión de Brevo (ej. "Renato Vargas", "Reunión con Pamela").
+// Reconoce al ejecutivo comercial por el nombre de la reunión de Brevo (ej. "Renato Vargas", "Reunión con Pamela").
 const sinTildes = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 export function asesorDeReunion(nombreReunion) {
   const t = sinTildes(nombreReunion);
@@ -101,7 +101,7 @@ export const json = (obj, status = 200) => new Response(JSON.stringify(obj), {
 export const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const clp = (n) => '$' + Math.round(n || 0).toLocaleString('es-CL');
 
-// Modo de prueba: si quien simula es uno de estos correos, TODO (aviso a asesores, encuesta, agenda)
+// Modo de prueba: si quien simula es uno de estos correos, TODO (aviso a ejecutivos comerciales, encuesta, agenda)
 // le llega solo a esa misma casilla con [PRUEBA] en el asunto, y el seguimiento sale a los 3 minutos.
 export const CORREOS_PRUEBA = ['eorrego@grupomm.cl'];
 export const esPrueba = (email) => CORREOS_PRUEBA.includes(String(email || '').trim().toLowerCase());

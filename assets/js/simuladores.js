@@ -157,7 +157,7 @@
     doc.setFillColor(24, 76, 63); doc.roundedRect(M, y, CW, h, 3, 3, 'F');
     doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.setTextColor(199, 217, 93); doc.text((varios ? 'QUIENES TE ACOMPAÑAN' : 'QUIEN TE ACOMPAÑA'), M + 7, y + 8);
     doc.setFontSize(14); doc.setTextColor(255, 255, 255); doc.text(quien, M + 7, y + 15.5);
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(207, 224, 217); doc.text(varios ? 'Cofundadores de Pulso Inversor' : (nombres[0] === 'Pamela Herrera' ? 'Asesora' : 'Asesor') + ' de inversiones · Pulso Inversor', M + 7, y + 20.5);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(207, 224, 217); doc.text(varios ? 'Cofundadores de Pulso Inversor' : (nombres[0] === 'Pamela Herrera' ? 'Ejecutiva comercial' : 'Ejecutivo comercial') + ' · Pulso Inversor', M + 7, y + 20.5);
     var yy = y + 28; doc.setFontSize(9.5); doc.setTextColor(255, 255, 255);
     lineas.forEach(function (l) { doc.text(l, M + 7, yy); yy += l.length * 4.5 + 1.5; });
     doc.setFont('helvetica', 'bold'); doc.setTextColor(199, 217, 93); doc.text('WhatsApp +56 9 5879 2038  ·  contacto@pulsoinversor.cl  ·  Los Militares 5890, of. 304, Las Condes', M + 7, yy + 3);
@@ -227,8 +227,8 @@
         if (ok) avisoEnviado(contacto.email, asesoresPara(monto));
         st.classList.add(ok ? 'is-ok' : 'is-err');
         st.textContent = ok ? '✓ Te enviamos la simulación a ' + contacto.email + '. ' + asesoresPara(monto).join(' y ') + (asesoresPara(monto).length > 1 ? ' se contactarán contigo' : ' se contactará contigo') + ' pronto. Si no ves el correo, revisa tu carpeta de spam.'
-          : 'No pudimos enviar el correo en este momento. Ya recibimos tu simulación y un asesor te la hará llegar.';
-      }, function () { st.classList.add('is-err'); st.textContent = 'No pudimos enviar el correo en este momento. Ya recibimos tu simulación y un asesor te la hará llegar.'; })
+          : 'No pudimos enviar el correo en este momento. Ya recibimos tu simulación y un ejecutivo comercial te la hará llegar.';
+      }, function () { st.classList.add('is-err'); st.textContent = 'No pudimos enviar el correo en este momento. Ya recibimos tu simulación y un ejecutivo comercial te la hará llegar.'; })
       .then(function () { btn.disabled = false; });
   }
   function compartirCorreo(tipo, doc, prefijo, resumen, st, btn, monto, dest) {
@@ -934,7 +934,7 @@
         u.barrasPulso && { t: '¿Con cuánto terminas en ' + anios(x.years) + '?', rows: [['Si conservas y arriendas', cUF(c.end[0] + c.totals[0])], ['Si vendes e inviertes en Pulso Inversor', cUF(c.end[1] + c.totals[1])]].concat(u.n === 3 && u.cicloOk ? [['Si vendes, inviertes y compras otra', cUF(c.end[2] + c.totals[2])]] : []) },
         u.tirPulso && { t: 'TIR anual efectiva', rows: filasTir },
         { t: 'Tus próximos pasos', proximos: true },
-        { t: 'Supuestos', small: true, text: 'Esta es una simulación referencial: los valores son estimados y se pueden ajustar a tu caso. Si tienes dudas, contacta a un asesor de Pulso Inversor. ' + ufHoy() + ' ' + $('#ic-base').textContent + ' *El ingreso actual por arriendo corresponde a condiciones normales y puede disminuir por vacancia, mantenciones o contribuciones. El precio de venta considera un descuento sobre la tasación para lograr una venta ágil. Inflación 3% anual; arriendo reajustado 3% anual; mantención, vacancia y reparaciones estimadas. Proyectar diez años exige continuidad de tasa, condiciones y cumplimiento de pagos. La nueva compra es opcional y se evalúa por separado. ' + DISCLAIMER }
+        { t: 'Supuestos', small: true, text: 'Esta es una simulación referencial: los valores son estimados y se pueden ajustar a tu caso. Si tienes dudas, contacta a un ejecutivo comercial de Pulso Inversor. ' + ufHoy() + ' ' + $('#ic-base').textContent + ' *El ingreso actual por arriendo corresponde a condiciones normales y puede disminuir por vacancia, mantenciones o contribuciones. El precio de venta considera un descuento sobre la tasación para lograr una venta ágil. Inflación 3% anual; arriendo reajustado 3% anual; mantención, vacancia y reparaciones estimadas. Proyectar diez años exige continuidad de tasa, condiciones y cumplimiento de pagos. La nueva compra es opcional y se evalúa por separado. ' + DISCLAIMER }
       ].filter(Boolean), { tipo: 'Inversión Inmobiliaria Circular', monto: c.inv });
       if (dest) compartirCorreo('circular', doc, 'Simulacion_InversionCircular', resumenIC, st, btn, c.inv, dest);
       else enviarCorreo('circular', doc, 'Simulacion_InversionCircular', resumenIC, st, btn, c.inv, internoIC);

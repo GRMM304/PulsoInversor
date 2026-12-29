@@ -19,7 +19,7 @@ SEO = {
     'index.html': (
         'Pulso Inversor: invierte con respaldo inmobiliario en Chile',
         'Invierte en operaciones privadas respaldadas por propiedades, con documentos firmados ante notario y un '
-        'asesor que te acompaña. Simula tu inversión hoy.'),
+        'ejecutivo comercial que te acompaña. Simula tu inversión hoy.'),
     'como-funciona.html': (
         'Cómo invertir con respaldo inmobiliario | Pulso Inversor',
         'Paso a paso: cómo se estructura una inversión con Pulso Inversor, qué propiedad la respalda, qué firmas ante '
@@ -35,7 +35,7 @@ SEO = {
     'simuladores.html': (
         'Simulador de inversión inmobiliaria | Pulso Inversor',
         'Simula tu inversión en Renta de Capital y compárala con un depósito a plazo. Recibe el resultado en PDF y '
-        'revísalo con un asesor de Pulso Inversor.'),
+        'revísalo con un ejecutivo comercial de Pulso Inversor.'),
     'inversion-circular.html': (
         'Inversión Circular: renta mensual con tu propiedad',
         'Transforma el capital detenido en tu propiedad en una inversión con intereses fijos cada mes. Conoce cómo '
@@ -79,7 +79,7 @@ ORGANIZACION = {
     'logo': {'@type': 'ImageObject', 'url': DOMINIO + '/assets/img/app/icon-512.png', 'width': 512, 'height': 512},
     'image': OG_IMAGEN,
     'description': 'Inversiones privadas respaldadas por propiedades en Chile: operaciones con hipoteca, título de '
-                   'propiedad o pagaré, documentos firmados ante notario y asesoría personal.',
+                   'propiedad o pagaré, documentos firmados ante notario y acompañamiento personal.',
     'email': 'contacto@pulsoinversor.cl',
     'telephone': '+56958792038',
     'areaServed': {'@type': 'Country', 'name': 'Chile'},

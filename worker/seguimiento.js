@@ -1,7 +1,7 @@
 // Pulso Inversor · Seguimiento de simulaciones
 // 1) Al enviar una simulación se programa en Brevo (scheduledAt) un correo de seguimiento a las 48 horas.
 // 2) Ese correo trae dos botones con un enlace firmado (sin base de datos):
-//    · /seguimiento/agendar   → la persona pide una reunión con su asesor (le llega al asesor, copia a dirección comercial).
+//    · /seguimiento/agendar   → la persona pide una reunión con su ejecutivo comercial (le llega al ejecutivo comercial, copia a dirección comercial).
 //    · /seguimiento/encuesta  → si ya la contactaron, responde una encuesta breve (le llega a ENCUESTA_EMAIL).
 //
 // Secreto necesario en Cloudflare: FIRMA_SEGUIMIENTO (texto aleatorio para firmar los enlaces).
@@ -145,18 +145,18 @@ async function agendar(request, env, url) {
   if (request.method !== 'POST') {
     const d = await leer(env, t);
     if (!d) return enlaceVencido();
-    // Sin una reunión previa con un asesor (d.a), nadie va directo a la agenda: pasa por el WhatsApp de
+    // Sin una reunión previa con un ejecutivo comercial (d.a), nadie va directo a la agenda: pasa por el WhatsApp de
     // Pulso Inversor, donde Lorenzo precalifica antes de derivar. Vale también para correos ya enviados.
     if (!d.a) {
       await registrar(env, d, 'UPDATE simulaciones SET agenda_click = COALESCE(agenda_click, ?) WHERE id = ?', ahora());
-      const texto = `Hola, soy ${String(d.n || '').split(' ')[0]}. Recibí mi simulación${d.s ? ' de ' + d.s : ''} y quiero conversar con un asesor de Pulso Inversor.`;
+      const texto = `Hola, soy ${String(d.n || '').split(' ')[0]}. Recibí mi simulación${d.s ? ' de ' + d.s : ''} y quiero conversar con un ejecutivo comercial de Pulso Inversor.`;
       return Response.redirect('https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(texto), 302);
     }
     // Si el tramo tiene agenda de Brevo, se redirige allí (el enlace del correo no cambia aunque se cambie la agenda).
     const agendas = (AGENDA_BREVO[d.g] || []).filter((a) => a.url);
     await registrar(env, d, 'UPDATE simulaciones SET agenda_click = COALESCE(agenda_click, ?) WHERE id = ?', ahora());
     let con = parseInt(url.searchParams.get('con'), 10);
-    // Si el enlace viene de una reunión con un asesor concreto, va directo a su agenda.
+    // Si el enlace viene de una reunión con un ejecutivo comercial concreto, va directo a su agenda.
     if (!agendas[con] && d.a) con = agendas.findIndex((x) => x.nombre === d.a);
     if (agendas[con]) {
       await registrar(env, d, 'UPDATE simulaciones SET agenda_con = ? WHERE id = ?', agendas[con].nombre);
@@ -206,7 +206,7 @@ ${agendas.map((a, i) => `<p><a href="/seguimiento/agendar?t=${esc(t)}&amp;con=${
       cuerpo: P(`Respondió el correo de seguimiento de su simulación. Escríbele por el WhatsApp de Pulso Inversor para confirmar la hora exacta.`)
         + avisoWhatsapp(d.p)
         + bloqueResumen([`Día preferido: ${diaTxt}`, `Horario: ${f.franja}`, `Modalidad: ${f.modalidad}`, `Comentario: ${f.comentario || '—'}`])
-        + bloqueResumen([`Nombre: ${d.n}`, `Correo: ${d.e}`, `Teléfono: ${d.p ? '+56 ' + d.p : '—'}`, `Simulador: ${d.s}`, `Monto simulado: ${d.m ? clp(d.m) : '—'}`, `Asesor asignado: ${nombres(ps)}`]),
+        + bloqueResumen([`Nombre: ${d.n}`, `Correo: ${d.e}`, `Teléfono: ${d.p ? '+56 ' + d.p : '—'}`, `Simulador: ${d.s}`, `Monto simulado: ${d.m ? clp(d.m) : '—'}`, `Ejecutivo asignado: ${nombres(ps)}`]),
       botones: '',
       pie: 'Aviso interno del seguimiento de simulaciones de pulsoinversor.cl.',
     }),
@@ -277,7 +277,7 @@ async function encuesta(request, env, url) {
       titulo: `${esc(d.n)} respondió la encuesta`,
       cuerpo: P(`Confirmó que ya fue contactado y respondió la encuesta del correo de seguimiento.`)
         + bloqueResumen([`Quién lo contactó: ${f.quien}`, `Medio: ${f.medio}`, `Satisfacción con la atención: ${f.satisfaccion} de 5`, `Dudas resueltas: ${f.dudas}`, `Recomendaría Pulso Inversor: ${nps} de 10 (${tipoNps})`, `En qué está hoy: ${f.etapa}`, `Comentario: ${f.comentario || '—'}`])
-        + bloqueResumen([`Nombre: ${d.n}`, `Correo: ${d.e}`, `Teléfono: ${d.p ? '+56 ' + d.p : '—'}`, `Simulador: ${d.s}`, `Monto simulado: ${d.m ? clp(d.m) : '—'}`, `Asesor asignado: ${nombres(ps)}`, `Fecha de la simulación: ${new Date(d.f).toLocaleDateString('es-CL', { timeZone: 'America/Santiago', dateStyle: 'long' })}`]),
+        + bloqueResumen([`Nombre: ${d.n}`, `Correo: ${d.e}`, `Teléfono: ${d.p ? '+56 ' + d.p : '—'}`, `Simulador: ${d.s}`, `Monto simulado: ${d.m ? clp(d.m) : '—'}`, `Ejecutivo asignado: ${nombres(ps)}`, `Fecha de la simulación: ${new Date(d.f).toLocaleDateString('es-CL', { timeZone: 'America/Santiago', dateStyle: 'long' })}`]),
       pie: 'Aviso interno del seguimiento de simulaciones de pulsoinversor.cl.',
     }),
     tags: ['seguimiento-encuesta'],
@@ -287,7 +287,7 @@ async function encuesta(request, env, url) {
 <p>Si te quedó alguna duda, escríbenos por WhatsApp cuando quieras.</p>`);
 }
 
-// El asesor responde desde su correo si la reunión se realizó. Solo con "Sí" se envían el agradecimiento y la encuesta;
+// El ejecutivo comercial responde desde su correo si la reunión se realizó. Solo con "Sí" se envían el agradecimiento y la encuesta;
 // con "No se presentó" la persona recibe una invitación a reagendar.
 async function confirmarReunion(env, url) {
   const d = await leer(env, url.searchParams.get('t'));
@@ -300,7 +300,7 @@ async function confirmarReunion(env, url) {
     await env.DB.prepare('UPDATE recordatorios SET realizada = ?, realizada_en = ? WHERE id = ?').bind(r, ahora(), d.rid).run();
     if (rec.realizada !== r) {
       const { crmReunion } = await import('./crm.js');
-      await crmReunion(env, { email: rec.email, nombre: rec.nombre, estado: r === 'si' ? 'Realizada' : 'No se presentó', inicio: rec.inicio, asesor: rec.asesor, detalle: 'confirmado por el asesor' });
+      await crmReunion(env, { email: rec.email, nombre: rec.nombre, estado: r === 'si' ? 'Realizada' : 'No se presentó', inicio: rec.inicio, asesor: rec.asesor, detalle: 'confirmado por el ejecutivo comercial' });
     }
     if (r === 'si' && rec.realizada !== 'si') {
       const { eventoMeta } = await import('./meta.js');
@@ -315,7 +315,7 @@ async function confirmarReunion(env, url) {
     + (final === 'si' ? formularioGrabacion(url.searchParams.get('t'), rec) : ''));
 }
 
-// Grabación de la reunión: el asesor pega el enlace y se envía a Iván Barboza y Felipe Rojas (y queda en el CRM).
+// Grabación de la reunión: el ejecutivo comercial pega el enlace y se envía a Iván Barboza y Felipe Rojas (y queda en el CRM).
 export const GRABACION_PARA = [{ email: 'ibarboza@grupomm.cl', name: 'Iván Barboza' }, { email: 'frojas@grupomm.cl', name: 'Felipe Rojas' }];
 function formularioGrabacion(t, rec) {
   if (rec.grabacion) return `<p style="margin-top:22px"><strong>Grabación enviada</strong> a Iván y Felipe.</p>`;
@@ -346,7 +346,7 @@ async function enviarGrabacion(request, env) {
       preheader: `Grabación de la reunión del ${cuando} h.`,
       eyebrow: 'Grabación de reunión', titulo: `Reunión con ${esc(rec.nombre || rec.email)}`,
       cuerpo: bloqueResumen([`Persona: ${rec.nombre || '—'}`, `Correo: ${rec.email}`, `Asesor: ${rec.asesor || '—'}`, `Fecha: ${cuando} h`])
-        + (comentario ? P(`<strong>Comentario del asesor:</strong><br>${esc(comentario).replace(/\n/g, '<br>')}`) : ''),
+        + (comentario ? P(`<strong>Comentario del ejecutivo comercial:</strong><br>${esc(comentario).replace(/\n/g, '<br>')}`) : ''),
       botones: boton('Ver la grabación', enlace),
       pie: 'Aviso interno de reuniones de pulsoinversor.cl.',
     }),

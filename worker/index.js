@@ -1,8 +1,8 @@
 // Pulso Inversor · Worker
 // Sirve el sitio estático y atiende POST /api/enviar-simulacion:
-//   1) envía al inversionista su simulación en PDF (adjunto), con un correo de marca que le presenta a su asesor;
-//   2) envía a todos los asesores y a la dirección comercial un aviso con los datos y el mismo PDF;
-//      el asesor asignado según el monto va como destinatario principal.
+//   1) envía al inversionista su simulación en PDF (adjunto), con un correo de marca que le presenta a su ejecutivo comercial;
+//   2) envía a todos los ejecutivos comerciales y a la dirección comercial un aviso con los datos y el mismo PDF;
+//      el ejecutivo comercial asignado según el monto va como destinatario principal.
 // Los correos salen por la API transaccional de Brevo.
 //
 // Configuración en Cloudflare (Workers > pulsoinversor > Settings > Variables and Secrets):
@@ -86,7 +86,7 @@ function correoInversionista({ tipo, nombre, lineas, personas, conWhatsapp }) {
   const varios = personas.length > 1;
   const quien = personas.map((a) => a.nombre).join(' y ');
   const quienCorto = personas.map((a) => a.nombre.split(' ')[0]).join(' y ');
-  const cargo = varios ? 'cofundadores de Pulso Inversor' : (personas[0].cargo.toLowerCase().startsWith('asesora') ? 'tu asesora' : 'tu asesor');
+  const cargo = varios ? 'cofundadores de Pulso Inversor' : (personas[0].cargo.toLowerCase().startsWith('ejecutiva') ? 'tu ejecutiva comercial' : 'tu ejecutivo comercial');
   const wa = 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(`Hola, soy ${nombre}. Hice mi simulación de ${tipo} y me gustaría revisarla con ${quienCorto}.`);
   return plantilla({
     preheader: `Tu simulación de ${tipo} va adjunta en PDF.`,
@@ -109,7 +109,7 @@ function correoEquipo({ tipo, nombre, email, telefono, monto, edad, lineas, pers
     preheader: `${nombre} simuló ${tipo}${monto ? ' por ' + clp(monto) : ''}. Asignado a ${asignado}.`,
     eyebrow: `Nueva simulación · ${tipo}`,
     titulo: `${esc(nombre)}${monto ? ' · ' + clp(monto) : ''}`,
-    cuerpo: P(`Asesor asignado: <strong>${esc(asignado)}</strong>. Al inversionista le dijimos que ${esc(personas.map((a) => a.nombre.split(' ')[0]).join(' y '))} le escribirá en las próximas horas hábiles.`)
+    cuerpo: P(`Ejecutivo asignado: <strong>${esc(asignado)}</strong>. Al inversionista le dijimos que ${esc(personas.map((a) => a.nombre.split(' ')[0]).join(' y '))} le escribirá en las próximas horas hábiles.`)
       + bloqueResumen([`Nombre: ${nombre}`, `Correo: ${email}`, `Teléfono: ${telefono ? '+56 ' + telefono : '—'}`, `Edad: ${edad || '—'}`, `Simulador: ${tipo}`, `Monto simulado: ${monto ? clp(monto) : '—'}`, `Fecha: ${fecha}`, `Acepta recibir publicidad: ${publicidad ? 'Sí' : 'No'}${consentimiento ? ' (' + new Date(consentimiento).toLocaleString('es-CL', { timeZone: 'America/Santiago', dateStyle: 'short', timeStyle: 'short' }) + ')' : ''}`])
       + bloqueResumen(lineas)
       + avisoWhatsapp(telefono)
@@ -131,7 +131,7 @@ function correoCompartido({ tipo, de, para, nota, lineas }) {
       + (nota ? P(`<em>“${esc(nota)}”</em>`) : '')
       + bloqueResumen(lineas)
       + `<p style="margin:0 0 14px;font-size:13px;color:${C.gris}">La simulación es referencial: las condiciones finales dependen de la evaluación y del contrato de cada operación. Si respondes este correo, le escribes a ${esc(de.nombre)}.</p>`,
-    botones: boton('Hablar con un asesor', wa),
+    botones: boton('Hablar con un ejecutivo comercial', wa),
     pie: `Recibes este correo porque ${esc(de.nombre)} (${esc(de.email)}) te compartió su simulación desde pulsoinversor.cl.`,
   });
 }
@@ -211,7 +211,7 @@ async function enviarSimulacion(request, env) {
   const telefono = String(c.telefono || '').replace(/\D/g, '').slice(0, 15);
   const publicidad = c.publicidad === true;
   const consentimiento = String(c.consentimiento || '').slice(0, 40);
-  const edad = String(c.edad ?? '').trim().slice(0, 20) || null;   // rango de edad; define el asesor (menos de 40 → Renato; 40 o más → Pamela)
+  const edad = String(c.edad ?? '').trim().slice(0, 20) || null;   // rango de edad; define el ejecutivo comercial (menos de 40 → Renato; 40 o más → Pamela)
   if (!tipo || nombre.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return json({ ok: false, error: 'datos_invalidos' }, 400);
 
   const pdf = String(d.pdfBase64 || '').replace(/^data:application\/pdf;[^,]*,/, '');
@@ -226,7 +226,7 @@ async function enviarSimulacion(request, env) {
   const sender = { name: 'Pulso Inversor', email: env.SENDER_EMAIL || DEFAULT_SENDER };
   const adjunto = [{ content: pdf, name: archivo }];
   const equipo = (env.EQUIPO_EMAIL ? env.EQUIPO_EMAIL.split(',') : EQUIPO).map((s) => s.trim().toLowerCase()).filter(Boolean);
-  // Todos los asesores reciben el PDF para prepararse; el asignado va en "Para" y el resto en copia.
+  // Todos los ejecutivos comerciales reciben el PDF para prepararse; el asignado va en "Para" y el resto en copia.
   const todosAsesores = ASESORES.flatMap((g) => g.personas.map((a) => a.email.toLowerCase()));
   const paraAsesores = personas.map((a) => a.email.toLowerCase());
   const copias = [...new Set([...todosAsesores, ...equipo])].filter((e) => !paraAsesores.includes(e));
@@ -242,7 +242,7 @@ async function enviarSimulacion(request, env) {
     } catch (e) { console.error('db insert', e); }
   }
 
-  // 1) Correo al inversionista (responde directo a su asesor)
+  // 1) Correo al inversionista (responde directo a su ejecutivo comercial)
   await brevo(env, {
     sender, to: [{ email, name: nombre }],
     replyTo: { email: personas[0].email, name: personas[0].nombre },
@@ -252,7 +252,7 @@ async function enviarSimulacion(request, env) {
     tags: ['simulacion', d.tipo],
   }, email);
 
-  // 2) Aviso al asesor asignado, con copia a la dirección comercial
+  // 2) Aviso al ejecutivo comercial asignado, con copia a la dirección comercial
   await brevo(env, {
     sender,
     to: personas.map((a) => ({ email: a.email, name: a.nombre })),

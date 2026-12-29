@@ -2,7 +2,7 @@
 //   · /noticias               lista (filtro ?cat=pulso|asociadas|blog), sobre la plantilla noticias.html de build.py
 //   · /noticias/<slug>        una noticia, sobre la plantilla noticia-plantilla.html (título, Open Graph y JSON-LD propios)
 //   · /noticias/medios/<id>   fotos y video (con Range para que el video se pueda adelantar en todos los navegadores)
-// Se publican desde el portal de asesores (/asesores?v=noticias, solo administradores).
+// Se publican desde el portal de ejecutivos comerciales (/asesores?v=noticias, solo administradores).
 // Cada noticia: hasta 6 fotos, un video vertical opcional con su texto al lado y el texto de la noticia.
 // Los datos van en D1 (tablas noticias y noticias_medios) y los archivos en Workers KV (NOTICIAS_KV), en partes de 5 MB.
 
@@ -197,7 +197,7 @@ export async function paginaNoticia(request, env, url, slug) {
   const ms = (await mediosDe(env, [n.id]))[n.id] || [];
   const fotos = ms.filter((m) => m.tipo === 'foto').slice(0, MAX_FOTOS), video = ms.find((m) => m.tipo === 'video'), poster = video && ms.find((m) => m.tipo === 'poster');
   const enlace = SITIO + '/noticias/' + n.slug;
-  const waTxt = `Hola, leí la noticia "${n.titulo}" en el sitio de Pulso Inversor y quiero conversar con un asesor.`;
+  const waTxt = `Hola, leí la noticia "${n.titulo}" en el sitio de Pulso Inversor y quiero conversar con un ejecutivo comercial.`;
   const compartirWa = 'https://wa.me/?text=' + encodeURIComponent(n.titulo + ' ' + enlace);
   const compartirLi = 'https://www.linkedin.com/sharing/share-offsite/?url=' + encodeURIComponent(enlace);
   const { results: otras } = await env.DB.prepare('SELECT * FROM noticias WHERE publicada = 1 AND id != ? ORDER BY fecha DESC, id DESC LIMIT 3').bind(n.id).all();
@@ -326,7 +326,7 @@ export async function sitemapConNoticias(env, url) {
   return new Response(t, { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
 }
 
-/* ---------- Administración (portal de asesores, solo administradores) ---------- */
+/* ---------- Administración (portal de ejecutivos comerciales, solo administradores) ---------- */
 const jsonR = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const slugDe = (t) => String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80).replace(/-+$/, '') || 'noticia';
 

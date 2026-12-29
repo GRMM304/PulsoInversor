@@ -7,9 +7,9 @@
 //  - cons_personas: una fila por persona de la base (código corto para WhatsApp + token largo para los enlaces).
 //  - cons_eventos: historial que NUNCA se borra ni se sobrescribe (cada cambio es una fila nueva). El estado de la
 //    persona se recalcula desde ahí.
-//  - /c/s/<token>  clic en «Sí, acepto y quiero conversar con un asesor»  → evento acepto_clic → wa.me con el mensaje y el código.
+//  - /c/s/<token>  clic en «Sí, acepto y quiero conversar con un ejecutivo comercial»  → evento acepto_clic → wa.me con el mensaje y el código.
 //  - /c/p/<token>  «Quiero ver todas las propiedades» → portafolio con ventana emergente de consentimiento
-//    (portafolio.pulsoinversor.cl/api/consentimiento) → acepto_clic + aviso al asesor.
+//    (portafolio.pulsoinversor.cl/api/consentimiento) → acepto_clic + aviso al ejecutivo comercial.
 //  - /c/n/<token>  clic en «No quiero recibir más» → página con botón (los antivirus de correo abren enlaces solos;
 //    sin el botón darían de baja a gente que no lo pidió) → evento rechazo + bloqueo en Brevo.
 //  - /api/brevo-consentimiento?token=…  webhook de Brevo: entregado, abierto, clic, rebotes, spam, desuscrito.
@@ -23,13 +23,13 @@ import { telefonoChile } from './respondio.js';
 import { PIEZAS } from './secuencia.js';
 
 export const VERSION_TEXTO = 'v2 · 2026-12-18 (Pulso Inversor y Grupo MatchMaking)';
-export const BOTON_SI = 'Sí, acepto y quiero conversar con un asesor';
+export const BOTON_SI = 'Sí, acepto y quiero conversar con un ejecutivo comercial';
 // Texto exacto de la casilla de la ventana del portafolio (debe coincidir con portafolio/index.html).
 const TEXTO_PORTAFOLIO = 'Sí, autorizo a Pulso Inversor y a Grupo MatchMaking a usar mis datos para contactarme por WhatsApp y correo con información sobre alternativas para hacer crecer mi capital. Sé que puedo retirar esta autorización cuando quiera, escribiendo BAJA. Política de privacidad: www.pulsoinversor.cl/privacidad';
 export const TEXTO_CONSENTIMIENTO = 'Al hacer clic aceptas que Pulso Inversor y Grupo MatchMaking te contacten por WhatsApp y correo con información sobre alternativas para hacer crecer tu capital. Puedes retirar tu consentimiento cuando quieras escribiendo BAJA. Política de privacidad: www.pulsoinversor.cl/privacidad';
 const CAMPANA = 'activacion-dic-2026';
 const SITIO = 'https://www.pulsoinversor.cl';
-const MENSAJE_WA = (codigo) => `Hola, quiero conversar con un asesor de Pulso Inversor. Acepto recibir información de Pulso Inversor y Grupo MatchMaking por WhatsApp y correo. (cód. ${codigo})`;
+const MENSAJE_WA = (codigo) => `Hola, quiero conversar con un ejecutivo comercial de Pulso Inversor. Acepto recibir información de Pulso Inversor y Grupo MatchMaking por WhatsApp y correo. (cód. ${codigo})`;
 export const PATRON_COD = /c[oó]d\.?\s*(PI-[A-Z0-9]{6})\b/i;
 
 export const ESTADOS = {
@@ -41,7 +41,7 @@ export const ESTADOS = {
 const TIPOS = {
   importado: 'Cargado en la base', entregado: 'Correo entregado', abierto: 'Abrió el correo', clic_correo: 'Clic en el correo',
   acepto_clic: 'Clic en «Sí, acepto y quiero conversar»', clic_sospechoso: 'Clic automático (antivirus o vista previa)',
-  vio_baja: 'Abrió la página de «No quiero recibir más»', clic_herramienta: 'Clic en una herramienta del correo', aviso_asesor: 'Aviso inmediato al asesor', asignado: 'Asignado a un asesor', whatsapp_vinculado: 'Chat de WhatsApp vinculado',
+  vio_baja: 'Abrió la página de «No quiero recibir más»', clic_herramienta: 'Clic en una herramienta del correo', aviso_asesor: 'Aviso inmediato al ejecutivo comercial', asignado: 'Asignado a un ejecutivo comercial', whatsapp_vinculado: 'Chat de WhatsApp vinculado',
   acepto_whatsapp: 'Escribió por WhatsApp aceptando', whatsapp_sin_aceptar: 'Escribió por WhatsApp (sin texto de aceptación)',
   confirmo: 'Confirmó en WhatsApp («Sí, acepto»)', rechazo: 'No aceptó', revoco: 'Retiró su consentimiento',
   desuscrito: 'Se desuscribió del correo', spam: 'Marcó el correo como spam', rebote_duro: 'Correo rebotó (dirección inválida)',
@@ -133,7 +133,7 @@ const DESTINOS = {
   arquitectura: { txt: 'Simulador Arquitectura de Capital', url: (t) => `${SITIO}/simuladores?pi=${t}#sim-asistido-ac`, alta: true },
   simuladores: { txt: 'Página de simuladores', url: (t) => `${SITIO}/simuladores?pi=${t}`, alta: true },
   como: { txt: 'Cómo funciona', url: () => `${SITIO}/como-funciona` },
-  // Cajas de /inversiones (correo 1): abren la estrategia desplegada. Informativos: no avisan al asesor ni sacan de la secuencia.
+  // Cajas de /inversiones (correo 1): abren la estrategia desplegada. Informativos: no avisan al ejecutivo comercial ni sacan de la secuencia.
   inv_renta: { txt: 'Estrategia Renta de Capital', url: () => `${SITIO}/inversiones#renta-de-capital` },
   inv_produccion: { txt: 'Estrategia Producción de Capital', url: () => `${SITIO}/inversiones#produccion-de-capital` },
   inv_arquitectura: { txt: 'Estrategia Arquitectura de Capital', url: () => `${SITIO}/inversiones#arquitectura-de-capital` },
@@ -222,10 +222,10 @@ export async function rutaConsentimiento(request, env, url, ctx) {
   if (!m) return PAGINA('Enlace no válido', '<h1>Este enlace no es válido</h1><p>Si quieres conversar con nosotros, escríbenos por <a href="https://wa.me/' + WHATSAPP + '">WhatsApp</a>.</p>');
   await tablasConsentimiento(env);
   const p = await env.DB.prepare('SELECT codigo, nombre FROM cons_personas WHERE token = ?').bind(m[2]).first();
-  const wa = 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(p ? MENSAJE_WA(p.codigo) : 'Hola, quiero conversar con un asesor de Pulso Inversor.');
+  const wa = 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(p ? MENSAJE_WA(p.codigo) : 'Hola, quiero conversar con un ejecutivo comercial de Pulso Inversor.');
   const hu = huella(request);
   if (m[1] === 's') {
-    if (p && !hu.sospechoso) tarde(avisoAsesor(env, p.codigo, 'Aceptó y quiere conversar con un asesor (va al WhatsApp)'));
+    if (p && !hu.sospechoso) tarde(avisoAsesor(env, p.codigo, 'Aceptó y quiere conversar con un ejecutivo comercial (va al WhatsApp)'));
     if (p) await evento(env, p.codigo, hu.sospechoso ? 'clic_sospechoso' : 'acepto_clic', { canal: 'correo', detalle: hu.sospechoso ? 'Clic sin señales de una persona (no cuenta como aceptación)' : 'Botón «' + BOTON_SI + '». Texto bajo el botón: ' + TEXTO_CONSENTIMIENTO, ip: hu.ip, ua: hu.ua }).catch((e) => console.error('consent si', e.message));
     return new Response(null, { status: 302, headers: { location: wa, 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
   }
@@ -556,7 +556,7 @@ ${filas.length === 200 ? '<p class="sub">Se muestran las 200 más recientes. Usa
 <div class="card"><p><strong>1. Brevo:</strong> importa «Base para Brevo». Crea los atributos <code>CONS_CODIGO</code> y <code>CONS_TOKEN</code> (texto). En el correo pega este bloque tal cual (botón, texto de consentimiento ${esc(VERSION_TEXTO)} y enlace para no recibir más). Si cambian el texto, hay que cambiarlo también en el sistema con una versión nueva.</p>
 <iframe title="Vista previa del bloque del correo" srcdoc="${esc('<body style=&quot;margin:0;background:#fff&quot;>' + BLOQUE_CORREO + '</body>')}" style="width:100%;height:210px;border:1px dashed #cdd6c9;border-radius:12px;background:#fff"></iframe>
 <div class="barra" style="margin-top:10px"><button class="btn p peq" data-copiar="${esc(BLOQUE_CORREO)}">Copiar el bloque HTML para Brevo</button></div>
-<p><strong>Enlaces a las herramientas</strong> (registran el clic, avisan al asesor de turno y abren el simulador con los datos ya llenos; solo pide la edad):</p>
+<p><strong>Enlaces a las herramientas</strong> (registran el clic, avisan al ejecutivo comercial de turno y abren el simulador con los datos ya llenos; solo pide la edad):</p>
 ${Object.entries(DESTINOS).map(([k2, d]) => `<div class="enlace"><code>${SITIO}/c/h/{{ contact.CONS_TOKEN }}?a=${k2}${k2 === 'portafolio' ? '&amp;op=SLUG-DE-LA-FICHA' : ''}</code><span>${esc(d.txt)}</span></div>`).join('')}
 <p><strong>2. Brevo › Configuración › Webhooks (marketing):</strong> URL <code>${SITIO}/api/brevo-consentimiento?token=</code> + el token que está en Cloudflare (secreto <code>WEBHOOK_CONSENTIMIENTO</code>). Eventos: entregado, abierto, clic, rebote duro y blando, spam, desuscrito.</p>
 <p><strong>3. respond.io (Lorenzo):</strong> Lorenzo no pregunta nada sobre el consentimiento: la persona ya aceptó al hacer clic en <strong>«${esc(BOTON_SI)}»</strong>, con el texto de autorización debajo del botón, y eso queda registrado con fecha y versión del texto. El mensaje que se abre en WhatsApp lo repite y trae el «cód. PI-», y Lorenzo sigue su flujo normal. Si alguien escribe BAJA, queda registrado y etiquetado «No contactar» automáticamente.</p></div>`;
@@ -619,7 +619,7 @@ ${evs.map((e) => `<tr><td>${fecha(e.fecha)}</td><td>${esc(TIPOS[e.tipo] || e.tip
 // consentimiento (pedido de la usuaria, 18-dic-2026).
 //  GET ?t=<token> → { pedir, nombre } para quien llega desde el correo; sin token o con token desconocido → { pedir, anonimo }.
 //  POST { t, acepto, publicidad } (persona de la base) o { nombre, email, telefono, acepto, publicidad } (cualquiera):
-//  evento acepto_clic (sale de la secuencia si estaba en ella) y aviso al asesor de turno.
+//  evento acepto_clic (sale de la secuencia si estaba en ella) y aviso al ejecutivo comercial de turno.
 export async function consentimientoPortafolio(request, env, url, ctx) {
   const resp = (d, st = 200) => new Response(JSON.stringify(d), { status: st, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
   let d = {};

@@ -59,7 +59,7 @@ export async function whatsappSimulacion(env, { nombre, email, telefono, edad, t
       },
     });
     pasos.push('mensaje');
-    // 3) La conversación queda con Lorenzo, que responde y deriva al asesor según el rango de edad.
+    // 3) La conversación queda con Lorenzo, que responde y deriva al ejecutivo comercial según el rango de edad.
     await llamar(env, 'POST', `/contact/${id}/conversation/assignee`, { assignee: USUARIO_LORENZO }).then(() => pasos.push('asignado'), (e) => console.error('respondio asignar', e.message));
     return { ok: true, pasos };
   } catch (e) {

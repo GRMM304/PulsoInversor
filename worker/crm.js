@@ -225,7 +225,7 @@ export async function crmReunion(env, { email, nombre, estado, inicio, asesor, d
 
 // ---------- Embudo de negocios (Brevo CRM) ----------
 // Un negocio por persona en el pipeline de Pulso Inversor. Avanza solo hacia adelante; las etapas manuales
-// (Evaluando operación, No avanzó) las mueve el asesor en Brevo. Si alguien que "No avanzó" agenda otra reunión, se reactiva.
+// (Evaluando operación, No avanzó) las mueve el ejecutivo comercial en Brevo. Si alguien que "No avanzó" agenda otra reunión, se reactiva.
 export const ETAPAS_EMBUDO = ['Nuevo lead', 'En conversación', 'Derivado a asesor', 'Reunión agendada', 'Reunión realizada', 'Evaluando operación', 'Invirtió', 'No avanzó'];
 const norm = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s*\(.*\)\s*/g, '').trim();
 let cacheEmbudo = null;
@@ -241,7 +241,7 @@ export async function embudo(env) {
 // Etapa de respond.io → etapa del embudo
 export function etapaDesdeRespond(lifecycle, asesor) {
   const l = norm(lifecycle);
-  // Etapas avanzadas que el asesor marca en respond.io: el negocio avanza y conversiones.js lo informa a Meta.
+  // Etapas avanzadas que el ejecutivo comercial marca en respond.io: el negocio avanza y conversiones.js lo informa a Meta.
   // «Inversión activa» en respond.io = el lead invirtió (usuaria, 14-dic-2026).
   if (/invirti|inversion activa|inversionista|cliente|ganad|cerrad/.test(l)) return 'Invirtió';
   if (/propuesta|evaluando/.test(l)) return 'Evaluando operación';

@@ -1,5 +1,5 @@
-// Pulso Inversor · Portal de asesores (/asesores)
-// Cada asesor entra con su correo corporativo (enlace de acceso por correo, sin contraseña) y ve:
+// Pulso Inversor · Portal de ejecutivos comerciales (/asesores)
+// Cada ejecutivo comercial entra con su correo corporativo (enlace de acceso por correo, sin contraseña) y ve:
 //   · Inicio: sus métricas (leads, reuniones, asistencia, inversiones, satisfacción) y lo que tiene pendiente.
 //   · Reuniones: su enlace de agenda para copiar, próximas reuniones, las que debe confirmar y el historial.
 //   · Leads: las simulaciones que le corresponden y el botón "Invirtió".
@@ -35,8 +35,8 @@ const MARKETING = [
   { email: 'pcarrasco@grupomm.cl', nombre: 'Paloma Carrasco', perfil: 'marketing' },
 ];
 const VENDEDORES = [
-  { email: 'jvalenzuela@grupomm.cl', nombre: 'Jessica Valenzuela', cargo: 'Asesora de inversiones', grupo: 3 }, // turno tarde, fines de semana y festivos
-  { email: 'fjana@grupomm.cl', nombre: 'Felipe Jaña', cargo: 'Asesor de inversiones' }, // agregado a pedido de la usuaria 29-dic-2026; recibe avisos de alta intención (sin tramo de edad)
+  { email: 'jvalenzuela@grupomm.cl', nombre: 'Jessica Valenzuela', cargo: 'Ejecutiva comercial', grupo: 3 }, // turno tarde, fines de semana y festivos
+  { email: 'fjana@grupomm.cl', nombre: 'Felipe Jaña', cargo: 'Ejecutivo comercial' }, // agregado a pedido de la usuaria 29-dic-2026; recibe avisos de alta intención (sin tramo de edad)
 ];
 export const EQUIPO_PORTAL = [
   // Renato y Pamela con acceso desde 2026-12-11 (correos confirmados por la usuaria).
@@ -86,7 +86,7 @@ const pct = (a, b) => (b ? Math.round((a / b) * 100) + '%' : '—');
 const html = (cuerpo, status = 200, extra = {}) => new Response(cuerpo, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', ...extra } });
 const ir = (location, extra = {}) => new Response(null, { status: 303, headers: { location, ...extra } });
 const asesorDe = (r) => { const x = asesorDeReunion(r.asesor); return x ? x.asesor.nombre : ''; };
-const genero = (p) => (p && /^asesora/i.test(p.cargo || '') ? 'a' : 'o');
+const genero = (p) => (p && /^(asesora|ejecutiva)/i.test(p.cargo || '') ? 'a' : 'o');
 
 /* ---------- Estilos y marco ---------- */
 const CSS = `:root{--v:#0E2C28;--v2:#1E5746;--l:#C7D95D;--t:#1F2523;--g:#4E5A56;--f:#F3F5F2;--b:#E3E8E1}
@@ -146,8 +146,8 @@ ${yo._real ? `<span>Estás viendo el portal como <strong>${esc(yo.nombre)}</stro
 function marco(yo, vista, cuerpo, q = '') {
   const tabs = [['inicio', 'Inicio'], ['chats', yo.rol === 'admin' ? 'Chats' : 'Mis chats'], ['reuniones', 'Reuniones'], ['leads', 'Leads'], ['formularios', 'Formularios'], ...(yo.rol === 'admin' ? [['marketing', 'Marketing'], ['encuestas', 'Encuestas']] : []), ['recursos', 'Recursos de venta'], ...(yo.rol === 'admin' ? [['noticias', 'Noticias'], ['comentarios', 'Comentarios'], ['brokers', 'Brokers']] : []), (yo.general ? ['consentimientos', 'Consentimientos'] : ['consentimientos', 'Alta intención'])];
   return html(`<!DOCTYPE html><html lang="es-CL"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
-<title>Portal de asesores · Pulso Inversor</title><link rel="icon" href="/assets/img/favicon-32.png"><style>${CSS}</style></head><body>
-<header><div class="in"><div class="marca">Pulso Inversor · <span>Portal de asesores</span></div><div class="yo">${esc(yo.nombre)} · <a href="/asesores/salir">Salir</a></div></div></header>
+<title>Portal de ejecutivos comerciales · Pulso Inversor</title><link rel="icon" href="/assets/img/favicon-32.png"><style>${CSS}</style></head><body>
+<header><div class="in"><div class="marca">Pulso Inversor · <span>Portal de ejecutivos comerciales</span></div><div class="yo">${esc(yo.nombre)} · <a href="/asesores/salir">Salir</a></div></div></header>
 ${barraComo(yo)}<nav><div class="in">${tabs.map(([k, t]) => `<a href="/asesores?v=${k}${q}" class="${k === vista ? 'on' : ''}">${t}</a>`).join('')}</div></nav>
 <main>${cuerpo}</main>${SCRIPT}</body></html>`);
 }
@@ -163,8 +163,8 @@ export async function paginaMarketingPublica(env, url) {
 
 function pantallaLogin(mensaje = '', error = false) {
   return html(`<!DOCTYPE html><html lang="es-CL"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
-<title>Portal de asesores · Pulso Inversor</title><link rel="icon" href="/assets/img/favicon-32.png"><style>${CSS}</style></head><body>
-<div class="login"><p class="cat">Pulso Inversor</p><h1>Portal de asesores</h1>
+<title>Portal de ejecutivos comerciales · Pulso Inversor</title><link rel="icon" href="/assets/img/favicon-32.png"><style>${CSS}</style></head><body>
+<div class="login"><p class="cat">Pulso Inversor</p><h1>Portal de ejecutivos comerciales</h1>
 ${mensaje ? `<p style="${error ? 'color:#9b2c22;font-weight:700' : 'color:var(--v2);font-weight:700'}">${esc(mensaje)}</p>` : '<p class="sub">Escribe tu correo de Pulso Inversor y te enviamos un enlace para entrar. No necesitas contraseña.</p>'}
 <form method="post" action="/asesores/entrar"><label for="e">Correo</label><input id="e" type="email" name="email" required autocomplete="email" placeholder="nombre@grupomm.cl">
 <button class="btn p" style="width:100%;margin-top:12px;padding:13px" type="submit">Enviarme el enlace</button></form></div></body></html>`, error ? 400 : 200);
@@ -244,7 +244,7 @@ function filaReunion(r, conAsesor, conAcciones) {
 }
 function tablaReuniones(lista, conAsesor, conAcciones, vacio) {
   if (!lista.length) return `<p class="vacio">${vacio}</p>`;
-  return `<div class="tabla"><table><thead><tr><th>Fecha</th><th>Persona</th>${conAsesor ? '<th>Asesor</th>' : ''}<th>Modalidad</th><th>Estado</th><th></th></tr></thead><tbody>${lista.map((r) => filaReunion(r, conAsesor, conAcciones)).join('')}</tbody></table></div>`;
+  return `<div class="tabla"><table><thead><tr><th>Fecha</th><th>Persona</th>${conAsesor ? '<th>Ejecutivo</th>' : ''}<th>Modalidad</th><th>Estado</th><th></th></tr></thead><tbody>${lista.map((r) => filaReunion(r, conAsesor, conAcciones)).join('')}</tbody></table></div>`;
 }
 
 function vistaInicio(yo, ver, datos, dias, q, rs) {
@@ -281,16 +281,16 @@ ${yo.rol !== 'admin' ? '' : kpi(m.prom === '—' ? '—' : m.prom + '/5', 'Satis
   // Comparación del equipo (solo administradores, vista "Todo el equipo").
   if (yo.rol === 'admin' && !ver) {
     const filas = ASESORES_PORTAL.map((a) => { const x = metricas(deAsesor(datos, a), dias); return `<tr><td><strong>${esc(a.nombre)}</strong></td><td>${x.leads.length}</td><td>${x.agendadas.length}</td><td>${x.realizadas.length}</td><td>${pct(x.realizadas.length, x.realizadas.length + x.noshow.length)}</td><td>${x.porConfirmar.length}</td><td>${x.inv.length}</td><td>${x.prom}</td></tr>`; }).join('');
-    cuerpo += `<h2>Comparación por asesor</h2><div class="tabla"><table><thead><tr><th>Asesor</th><th>Leads</th><th>Agendadas</th><th>Realizadas</th><th>Asistencia</th><th>Por confirmar</th><th>Invirtieron</th><th>Satisfacción</th></tr></thead><tbody>${filas}</tbody></table></div>`;
+    cuerpo += `<h2>Comparación por ejecutivo</h2><div class="tabla"><table><thead><tr><th>Ejecutivo</th><th>Leads</th><th>Agendadas</th><th>Realizadas</th><th>Asistencia</th><th>Por confirmar</th><th>Invirtieron</th><th>Satisfacción</th></tr></thead><tbody>${filas}</tbody></table></div>`;
   }
   const yoAsesor = ver || (yo.rol === 'asesor' ? yo : null);
   if (yoAsesor) cuerpo += bloqueAgenda(yoAsesor);
   return cuerpo;
 }
 
-/* ---------- Informe diario, semanal o mensual (botón del asesor) ----------
-   Se arma solo con lo registrado en respond.io y en el portal. El asesor lo envía a los administradores (con copia a sí mismo);
-   un administrador se lo envía a sí mismo (del equipo completo o del asesor elegido). */
+/* ---------- Informe diario, semanal o mensual (botón del ejecutivo comercial) ----------
+   Se arma solo con lo registrado en respond.io y en el portal. El ejecutivo comercial lo envía a los administradores (con copia a sí mismo);
+   un administrador se lo envía a sí mismo (del equipo completo o del ejecutivo comercial elegido). */
 const DESTINO_INFORME = ADMINS.filter((a) => a.email.endsWith('@grupomm.cl'));
 function bloqueInforme(yo, ver) {
   const qv = yo.rol === 'admin' && ver ? '&ver=' + encodeURIComponent(ver.email) : '';
@@ -316,10 +316,10 @@ async function rutaInforme(request, env, url, yo) {
         subject: inf.asunto,
         htmlContent: plantilla({
           preheader: `${inf.titulo} (${inf.rango}). Enviado por ${yo.nombre}.`,
-          eyebrow: 'Portal de asesores · ' + inf.rango, titulo: esc(inf.titulo),
+          eyebrow: 'Portal de ejecutivos comerciales · ' + inf.rango, titulo: esc(inf.titulo),
           cuerpo: (nota ? P(`<strong>Comentario de ${esc(yo.nombre)}:</strong><br>${esc(nota).replace(/\n/g, '<br>')}`) : '') + inf.cuerpo,
           botones: boton('Abrir el portal', `${SITIO}/asesores`),
-          pie: `Enviado por ${esc(yo.nombre)} desde el portal de asesores. Datos de respond.io y del portal; sin datos de pruebas.`,
+          pie: `Enviado por ${esc(yo.nombre)} desde el portal de ejecutivos comerciales. Datos de respond.io y del portal; sin datos de pruebas.`,
         }),
         tags: ['informe-asesor'],
       }, yo.email);
@@ -341,17 +341,17 @@ async function rutaInforme(request, env, url, yo) {
 async function vistaFormularios(env, yo, ver, url, dias, q) {
   const lista = await listaFormularios(env, { asesor: ver ? ver.nombre : null, dias });
   const n = (f) => lista.filter(f).length;
-  // Marca «Llamado»: el asesor dueño de la respuesta o un administrador (no en «ver como», que es solo lectura).
+  // Marca «Llamado»: el ejecutivo comercial dueño de la respuesta o un administrador (no en «ver como», que es solo lectura).
   const puede = (f) => !yo._real && (yo.rol === 'admin' || f.asesor === yo.nombre);
   const tono = (e) => (e === 'asignado' ? 'ok' : e === 'asignado_sin_mensaje' || e === 'recibido' ? 'wait' : e === 'error' || e === 'sin_telefono' ? 'no' : '');
-  let h = `<h1>Formularios de Meta</h1><p class="sub">${ver ? (yo.rol === 'admin' ? 'Respuestas asignadas a ' + esc(ver.nombre) : 'Las respuestas de formularios asignadas a ti') : 'Todas las respuestas de los formularios de Meta'}. Cada respuesta se asigna sola al asesor (por edad, o a Jessica en su turno), le llega un WhatsApp a la persona y un correo al asesor.</p>
+  let h = `<h1>Formularios de Meta</h1><p class="sub">${ver ? (yo.rol === 'admin' ? 'Respuestas asignadas a ' + esc(ver.nombre) : 'Las respuestas de formularios asignadas a ti') : 'Todas las respuestas de los formularios de Meta'}. Cada respuesta se asigna sola al ejecutivo comercial (por edad, o a Jessica en su turno), le llega un WhatsApp a la persona y un correo al ejecutivo comercial.</p>
 <div class="barra">${selectorPeriodo('formularios', dias, q)}${selectorAsesor(yo, 'formularios', dias, ver)}</div>`;
   if (yo.rol === 'admin') h += await bloqueConexionFormularios(env, url);
   h += `<div class="kpis">
 ${kpi(lista.length, 'Respuestas', n((f) => f.historico) ? n((f) => f.historico) + ' importadas' : '')}
 ${kpi(n((f) => f.estado === 'asignado'), 'Asignadas con WhatsApp')}
 ${kpi(n((f) => f.estado === 'asignado_sin_mensaje'), 'Falta escribirles')}
-${kpi(n((f) => f.rio && f.rio.asesor_resp), 'Con respuesta del asesor', pct(n((f) => f.rio && f.rio.asesor_resp), lista.length))}
+${kpi(n((f) => f.rio && f.rio.asesor_resp), 'Con respuesta del ejecutivo comercial', pct(n((f) => f.rio && f.rio.asesor_resp), lista.length))}
 ${kpi(n((f) => f.estado === 'ya_en_conversacion'), 'Ya estaban en conversación')}
 ${kpi(n((f) => f.estado === 'sin_telefono' || f.estado === 'error'), 'Sin celular o con error')}
 ${kpi(n((f) => f.llamado), 'Ya llamados', 'faltan ' + n((f) => !f.llamado))}
@@ -359,10 +359,10 @@ ${kpi(n((f) => f.llamado), 'Ya llamados', 'faltan ' + n((f) => !f.llamado))}
   if (yo.rol === 'admin' && !ver && lista.length) {
     const por = {};
     for (const f of lista) por[f.asesor || 'Sin asignar'] = (por[f.asesor || 'Sin asignar'] || 0) + 1;
-    h += `<h2>Por asesor</h2><div class="tabla"><table><thead><tr><th>Asesor</th><th>Respuestas</th></tr></thead><tbody>${Object.entries(por).sort((a, b) => b[1] - a[1]).map(([a, x]) => `<tr><td><strong>${esc(a)}</strong></td><td>${x}</td></tr>`).join('')}</tbody></table></div>`;
+    h += `<h2>Por ejecutivo</h2><div class="tabla"><table><thead><tr><th>Ejecutivo</th><th>Respuestas</th></tr></thead><tbody>${Object.entries(por).sort((a, b) => b[1] - a[1]).map(([a, x]) => `<tr><td><strong>${esc(a)}</strong></td><td>${x}</td></tr>`).join('')}</tbody></table></div>`;
   }
   h += `<h2>Respuestas</h2><div class="barra"><input id="buscar" type="search" placeholder="Buscar…" style="max-width:320px"><a class="btn peq" href="/asesores/formularios.csv?dias=${dias}${q}">Descargar CSV</a></div>`;
-  h += lista.length ? `<div class="tabla"><table><thead><tr><th>Fecha</th><th>Persona</th><th>Edad</th><th>Monto</th><th>Formulario · anuncio</th><th>Asesor</th><th>Estado</th><th>Etapa respond.io</th><th>Llamado</th></tr></thead><tbody>${lista.map((f) => {
+  h += lista.length ? `<div class="tabla"><table><thead><tr><th>Fecha</th><th>Persona</th><th>Edad</th><th>Monto</th><th>Formulario · anuncio</th><th>Ejecutivo</th><th>Estado</th><th>Etapa respond.io</th><th>Llamado</th></tr></thead><tbody>${lista.map((f) => {
     const resp = JSON.parse(f.respuestas || '[]');
     return `<tr data-fila><td>${esc(fFecha(f.creado || f.recibido))} ${esc(fHora(f.creado || f.recibido))}</td><td><strong>${esc(f.nombre || '—')}</strong><br><small style="color:var(--g)">${f.telefono ? '+56 ' + esc(f.telefono) : ''}${f.email ? ' · ' + esc(f.email) : ''}</small>${resp.length ? `<details><summary style="font-size:12px;color:var(--v2);cursor:pointer">Respuestas</summary><small>${resp.map(([k, v]) => `<b>${esc(k.replace(/_/g, ' '))}:</b> ${esc(v)}`).join('<br>')}</small></details>` : ''}</td><td>${esc(f.edad || '—')}</td><td>${esc(f.monto || '—')}</td><td><small>${esc(f.form_nombre || '—')}<br><span style="color:var(--g)">${esc(f.ad_nombre || '')}</span></small></td><td>${esc(f.asesor || '—')}</td><td><span class="pill ${tono(f.estado)}" title="${esc(f.detalle || '')}">${esc(estadoTxt(f.estado))}</span></td><td>${esc((f.rio && f.rio.etapa) || '—')}</td><td style="white-space:nowrap"><label style="display:flex;gap:6px;align-items:center;margin:0;font-weight:600"><input type="checkbox" data-llamado="${esc(f.leadgen_id)}"${f.llamado ? ' checked' : ''}${puede(f) ? '' : ' disabled'} style="width:20px;height:20px">Sí</label><small style="color:var(--g)" data-llamado-txt>${f.llamado ? esc(fFecha(f.llamado) + ' ' + fHora(f.llamado)) + (f.llamado_por ? ' · ' + esc(f.llamado_por.split(' ')[0]) : '') : ''}</small></td></tr>`;
   }).join('')}</tbody></table></div>` : `<p class="vacio">Todavía no hay respuestas de formularios en este período.</p>`;
@@ -387,7 +387,7 @@ async function bloqueConexionFormularios(env, url) {
 <tr><td>Permiso <code>leads_retrieval</code> en el token de la página</td><td>${ok(permisos.includes('leads_retrieval'))}</td><td><small>${esc(Array.isArray(d.permisos) ? d.permisos.join(', ') : d.permisos || '')}</small></td></tr>
 <tr><td>Página suscrita a la app con el campo <code>leadgen</code></td><td>${ok(conLeadgen)}</td><td><small>${esc(sus.map((a) => a.app + ': ' + (a.campos || []).join(', ')).join(' · ') || String(d.suscripcion || ''))}</small> ${conLeadgen ? '' : accion('activar', 'Activar en la página')}</td></tr>
 <tr><td>Formularios que la app puede leer</td><td>${ok(forms && forms.length)}</td><td><small>${forms ? forms.map((f) => esc(f.name) + (f.leads_count != null ? ' (' + f.leads_count + ')' : '') + (f.status && f.status !== 'ACTIVE' ? ' · ' + esc(f.status) : '')).join(' · ') : esc(String(d.formularios || ''))}</small></td></tr>
-<tr><td>Plantilla de WhatsApp <code>${PLANTILLA_ASESOR}</code> aprobada</td><td>${ok(d.plantilla)}</td><td><small>${d.plantilla ? '' : 'Mientras no esté aprobada, se asigna y se avisa al asesor, pero no se le escribe a la persona.'}</small></td></tr>
+<tr><td>Plantilla de WhatsApp <code>${PLANTILLA_ASESOR}</code> aprobada</td><td>${ok(d.plantilla)}</td><td><small>${d.plantilla ? '' : 'Mientras no esté aprobada, se asigna y se avisa al ejecutivo comercial, pero no se le escribe a la persona.'}</small></td></tr>
 <tr><td>Último aviso recibido de Meta</td><td>${ok(d.ultimo && d.ultimo.u)}</td><td><small>${d.ultimo && d.ultimo.u ? esc(fFecha(d.ultimo.u) + ' ' + fHora(d.ultimo.u)) + ' · ' + d.ultimo.n + ' en total' : 'Aún no llega ninguno'}</small></td></tr>
 </tbody></table></div><p style="margin:10px 0 0">${forms && forms.length ? accion('importar', 'Importar respuestas de los últimos 30 días (sin mensajes)') : ''}</p>`}</div>`;
   return h;
@@ -398,7 +398,7 @@ async function csvFormularios(env, yo, url) {
   const ver = yo.rol === 'asesor' ? yo : ASESORES_PORTAL.find((a) => a.email === url.searchParams.get('ver')) || null;
   const lista = await listaFormularios(env, { asesor: ver ? ver.nombre : null, dias });
   const c = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-  const filas = [['Fecha', 'Nombre', 'Teléfono', 'Correo', 'Edad', 'Monto', 'Formulario', 'Anuncio', 'Campaña', 'Asesor', 'Estado', 'Etapa respond.io', 'Llamado', 'Llamado por', 'Respuestas'].map(c).join(';')]
+  const filas = [['Fecha', 'Nombre', 'Teléfono', 'Correo', 'Edad', 'Monto', 'Formulario', 'Anuncio', 'Campaña', 'Ejecutivo', 'Estado', 'Etapa respond.io', 'Llamado', 'Llamado por', 'Respuestas'].map(c).join(';')]
     .concat(lista.map((f) => [f.creado || f.recibido, f.nombre, f.telefono ? '+56' + f.telefono : '', f.email, f.edad, f.monto, f.form_nombre, f.ad_nombre, f.campana, f.asesor, estadoTxt(f.estado), f.rio && f.rio.etapa, f.llamado || '', f.llamado_por || '', JSON.parse(f.respuestas || '[]').map(([k, v]) => k + ': ' + v).join(' | ')].map(c).join(';')));
   return new Response('﻿' + filas.join('\r\n'), { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="formularios-meta-${dias}d.csv"`, 'cache-control': 'no-store' } });
 }
@@ -443,7 +443,7 @@ function vistaLeads(yo, ver, datos, dias, q) {
 <div class="aviso"><strong>Contacta solo desde el WhatsApp de Pulso Inversor (+56 9 5879 2038)</strong>, nunca desde tu WhatsApp personal. Así la conversación queda registrada y Lorenzo puede precalificar. <a href="${BANDEJA_WHATSAPP}" target="_blank" rel="noopener">Abrir la bandeja de WhatsApp →</a></div>
 <div class="barra">${selectorPeriodo('leads', dias, q)}${selectorAsesor(yo, 'leads', dias, ver)}</div>
 <input id="buscar" type="search" placeholder="Buscar por nombre, correo, estrategia…" style="max-width:420px;margin:0 0 12px">
-${m.leads.length ? `<div class="tabla"><table><thead><tr><th>Fecha</th><th>Persona</th>${equipo ? '<th>Asesor</th>' : ''}<th>Edad</th><th>Estrategia</th><th>Monto</th><th>WhatsApp</th><th>Reunión</th>${yo.rol === 'admin' ? '<th>Encuesta</th>' : ''}<th>Inversión</th></tr></thead><tbody>${filas}</tbody></table></div>` : '<p class="vacio">Sin leads en este período.</p>'}`;
+${m.leads.length ? `<div class="tabla"><table><thead><tr><th>Fecha</th><th>Persona</th>${equipo ? '<th>Ejecutivo</th>' : ''}<th>Edad</th><th>Estrategia</th><th>Monto</th><th>WhatsApp</th><th>Reunión</th>${yo.rol === 'admin' ? '<th>Encuesta</th>' : ''}<th>Inversión</th></tr></thead><tbody>${filas}</tbody></table></div>` : '<p class="vacio">Sin leads en este período.</p>'}`;
 }
 
 /* ---------- Encuestas (solo administradores) ---------- */
@@ -486,14 +486,14 @@ ${reparto('¿En qué está hoy?', res.map((x) => x.j.etapa), ['Quiero avanzar co
 ${reparto('¿Cómo lo contactaron?', res.map((x) => x.j.medio), ['WhatsApp', 'Llamada', 'Correo', 'Reunión en la oficina', 'Videollamada'])}
 </div>
 <h2>Respuestas</h2><input id="buscar" type="search" placeholder="Buscar por nombre, comentario…" style="max-width:420px;margin:0 0 12px">
-<div class="tabla"><table><thead><tr><th>Fecha</th><th>Persona</th>${ver ? '' : '<th>Asesor</th>'}<th>Quién lo contactó</th><th>Satisfacción</th><th>Dudas resueltas</th><th>Recomienda</th><th>En qué está</th><th>Comentario</th></tr></thead><tbody>${filas}</tbody></table></div>` : '<p class="vacio" style="margin-top:14px">Sin respuestas en este período.</p>'}`;
+<div class="tabla"><table><thead><tr><th>Fecha</th><th>Persona</th>${ver ? '' : '<th>Ejecutivo</th>'}<th>Quién lo contactó</th><th>Satisfacción</th><th>Dudas resueltas</th><th>Recomienda</th><th>En qué está</th><th>Comentario</th></tr></thead><tbody>${filas}</tbody></table></div>` : '<p class="vacio" style="margin-top:14px">Sin respuestas en este período.</p>'}`;
 }
 
 /* ---------- Recursos de venta ---------- */
 const CATEGORIAS = ['Presentaciones', 'Simuladores', 'Páginas para compartir', 'Mensajes para WhatsApp', 'Mensajes para referidos (primer contacto)', 'Script de WhatsApp (reactivación)', 'Script de correo (reactivación)', 'Script de llamada (cierre y venta)', 'Documentos', 'Capacitación', 'Herramientas internas'];
 
 // Scripts de reactivación y venta (PotencIA, diciembre 2026; PDF en Documentos/Pulso Inversor/Script Pulso Inversor).
-// [Ejecutivo] y el enlace del material se completan solos con el nombre del asesor y la presentación.
+// [Ejecutivo] y el enlace del material se completan solos con el nombre del ejecutivo comercial y la presentación.
 function scripts(yoA) {
   const ej = yoA ? yoA.nombre : '[Ejecutivo]';
   const mat = PRESENTACION;
@@ -513,17 +513,17 @@ function scripts(yoA) {
     { categoria: M, titulo: 'Cuándo usarlo', descripcion: 'Leads que conversaron por WhatsApp, quedaron congelados en Recopilación de datos o Consulta nueva y no agendaron reunión. Enviar en horario hábil (martes a jueves, 9:00 a 11:00 hrs rinde mejor). Si no hay respuesta en 3 a 4 días, pasar a WhatsApp o llamada. No enviar más de un correo de reactivación por lead. No prometer ni sugerir rentabilidades en el correo ni en el material adjunto.' },
     { categoria: M, titulo: 'Versión principal', asunto: '[Nombre], ¿sigues interesado en invertir con Pulso Inversor?', texto: `Hola [Nombre],\n\nTe escribo de Pulso Inversor. Conversamos hace unos días por WhatsApp sobre tu interés en invertir y quedó pendiente coordinar una reunión con un ejecutivo.\n\nQuería saber si todavía te interesa evaluar esta opción. Si es así, te dejo adjunto el material de la empresa para que lo revises con calma: cómo trabajamos, cómo se estructuran las inversiones y desde qué monto se puede partir (desde $5 millones).\n\nCuando quieras avanzar, responde este correo, escríbenos por WhatsApp o agenda directamente aquí: [Link agenda]. Si hoy no es el momento, no hay problema: el material queda contigo para cuando lo necesites.\n\nUn abrazo,\n${ej}\nPulso Inversor · pulsoinversor.cl · [Teléfono]`, descripcion: 'Adjuntar: Presentación Pulso Inversor (PDF).' },
     { categoria: M, titulo: 'Versión para leads del gancho Hipoteca', asunto: '[Nombre], una aclaración sobre Pulso Inversor', texto: `Hola [Nombre],\n\nTe escribo de Pulso Inversor. Conversamos por WhatsApp y quería aclararte algo para que no pierdas tiempo: Pulso Inversor no otorga créditos hipotecarios ni préstamos. Somos una alternativa para personas que cuentan con capital para invertir, desde $5 millones.\n\nSi ese es tu caso y quieres conocer cómo funciona, te adjunto el material de la empresa y puedes agendar una conversación breve aquí: [Link agenda].\n\nSaludos,\n${ej}\nPulso Inversor · pulsoinversor.cl` },
-    { categoria: L, titulo: 'Objetivo', descripcion: 'Retomar el contacto, confirmar interés y capital disponible (desde $5 millones) y dejar una reunión con un asesor agendada durante la llamada. Duración objetivo: 5 a 8 minutos.' },
+    { categoria: L, titulo: 'Objetivo', descripcion: 'Retomar el contacto, confirmar interés y capital disponible (desde $5 millones) y dejar una reunión con un ejecutivo comercial agendada durante la llamada. Duración objetivo: 5 a 8 minutos.' },
     { categoria: L, titulo: '1. Apertura (15 segundos)', texto: `Hola [Nombre], habla ${ej} de Pulso Inversor. Conversamos por WhatsApp hace unos días sobre invertir. ¿Tienes 5 minutos?` },
     { categoria: L, titulo: '2. Contexto', texto: 'Me quedó pendiente coordinar contigo y quería ver si sigues con interés en invertir.' },
     { categoria: L, titulo: '3. Calificación', texto: '• ¿Qué te motivó a consultar?\n• ¿Cuentas con capital disponible, desde $5 millones?\n• ¿Qué plazo o horizonte tienes en mente?\n• ¿Has invertido antes? ¿En qué?\n• ¿Participa alguien más en la decisión?', descripcion: 'Si busca un crédito o no tiene capital: aclarar con respeto que Pulso no entrega créditos, agradecer y cerrar.' },
-    { categoria: L, titulo: '4. Propuesta de valor', texto: 'Por lo que me cuentas, [repetir su motivación]. Lo que hacemos en Pulso Inversor es [explicación breve y fiel al material de la empresa]. Lo ideal es que un asesor revise tu caso y te explique las alternativas con números, sin compromiso.', descripcion: 'No prometer ni sugerir rentabilidades. No dar cifras que no estén en el material oficial.' },
+    { categoria: L, titulo: '4. Propuesta de valor', texto: 'Por lo que me cuentas, [repetir su motivación]. Lo que hacemos en Pulso Inversor es [explicación breve y fiel al material de la empresa]. Lo ideal es que un ejecutivo comercial revise tu caso y te explique las alternativas con números, sin compromiso.', descripcion: 'No prometer ni sugerir rentabilidades. No dar cifras que no estén en el material oficial.' },
     { categoria: L, titulo: '5. Objeción · Me da miedo invertir', texto: 'Es muy normal. Por eso la reunión es para que veas cómo funciona, quién está detrás y resuelvas dudas, sin presión.' },
     { categoria: L, titulo: '5. Objeción · No tengo tiempo', texto: 'Son 15 minutos por videollamada o teléfono. ¿Qué día te acomoda más?' },
     { categoria: L, titulo: '5. Objeción · Lo estoy pensando', texto: 'Perfecto. ¿Qué información te falta para decidir? Así la preparamos para la reunión.' },
     { categoria: L, titulo: '5. Objeción · Ya invierto en otro lado', texto: 'Genial, es una buena base. Muchos inversionistas buscan diversificar; en la reunión puedes comparar.' },
     { categoria: L, titulo: '5. Objeción · Envíame la información', texto: 'Claro, te la mando ahora. ¿Agendamos 15 minutos para el [día] y la vemos juntos?' },
-    { categoria: L, titulo: '6. Cierre', texto: 'Te propongo [día] a las [hora] con un asesor para ver tu caso. ¿Te funciona o prefieres [alternativa]? Te confirmo por WhatsApp ahora mismo.' },
+    { categoria: L, titulo: '6. Cierre', texto: 'Te propongo [día] a las [hora] con un ejecutivo comercial para ver tu caso. ¿Te funciona o prefieres [alternativa]? Te confirmo por WhatsApp ahora mismo.' },
     { categoria: L, titulo: '7. Si no contesta · mensaje de voz', texto: `Hola [Nombre], te llama ${ej} de Pulso Inversor por tu consulta para invertir. Te escribo por WhatsApp para coordinar.`, descripcion: 'Enviar el WhatsApp 10 minutos después.' },
     { categoria: L, titulo: '8. Registro posterior', descripcion: 'Anotar el resultado en respond.io y mover la etapa: Reunión agendada, Derivado a asesor, No interesado o No califica. Programar el siguiente contacto si queda pendiente.' },
   ];
@@ -601,7 +601,7 @@ async function vistaRecursos(env, yo, ver) {
 <div style="margin-top:12px"><label>Mensaje para copiar (opcional, en vez de enlace)</label><textarea name="texto" rows="3" maxlength="2000"></textarea></div>
 <div style="margin-top:12px"><label>Para qué sirve</label><input name="descripcion" maxlength="300"></div>
 <button class="btn p" type="submit" style="margin-top:14px">Agregar recurso</button></form>
-<p style="margin:10px 0 0;font-size:13px;color:var(--g)">Solo los administradores ven este formulario. Los asesores ven el recurso apenas lo agregas.</p></div>`;
+<p style="margin:10px 0 0;font-size:13px;color:var(--g)">Solo los administradores ven este formulario. Los ejecutivos comerciales ven el recurso apenas lo agregas.</p></div>`;
   return cuerpo;
 }
 
@@ -616,11 +616,11 @@ async function enviarAcceso(request, env) {
     await brevo(env, {
       sender: { name: 'Pulso Inversor', email: env.SENDER_EMAIL || DEFAULT_SENDER }, to: [{ email: p.email, name: p.nombre }],
       // La hora en el asunto evita que Gmail agrupe los enlaces en un hilo y oculte el cuerpo repetido ("•••").
-      subject: `Tu enlace para entrar al portal de asesores · ${new Date().toLocaleTimeString('es-CL', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false })}`,
+      subject: `Tu enlace para entrar al portal de ejecutivos comerciales · ${new Date().toLocaleTimeString('es-CL', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false })}`,
       htmlContent: plantilla({
-        preheader: 'Entra al portal de asesores de Pulso Inversor. El enlace vale 20 minutos.',
-        eyebrow: 'Portal de asesores', titulo: `Hola ${esc(p.nombre.split(' ')[0])}, aquí está tu acceso`,
-        cuerpo: P('Toca el botón para entrar al portal de asesores. El enlace vale <strong>20 minutos</strong> y tu sesión queda abierta 30 días en este dispositivo.')
+        preheader: 'Entra al portal de ejecutivos comerciales de Pulso Inversor. El enlace vale 20 minutos.',
+        eyebrow: 'Portal de ejecutivos comerciales', titulo: `Hola ${esc(p.nombre.split(' ')[0])}, aquí está tu acceso`,
+        cuerpo: P('Toca el botón para entrar al portal de ejecutivos comerciales. El enlace vale <strong>20 minutos</strong> y tu sesión queda abierta 30 días en este dispositivo.')
           + P('Si no pediste este enlace, ignora este correo.'),
         botones: boton('Entrar al portal', enlace),
         pie: 'Acceso interno del equipo de Pulso Inversor.',
@@ -733,7 +733,7 @@ export async function rutaAsesores(request, env, url) {
   const vistas = ['inicio', 'chats', 'reuniones', 'leads', 'formularios', 'recursos', ...(yo.rol === 'admin' ? ['marketing', 'encuestas', 'noticias', 'comentarios', 'brokers'] : []), 'consentimientos'];
   const vista = vistas.includes(url.searchParams.get('v')) ? url.searchParams.get('v') : 'inicio';
   const dias = [7, 30, 90, 365].includes(Number(url.searchParams.get('dias'))) ? Number(url.searchParams.get('dias')) : 30;
-  // Un asesor solo se ve a sí mismo; un administrador elige (vacío = todo el equipo).
+  // Un ejecutivo comercial solo se ve a sí mismo; un administrador elige (vacío = todo el equipo).
   const ver = yo.rol === 'asesor' ? yo : ASESORES_PORTAL.find((a) => a.email === url.searchParams.get('ver')) || null;
   const q = yo.rol === 'admin' && ver ? '&ver=' + encodeURIComponent(ver.email) : '';
   if (vista === 'recursos') return marco(yo, vista, await vistaRecursos(env, yo, ver), q);
@@ -745,7 +745,7 @@ export async function rutaAsesores(request, env, url) {
   if (vista === 'formularios') return marco(yo, vista, await vistaFormularios(env, yo, ver, url, dias, q), q);
   if (vista === 'chats') {
     const dias = [7, 30, 90].includes(Number(url.searchParams.get('dias'))) ? Number(url.searchParams.get('dias')) : 30;
-    const cab = `<h1>${ver ? 'Chats de WhatsApp' + (yo.rol === 'admin' ? ' · ' + esc(ver.nombre) : '') : 'Chats de WhatsApp · todo el equipo'}</h1><p class="sub">${ver && yo.rol !== 'admin' ? 'Solo los chats que atiendes tú en respond.io.' : 'Chats que atienden los asesores en respond.io.'} Se actualiza cada 5 minutos. Para responder, entra a la <a href="${BANDEJA_WHATSAPP}" target="_blank" rel="noopener">bandeja de respond.io</a>.</p>
+    const cab = `<h1>${ver ? 'Chats de WhatsApp' + (yo.rol === 'admin' ? ' · ' + esc(ver.nombre) : '') : 'Chats de WhatsApp · todo el equipo'}</h1><p class="sub">${ver && yo.rol !== 'admin' ? 'Solo los chats que atiendes tú en respond.io.' : 'Chats que atienden los ejecutivos comerciales en respond.io.'} Se actualiza cada 5 minutos. Para responder, entra a la <a href="${BANDEJA_WHATSAPP}" target="_blank" rel="noopener">bandeja de respond.io</a>.</p>
 <div class="barra">${[7, 30, 90].map((d) => `<a class="chip ${d === dias ? 'on' : ''}" href="/asesores?v=chats&dias=${d}${q}">Últimos ${d} días</a>`).join('')}${selectorAsesor(yo, 'chats', dias, ver)}</div>${bloqueInforme(yo, ver)}`;
     return marco(yo, vista, cab + await vistaChatsPortal(env, ver ? ver.nombre : null, dias), q);
   }

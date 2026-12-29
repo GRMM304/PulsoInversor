@@ -4,7 +4,7 @@
 //    festivos). Entre 0:00 y 9:00 de un día hábil el reloj no corre.
 //  - Desde cuándo: la derivación de Lorenzo (mkt_chats.derivado) o la asignación desde un formulario de Meta.
 //  - Antes de mover, se revisa en vivo en respond.io: sigue asignado a Renato o Pamela y ningún humano le escribió.
-//  - Deja un comentario interno en respond.io, avisa por correo a Jessica (copia al asesor original) y queda registrado.
+//  - Deja un comentario interno en respond.io, avisa por correo a Jessica (copia al ejecutivo comercial original) y queda registrado.
 //  - Solo leads nuevos desde INICIO: los chats antiguos sin respuesta no se mueven de golpe.
 // Nunca lanza error.
 import { ASESORES, GRUPO_TURNO, brevo, plantilla, P, bloqueResumen, DEFAULT_SENDER, esc } from './comun.js';
@@ -54,7 +54,7 @@ export async function rescatarLeads(env, ahora = Date.now()) {
         const k = await rio(env, 'GET', `/contact/id:${c.contacto}`);
         const de = k.assignee && DEL_DIA[Number(k.assignee.id)];
         if (!de) { await marcar(env, c, 'ya_no_asignado'); continue; }
-        // Si el asesor ya avanzó la etapa (reunión, propuesta, Inversión activa…), el lead está atendido.
+        // Si el ejecutivo comercial ya avanzó la etapa (reunión, propuesta, Inversión activa…), el lead está atendido.
         if (k.lifecycle && !/derivado|consulta|nuevo|recopilaci|calificaci|conversaci/i.test(k.lifecycle)) { await marcar(env, c, 'atendido'); continue; }
         const msgs = ((await rio(env, 'GET', `/contact/id:${c.contacto}/message/list?limit=50`)).items || []);
         const t0 = Date.parse(c.inicio);

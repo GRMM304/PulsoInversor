@@ -1,6 +1,6 @@
-// Panel de marketing de Pulso Inversor (portal de asesores › Marketing, solo administradores).
+// Panel de marketing de Pulso Inversor (portal de ejecutivos comerciales › Marketing, solo administradores).
 // Muestra el flujo completo: anuncio en Meta → landing → WhatsApp (respond.io) → Lorenzo → derivación → respuesta del
-// asesor → reunión (Brevo o presencial) → realizada → invirtió, con tiempos de respuesta y comparación de asesores.
+// asesor → reunión (Brevo o presencial) → realizada → invirtió, con tiempos de respuesta y comparación de ejecutivos comerciales.
 //
 // Fuentes:
 //  - respond.io (RESPONDIO_TOKEN): el cron sincroniza cada 5 minutos los contactos y sus mensajes en la tabla D1
@@ -15,7 +15,7 @@ const WINDSOR = 'https://connectors.windsor.ai';
 const CUENTA_META = '1643969130792978';
 const TZ = 'America/Santiago';
 const USUARIO_LORENZO = 76268113;
-// Flujo de respond.io que deriva al asesor ("Un ejecutivo de nuestro equipo se comunicará contigo…").
+// Flujo de respond.io que deriva al ejecutivo comercial ("Un ejecutivo de nuestro equipo se comunicará contigo…").
 const FLUJO_DERIVACION = 1794867019440218;
 // Flujo de seguimiento automático a quien dejó de responder.
 const FLUJO_SEGUIMIENTO = 1794930159473108;
@@ -26,7 +26,7 @@ const ORIGENES_TEXTO = [
   [/^¡?hola!?\s*quiero?j?\s*agendar una reuni[oó]n!?/i, 'Anuncio Meta a WhatsApp'],
   [/^turno:/i, 'Anuncio Meta · Minería'],
   [/simular cu[aá]nto obtendr/i, 'Anuncio Meta · Simular'],
-  [/agendar una reuni[oó]n con un asesor de pulso|reuni[oó]n presencial en la oficina/i, 'Sitio web'],
+  [/agendar una reuni[oó]n con un (?:asesor|ejecutivo comercial) de pulso|reuni[oó]n presencial en la oficina/i, 'Sitio web'],
   [/vi el video de/i, 'Landing de video'],
   [/agendar una reuni[oó]n con un ejecutivo/i, 'Botón "agendar con un ejecutivo"'],
 ];
@@ -46,7 +46,7 @@ export async function tablasMarketing(env) {
     env.DB.prepare(`CREATE TABLE IF NOT EXISTS presenciales (id INTEGER PRIMARY KEY AUTOINCREMENT, creado TEXT, autor TEXT, asesor TEXT,
       nombre TEXT, contacto TEXT, inicio TEXT, lugar TEXT, estado TEXT, nota TEXT)`),
   ]);
-  // Último mensaje escrito por el asesor (pedido de la usuaria, 22-dic-2026).
+  // Último mensaje escrito por el ejecutivo comercial (pedido de la usuaria, 22-dic-2026).
   for (const col of ['ult_asesor_txt TEXT', 'ult_asesor_at TEXT']) await env.DB.prepare(`ALTER TABLE mkt_chats ADD COLUMN ${col}`).run().catch(() => {});
   tablasListas = true;
 }
@@ -123,7 +123,7 @@ async function usuariosRio(env) {
   return m;
 }
 
-// Resume la conversación de un contacto: tiempos de Lorenzo, derivación y respuesta del asesor.
+// Resume la conversación de un contacto: tiempos de Lorenzo, derivación y respuesta del ejecutivo comercial.
 export function resumirMensajes(msgs, usuarios) {
   const ms = [...msgs].sort((a, b) => Number(a.messageId) - Number(b.messageId));
   const t = (m) => Math.round(Number(m.messageId) / 1000);
@@ -160,7 +160,7 @@ export function resumirMensajes(msgs, usuarios) {
   const humano = ms.find((m) => src(m) === 'user' && t(m) >= (der ? t(der) : t0));
   if (der) r.derivado = iso(t(der));
   else if (humano) {
-    // Sin mensaje de derivación: se mide desde el último mensaje del cliente antes de que el asesor respondiera.
+    // Sin mensaje de derivación: se mide desde el último mensaje del cliente antes de que el ejecutivo comercial respondiera.
     const antes = entrantes.filter((m) => t(m) <= t(humano)).pop();
     r.derivado = iso(antes ? t(antes) : t0);
   }
@@ -447,7 +447,7 @@ function seccionResumen(d, dias) {
 ${kpi(gasto ? clp(gasto) : '—', 'Inversión en Meta', impr ? fmt(impr) + ' impresiones' : 'Sin datos de Meta')}
 ${kpi(fmt(ch.length), 'Chats nuevos', gasto && ch.length ? clp(gasto / ch.length) + ' por chat' : '')}
 ${kpi(dur(medL), 'Respuesta de Lorenzo', 'mediana · ' + pct(lorenzo.length, ch.length) + ' atendidos')}
-${kpi(dur(medA), 'Respuesta del asesor', 'mediana en horario hábil · real ' + dur(medAr), medA != null && medA > 60 ? '#F1B8B0' : '')}
+${kpi(dur(medA), 'Respuesta del ejecutivo comercial', 'mediana en horario hábil · real ' + dur(medAr), medA != null && medA > 60 ? '#F1B8B0' : '')}
 ${kpi(fmt(agendo.length), 'Agendaron reunión', pct(agendo.length, ch.length) + ' de los chats')}
 ${kpi(fmt(inv.length), 'Invirtieron', montoInv ? clp(montoInv) : '')}
 ${kpi(fmt(esperando.length), 'Esperando respuesta ahora', esperando.length ? 'el más antiguo: ' + dur(Math.max(...esperando.map((c) => c.esperaMin))) : 'Nadie esperando', esperando.length ? '#F1DE8A' : '')}
@@ -459,8 +459,8 @@ ${kpi(fmt(esperando.length), 'Esperando respuesta ahora', esperando.length ? 'el
     ['Visitas a la landing (Meta)', lpv || null, `${gaSes ? fmt(gaSes) + ' sesiones en total en el sitio y landings (GA4) · ' : ''}${fmt(gaWa)} clics a WhatsApp o al chat de Lorenzo (GA4)`],
     ['Chats en WhatsApp', ch.length, `${fmt(conv)} conversaciones atribuidas por Meta · ${fmt(formMeta)} formularios Meta`],
     ['Lorenzo respondió', lorenzo.length, 'mediana ' + dur(medL)],
-    ['Lorenzo derivó a un asesor', derivados.length, 'mediana desde el primer mensaje ' + dur(mediana(derivados.map((c) => c.tDerivacion)))],
-    ['El asesor respondió', respondidos.length, 'mediana hábil ' + dur(medA)],
+    ['Lorenzo derivó a un ejecutivo comercial', derivados.length, 'mediana desde el primer mensaje ' + dur(mediana(derivados.map((c) => c.tDerivacion)))],
+    ['El ejecutivo comercial respondió', respondidos.length, 'mediana hábil ' + dur(medA)],
     ['Agendaron reunión', agendo.length, `${fmt(brevo.length)} en Brevo · ${fmt(presenciales.length)} presenciales en el período`],
     ['Reunión realizada', realizo.length, ''],
     ['Invirtieron', inv.length, montoInv ? clp(montoInv) : ''],
@@ -490,17 +490,17 @@ function seccionTiempos(d) {
   const dist = tramos.map(([t, lim], i) => ({ t, n: resp.filter((c) => c.tAsesorHab <= lim && (i === 0 || c.tAsesorHab > tramos[i - 1][1])).length }));
   const fuera = ch.filter((c) => c.fueraHorario);
   const porHora = Array.from({ length: 24 }, (_, hh) => ({ h: hh, n: ch.filter((c) => c._hora === hh).length }));
-  let h = `<h2>Tiempos de respuesta</h2><p class="sub">Lorenzo se mide desde el primer mensaje del cliente. El asesor se mide desde que Lorenzo deriva (o desde el último mensaje del cliente, si el asesor tomó el chat directo) hasta su primer mensaje. "Hábil" cuenta solo el turno de quien responde: Renato y Pamela, días hábiles de 9:00 a 18:00; Jessica, días hábiles de 18:00 a 24:00 más fines de semana y festivos.</p>
+  let h = `<h2>Tiempos de respuesta</h2><p class="sub">Lorenzo se mide desde el primer mensaje del cliente. El ejecutivo comercial se mide desde que Lorenzo deriva (o desde el último mensaje del cliente, si el ejecutivo comercial tomó el chat directo) hasta su primer mensaje. "Hábil" cuenta solo el turno de quien responde: Renato y Pamela, días hábiles de 9:00 a 18:00; Jessica, días hábiles de 18:00 a 24:00 más fines de semana y festivos.</p>
 <div class="kpis">
 ${kpi(dur(mediana(lz)), 'Lorenzo · mediana', 'promedio ' + dur(promedio(lz)))}
 ${kpi(dur(mediana(resp.map((c) => c.tAsesorHab))), 'Asesor · mediana hábil', 'promedio hábil ' + dur(promedio(resp.map((c) => c.tAsesorHab))))}
 ${kpi(dur(mediana(resp.map((c) => c.tAsesor))), 'Asesor · mediana real', 'incluye noches y fines de semana')}
 ${kpi(pct(resp.filter((c) => c.tAsesorHab <= 15).length, resp.length), 'Respondidos en ≤ 15 min hábiles', resp.length + ' chats respondidos')}
-${kpi(fmt(sinResp.length), 'Derivados sin respuesta del asesor', sinResp.length ? 'revisar en "Esperando"' : '', sinResp.length ? '#F1B8B0' : '')}
+${kpi(fmt(sinResp.length), 'Derivados sin respuesta del ejecutivo comercial', sinResp.length ? 'revisar en "Esperando"' : '', sinResp.length ? '#F1B8B0' : '')}
 ${kpi(pct(fuera.length, ch.length), 'Chats sin asesor de turno', 'días hábiles de 0:00 a 9:00: los atiende solo Lorenzo')}
 </div>
 <div class="grid2" style="margin-top:14px">
-<div class="card"><strong>¿Cuánto tarda el asesor? (horario hábil)</strong>${barras(dist, (x) => x.t, (x) => x.n, { color: 'var(--v2)' })}</div>
+<div class="card"><strong>¿Cuánto tarda el ejecutivo comercial? (horario hábil)</strong>${barras(dist, (x) => x.t, (x) => x.n, { color: 'var(--v2)' })}</div>
 <div class="card"><strong>¿A qué hora escriben? (hora de Chile)</strong>${barras(porHora, (x) => (x.h % 3 ? '' : x.h + 'h'), (x) => x.n)}<p class="ley" style="margin:4px 0 0">Días hábiles: Renato y Pamela de 9:00 a 18:00; Jessica de 18:00 a 24:00. Fines de semana y festivos: Jessica.</p></div>
 </div>`;
   return h;
@@ -508,7 +508,7 @@ ${kpi(pct(fuera.length, ch.length), 'Chats sin asesor de turno', 'días hábiles
 
 function seccionEspera(d) {
   const lista = d.chats.filter((c) => c.esperando && c.esperaMin > 10).sort((a, b) => b.esperaMin - a.esperaMin);
-  let h = `<h2>Esperando respuesta ahora (${lista.length})</h2><p class="sub">Chats de los últimos 7 días donde el último mensaje es del cliente y nadie le ha contestado (ni Lorenzo ni un asesor). Se actualiza cada 5 minutos.</p>`;
+  let h = `<h2>Esperando respuesta ahora (${lista.length})</h2><p class="sub">Chats de los últimos 7 días donde el último mensaje es del cliente y nadie le ha contestado (ni Lorenzo ni un ejecutivo comercial). Se actualiza cada 5 minutos.</p>`;
   if (!lista.length) return h + '<p class="vacio">Nadie está esperando respuesta. ¡Bien!</p>';
   return h + `<div class="tabla"><table><thead><tr><th>Esperando desde</th><th>Persona</th><th>Asignado</th><th>Etapa</th><th>Espera real</th><th>Espera hábil</th></tr></thead><tbody>${lista.map((c) => `<tr data-fila><td>${esc(fCorta(c.esperando))}</td><td><strong>${esc(c.nombre || '(sin nombre)')}</strong><br><small style="color:var(--g)">${esc(c.origenTxt)}</small></td><td>${esc(c.asignado || '—')}</td><td>${esc(c.etapa || '—')}</td><td>${dur(c.esperaMin)}</td><td><span class="pill ${semaforo(c.esperaHab)}">${dur(c.esperaHab)}</span></td></tr>`).join('')}</tbody></table></div>`;
 }
@@ -561,11 +561,11 @@ function seccionAsesores(d) {
   const mejor = (k, menor = false) => { const v = filas.map((f) => f[k]).filter((x) => x != null && (menor || x > 0)); return v.length ? (menor ? Math.min(...v) : Math.max(...v)) : null; };
   const col = (f, k, txt, menor = false) => { const m = mejor(k, menor); return `<td${m != null && f[k] === m && filas.length > 1 ? ' style="background:#EEF6D0;font-weight:800"' : ''}>${txt}</td>`; };
   const p = (x) => (x == null ? '—' : Math.round(x * 100) + '%');
-  let h = `<h2>Comparación de asesores</h2><p class="sub">Cada chat se asigna al asesor que respondió primero (o al asignado en respond.io). En verde, el mejor valor de cada columna. Las reuniones vienen de Brevo y de las presenciales registradas en el portal; las encuestas, de la encuesta posterior a la reunión.</p>`;
+  let h = `<h2>Comparación de ejecutivos comerciales</h2><p class="sub">Cada chat se asigna al ejecutivo comercial que respondió primero (o al asignado en respond.io). En verde, el mejor valor de cada columna. Las reuniones vienen de Brevo y de las presenciales registradas en el portal; las encuestas, de la encuesta posterior a la reunión.</p>`;
   if (!filas.length) return h + '<p class="vacio">Todavía no hay chats atendidos por asesores en este período.</p>';
-  h += `<h3 style="color:var(--v);margin:6px 0">Rapidez</h3><div class="tabla"><table><thead><tr><th>Asesor</th><th>Chats</th><th>Derivados</th><th>Respondidos</th><th>Mediana hábil</th><th>Mediana real</th><th>≤ 15 min hábiles</th><th>Sin responder</th><th>Esperando ahora</th><th>Mensajes enviados</th></tr></thead><tbody>
+  h += `<h3 style="color:var(--v);margin:6px 0">Rapidez</h3><div class="tabla"><table><thead><tr><th>Ejecutivo</th><th>Chats</th><th>Derivados</th><th>Respondidos</th><th>Mediana hábil</th><th>Mediana real</th><th>≤ 15 min hábiles</th><th>Sin responder</th><th>Esperando ahora</th><th>Mensajes enviados</th></tr></thead><tbody>
 ${filas.map((f) => `<tr><td><strong>${esc(f.nombre)}</strong></td>${col(f, 'chats', f.chats)}<td>${f.derivados}</td>${col(f, 'tasaResp', p(f.tasaResp))}${col(f, 'medHab', `<span class="pill ${semaforo(f.medHab)}">${dur(f.medHab)}</span>`, true)}${col(f, 'medReal', dur(f.medReal), true)}${col(f, 'rapidos', p(f.rapidos))}<td>${f.sinResp ? `<span class="pill no">${f.sinResp}</span>` : '0'}</td><td>${f.esperando ? `<span class="pill wait">${f.esperando}</span>` : '0'}</td><td>${f.mensajes}</td></tr>`).join('')}</tbody></table></div>`;
-  h += `<h3 style="color:var(--v);margin:18px 0 6px">Resultados</h3><div class="tabla"><table><thead><tr><th>Asesor</th><th>Agendaron</th><th>Chat → reunión</th><th>Reuniones Brevo</th><th>Presenciales</th><th>Realizadas</th><th>No asistieron</th><th>Asistencia</th><th>Propuestas</th><th>Fríos / fuera de alcance</th><th>Invirtieron</th><th>Monto</th><th>Satisfacción</th></tr></thead><tbody>
+  h += `<h3 style="color:var(--v);margin:18px 0 6px">Resultados</h3><div class="tabla"><table><thead><tr><th>Ejecutivo</th><th>Agendaron</th><th>Chat → reunión</th><th>Reuniones Brevo</th><th>Presenciales</th><th>Realizadas</th><th>No asistieron</th><th>Asistencia</th><th>Propuestas</th><th>Fríos / fuera de alcance</th><th>Invirtieron</th><th>Monto</th><th>Satisfacción</th></tr></thead><tbody>
 ${filas.map((f) => `<tr><td><strong>${esc(f.nombre)}</strong></td>${col(f, 'agendo', f.agendo)}${col(f, 'conversion', p(f.conversion))}${col(f, 'reuBrevo', f.reuBrevo)}${col(f, 'presenciales', f.presenciales)}${col(f, 'realizadas', f.realizadas)}<td>${f.noshow}</td>${col(f, 'asistencia', p(f.asistencia))}${col(f, 'propuestas', f.propuestas)}<td>${f.frios}</td>${col(f, 'invirtieron', f.invirtieron)}${col(f, 'monto', f.monto ? clp(f.monto) : '—')}${col(f, 'satisf', f.satisf == null ? '—' : f.satisf.toFixed(1).replace('.', ',') + '/5 <small>(' + f.nEnc + ')</small>')}</tr>`).join('')}</tbody></table></div>`;
   // Gráfico de rapidez
   const conDato = filas.filter((f) => f.medHab != null);
@@ -680,12 +680,12 @@ function seccionChats(d) {
   };
   return `<h2>Chats uno por uno (${ch.length})</h2><p class="sub">Todos los chats del período con su recorrido. Busca por nombre, asesor, origen o etapa.</p>
 <div class="barra"><input id="buscar" type="search" placeholder="Buscar" style="max-width:340px"></div>
-<div class="tabla"><table><thead><tr><th>Primer mensaje</th><th>Persona</th><th>Origen</th><th>Lorenzo</th><th>Derivado</th><th>Asesor</th><th>1ª respuesta asesor</th><th>Último mensaje del asesor</th><th>Etapa</th><th>Reunión</th><th>Estado</th></tr></thead><tbody>
+<div class="tabla"><table><thead><tr><th>Primer mensaje</th><th>Persona</th><th>Origen</th><th>Lorenzo</th><th>Derivado</th><th>Ejecutivo</th><th>1ª respuesta ejecutivo</th><th>Último mensaje del ejecutivo comercial</th><th>Etapa</th><th>Reunión</th><th>Estado</th></tr></thead><tbody>
 ${ch.map((c) => `<tr data-fila><td>${esc(fCorta(c.primer_msg))}${c.fueraHorario ? '<br><small style="color:var(--g)">sin asesor de turno</small>' : ''}</td><td><strong>${esc(c.nombre || '(sin nombre)')}</strong></td><td>${esc(c.origenTxt)}</td><td>${dur(c.tLorenzo)}</td><td>${c.derivado ? esc(fCorta(c.derivado)) : '—'}</td><td>${esc(c.responsable || '—')}</td><td>${c.tAsesorHab != null ? `<span class="pill ${semaforo(c.tAsesorHab)}">${dur(c.tAsesorHab)} háb.</span><br><small style="color:var(--g)">real ${dur(c.tAsesor)}</small>` : c.derivado ? '<span class="pill no">Sin respuesta</span>' : '—'}</td><td style="min-width:220px;max-width:340px">${c.ult_asesor_at ? `<small style="color:var(--g)">${esc(fCorta(c.ult_asesor_at))}</small><br><span title="${esc(c.ult_asesor_txt || '')}">${esc(corto(c.ult_asesor_txt || '(sin texto)', 140))}</span>` : '—'}</td><td>${esc(c.etapa || '—')}</td><td>${reu(c)}</td><td>${c.invirtio ? '<span class="pill ok">Invirtió</span>' : c.esperando && c.esperaMin > 10 ? `<span class="pill wait">Espera ${dur(c.esperaMin)}</span>` : ''}</td></tr>`).join('')}</tbody></table></div>`;
 }
 
-// Pestaña "Mis chats" del portal: cada asesor ve solo los chats de WhatsApp que atiende (respondió o tiene asignados);
-// un administrador ve los de todo el equipo o los de un asesor (nombre = null → todos).
+// Pestaña "Mis chats" del portal: cada ejecutivo comercial ve solo los chats de WhatsApp que atiende (respondió o tiene asignados);
+// un administrador ve los de todo el equipo o los de un ejecutivo comercial (nombre = null → todos).
 export async function vistaChatsPortal(env, nombre, dias) {
   const d = enriquecer(await datosPanel(env, dias));
   const k = nombre ? clavePersona(nombre) : null;
@@ -718,13 +718,13 @@ export async function vistaMarketing(env, url, { publico = false } = {}) {
   let h = `<h1>Marketing · flujo completo</h1><p class="sub">Anuncio en Meta → landing → WhatsApp → Lorenzo → asesor → reunión (Brevo o presencial) → inversión.</p>
 <div class="barra">${[7, 30, 90].map((x) => `<a class="chip ${x === dias ? 'on' : ''}" href="${base}s=${s}&dias=${x}">Últimos ${x} días</a>`).join('')}${publico ? '' : `<form method="post" action="/asesores/marketing/actualizar" style="display:inline"><input type="hidden" name="volver" value="/asesores?v=marketing&s=${s}&dias=${dias}"><button class="btn peq" type="submit" title="Revisa en respond.io los chats con actividad reciente y recarga Meta">Actualizar ahora</button></form>`}</div><div class="barra">${SECCIONES.map(([k, t]) => `<a class="chip ${k === s ? 'on' : ''}" href="${base}s=${k}&dias=${dias}">${t}</a>`).join('')}</div>`;
   if (!e.n) h += `<div class="aviso"><strong>El panel se está llenando.</strong> La primera sincronización con respond.io se hace por partes (60 chats cada 5 minutos). En unos minutos aparecen los datos.</div>`;
-  else if (e.sin) h += `<div class="aviso">Primera carga en curso: faltan ${e.sin} de ${e.n} chats por revisar en respond.io. Las cifras de chats, tiempos y asesores estarán completas en unos minutos.</div>`;
+  else if (e.sin) h += `<div class="aviso">Primera carga en curso: faltan ${e.sin} de ${e.n} chats por revisar en respond.io. Las cifras de chats, tiempos y ejecutivos comerciales estarán completas en unos minutos.</div>`;
   h += s === 'tiempos' ? seccionTiempos(d) : s === 'asesores' ? seccionAsesores(d) : s === 'espera' ? seccionEspera(d) : s === 'anuncios' ? seccionAnuncios(d) : s === 'sitio' ? seccionSitio(d) : s === 'chats' ? seccionChats(d) : seccionResumen(d, dias);
   h += `<p class="ley" style="margin-top:18px">respond.io revisado por última vez: ${e.rev ? fCorta(e.rev) : '—'} · ${fmt(e.n || 0)} contactos sincronizados.${d.meta && d.meta.actualizado ? ' Meta: ' + fCorta(d.meta.actualizado) + '.' : ' Meta: cargando.'}${d.ga4 && d.ga4.actualizado ? ' GA4: ' + fCorta(d.ga4.actualizado) + '.' : ' GA4: cargando.'}</p>`;
   return h;
 }
 
-/* ---------- Reuniones presenciales (registradas por el asesor en el portal) ---------- */
+/* ---------- Reuniones presenciales (registradas por el ejecutivo comercial en el portal) ---------- */
 export async function listaPresenciales(env, asesorNombre) {
   await tablasMarketing(env);
   const q = asesorNombre
@@ -746,7 +746,7 @@ export function bloquePresenciales(lista, { conAsesor, asesores, yo }) {
 <div><label>Lugar</label><input name="lugar" maxlength="160" placeholder="Oficina, café, etc."></div>
 ${sel}<div><label>Nota (opcional)</label><input name="nota" maxlength="300"></div>
 </div><button class="btn p" style="margin-top:12px" type="submit">Registrar reunión presencial</button></form></div>
-${lista.length ? `<div class="tabla" style="margin-top:12px"><table><thead><tr><th>Fecha</th><th>Persona</th>${conAsesor ? '<th>Asesor</th>' : ''}<th>Lugar</th><th>Estado</th><th></th></tr></thead><tbody>${lista.map((p) => `<tr data-fila><td><strong>${esc(fCorta(p.inicio))}</strong></td><td>${esc(p.nombre)}<br><small style="color:var(--g)">${esc(p.contacto)}</small></td>${conAsesor ? `<td>${esc(p.asesor)}</td>` : ''}<td>${esc(p.lugar || '—')}${p.nota ? `<br><small style="color:var(--g)">${esc(p.nota)}</small>` : ''}</td><td>${estado(p)}</td><td>${yo.rol === 'admin' || p.asesor === yo.nombre ? acciones(p) : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="vacio">Aún no hay reuniones presenciales registradas.</p>'}`;
+${lista.length ? `<div class="tabla" style="margin-top:12px"><table><thead><tr><th>Fecha</th><th>Persona</th>${conAsesor ? '<th>Ejecutivo</th>' : ''}<th>Lugar</th><th>Estado</th><th></th></tr></thead><tbody>${lista.map((p) => `<tr data-fila><td><strong>${esc(fCorta(p.inicio))}</strong></td><td>${esc(p.nombre)}<br><small style="color:var(--g)">${esc(p.contacto)}</small></td>${conAsesor ? `<td>${esc(p.asesor)}</td>` : ''}<td>${esc(p.lugar || '—')}${p.nota ? `<br><small style="color:var(--g)">${esc(p.nota)}</small>` : ''}</td><td>${estado(p)}</td><td>${yo.rol === 'admin' || p.asesor === yo.nombre ? acciones(p) : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="vacio">Aún no hay reuniones presenciales registradas.</p>'}`;
 }
 
 // Convierte "2026-12-12T15:30" (hora de Chile) a ISO UTC.
@@ -778,8 +778,8 @@ export async function estadoPresencial(request, env, yo) {
   if (p && ((yo.rol === 'admin' && yo.perfil !== 'marketing') || p.asesor === yo.nombre)) await env.DB.prepare('UPDATE presenciales SET estado = ? WHERE id = ?').bind(e, id).run();
 }
 
-/* ---------- Informe del asesor (botón en el portal: diario, semanal o mensual) ----------
-   Solo con lo que el asesor registra en respond.io (etapas, respuestas) y en el portal (reuniones, presenciales,
+/* ---------- Informe del ejecutivo comercial (botón en el portal: diario, semanal o mensual) ----------
+   Solo con lo que el ejecutivo comercial registra en respond.io (etapas, respuestas) y en el portal (reuniones, presenciales,
    invirtió). Sin datos de Meta ni de inversión publicitaria. nombre = null → todo el equipo (solo administradores). */
 export const PERIODOS_INFORME = { dia: { dias: 1, txt: 'Informe diario', rango: 'últimas 24 horas' }, semana: { dias: 7, txt: 'Informe semanal', rango: 'últimos 7 días' }, mes: { dias: 30, txt: 'Informe mensual', rango: 'últimos 30 días' } };
 export async function informeAsesor(env, nombre, periodo) {
@@ -828,8 +828,8 @@ export async function informeAsesor(env, nombre, periodo) {
   return { asunto: `${per.txt} · ${quien} · Pulso Inversor`, titulo: `${per.txt} · ${quien}`, rango: per.rango, cuerpo };
 }
 
-// Inicio del portal (22-dic-2026): métricas reales de cada asesor desde respond.io, presenciales y formularios de Meta.
-// Antes el Inicio solo contaba simulaciones de la web y reuniones de Brevo, y los asesores veían todo en cero.
+// Inicio del portal (22-dic-2026): métricas reales de cada ejecutivo comercial desde respond.io, presenciales y formularios de Meta.
+// Antes el Inicio solo contaba simulaciones de la web y reuniones de Brevo, y los ejecutivos comerciales veían todo en cero.
 export async function resumenInicio(env, nombre, dias) {
   const d = enriquecer(await datosPanel(env, Math.max(dias, 56)));
   const k = nombre ? clavePersona(nombre) : null;

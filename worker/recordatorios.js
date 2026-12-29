@@ -2,9 +2,9 @@
 // Cuando Brevo avisa una reserva (webhook), se guarda la reunión. Un cron cada minuto envía:
 //   · 24 horas antes  · 1 hora antes  · 1 minuto antes
 //   · al terminar: correo al ASESOR "¿se realizó la reunión?" (Sí / No se presentó)
-//   · 1 hora después de terminada, SOLO si el asesor confirmó "Sí": agradecimiento + encuesta
+//   · 1 hora después de terminada, SOLO si el ejecutivo comercial confirmó "Sí": agradecimiento + encuesta
 //   · 48 horas después de terminada, SOLO si se realizó: seguimiento para volver a agendar (remarketing)
-//   · si el asesor marca "No se presentó": correo a la persona para reagendar
+//   · si el ejecutivo comercial marca "No se presentó": correo a la persona para reagendar
 // (El aviso "reunión iniciada" de Brevo no sirve para esto: llega apenas alguien abre el enlace de la sala.)
 // Cada correo trae el enlace a la videollamada y el enlace oficial de Brevo para reagendar o cancelar
 // (al cancelar, Brevo libera el cupo y nos avisa: los recordatorios pendientes se detienen).
@@ -82,7 +82,7 @@ function correo(r, col) {
   const rec = asesorDeReunion(r.asesor);
   if (rec) r = { ...r, asesor: rec.asesor.nombre };
   const primer = esc((r.nombre || '').split(' ')[0] || 'Hola');
-  const quien = esc(r.asesor || 'tu asesor de Pulso Inversor');
+  const quien = esc(r.asesor || 'tu ejecutivo comercial de Pulso Inversor');
   const cuando = fechaLarga(r.inicio);
   const video = r.url_video ? boton(col === 'r1m' ? 'Entrar a la reunión ahora' : 'Enlace de la videollamada', r.url_video) : '';
   const cambiar = r.url_cambio ? boton('Reagendar o cancelar', r.url_cambio, false) : '';
@@ -112,7 +112,7 @@ function correo(r, col) {
   return {
     asunto: `Tu reunión con ${r.asesor || 'Pulso Inversor'} empieza ahora`,
     html: plantilla({
-      preheader: `${r.asesor || 'Tu asesor'} ya te está esperando.`,
+      preheader: `${r.asesor || 'Tu ejecutivo comercial'} ya te está esperando.`,
       eyebrow: 'Empieza ahora', titulo: `${primer}, ${quien} ya te está esperando`,
       cuerpo: P(r.url_video ? 'Tu reunión comienza en un minuto. Entra con el botón de abajo.' : 'Tu reunión comienza en un minuto.')
         + P(`¿Tienes algún problema para entrar? Escríbenos por <a href="https://wa.me/${WHATSAPP}" style="color:${C.verde2}">WhatsApp ${WHATSAPP_TXT}</a> y te ayudamos.`),
@@ -127,7 +127,7 @@ function correo(r, col) {
 async function correoPosterior(env, r, col) {
   // Si la persona viene de un simulador, se enlaza con su simulación (panel y encuesta quedan en su fila).
   const sim = await env.DB.prepare('SELECT * FROM simulaciones WHERE lower(email) = ? ORDER BY creado DESC LIMIT 1').bind(r.email).first().catch(() => null);
-  // El asesor sale del nombre de la reunión en Brevo; si no se reconoce, se usa el de su simulación.
+  // El ejecutivo comercial sale del nombre de la reunión en Brevo; si no se reconoce, se usa el de su simulación.
   const x = asesorDeReunion(r.asesor);
   const g = x ? x.grupo : (sim && sim.grupo != null ? sim.grupo : 0);
   const asesor = x ? x.asesor : ASESORES[g].personas[0];
@@ -168,11 +168,11 @@ async function correoPosterior(env, r, col) {
 }
 
 const POSTERIORES = [
-  { col: 'p1h', despues: 60, limite: 72 * 60 },        // si el asesor confirma tarde, se envía igual dentro de 3 días
+  { col: 'p1h', despues: 60, limite: 72 * 60 },        // si el ejecutivo comercial confirma tarde, se envía igual dentro de 3 días
   { col: 'p48', despues: 48 * 60, limite: 54 * 60 },
 ];
 
-// Correo al asesor al terminar la reunión: ¿se realizó?
+// Correo al ejecutivo comercial al terminar la reunión: ¿se realizó?
 async function avisoAsesor(env, r, sender) {
   const x = asesorDeReunion(r.asesor);
   const sim = await env.DB.prepare('SELECT grupo FROM simulaciones WHERE lower(email) = ? ORDER BY creado DESC LIMIT 1').bind(r.email).first().catch(() => null);
@@ -247,7 +247,7 @@ export async function procesarRecordatorios(env) {
     }
     // Después de la reunión (se cuenta desde la hora de término; si no viene, 1 hora después del inicio).
     const fin = r.fin ? Date.parse(r.fin) : inicio + 3600e3;
-    // 1) Al terminar: pregunta al asesor si se realizó.
+    // 1) Al terminar: pregunta al ejecutivo comercial si se realizó.
     if (!r.aviso_asesor && ahora >= fin) {
       let estado = 'omitido';
       if (ahora < fin + 24 * 3600e3 && env.FIRMA_SEGUIMIENTO) {
@@ -268,7 +268,7 @@ export async function procesarRecordatorios(env) {
       await env.DB.prepare('UPDATE recordatorios SET noshow = ?, p1h = COALESCE(p1h, ?), p48 = COALESCE(p48, ?) WHERE id = ?').bind(estado, 'omitido: no se presentó', 'omitido: no se presentó', r.id).run();
       continue;
     }
-    // 3) Agradecimiento y seguimiento: solo si el asesor confirmó que se realizó.
+    // 3) Agradecimiento y seguimiento: solo si el ejecutivo comercial confirmó que se realizó.
     for (const e of POSTERIORES) {
       if (r[e.col]) continue;
       const momento = fin + e.despues * 60e3;

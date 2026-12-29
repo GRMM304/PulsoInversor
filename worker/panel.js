@@ -116,7 +116,7 @@ async function panel(env, url) {
       <td class="c">${s.invirtio ? `<span class="pill ok">✓ Invirtió</span><br><small>${esc(fmt(s.invirtio))}</small>` : `<form method="post" action="/panel/invirtio" onsubmit="return confirm('¿Confirmas que esta persona invirtió? Se le avisará a Meta como inversionista.')"><input type="hidden" name="id" value="${s.id}"><button class="btn-mini" type="submit">Invirtió</button></form>`}</td>
     </tr>`).join('');
 
-  const opciones = [['', 'Todos los asesores']].concat(ASESORES.map((g, i) => [String(i), g.personas.map((a) => a.nombre).join(' y ')]))
+  const opciones = [['', 'Todos los ejecutivos comerciales']].concat(ASESORES.map((g, i) => [String(i), g.personas.map((a) => a.nombre).join(' y ')]))
     .map(([v, t]) => `<option value="${v}"${v === asesorSel ? ' selected' : ''}>${esc(t)}</option>`).join('');
 
   return html(`<!DOCTYPE html><html lang="es-CL"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Simulaciones y seguimiento · Pulso Inversor</title><link rel="icon" href="/assets/img/favicon-48.png" type="image/png"><style>${ESTILO}</style></head><body>
@@ -134,8 +134,8 @@ async function panel(env, url) {
     <div class="kpi"><b>${nps}</b><span>NPS (−100 a 100)</span></div>
   </div>
   <div class="acc"><input type="search" id="q" placeholder="Buscar por nombre, email o teléfono"><form method="get" action="/panel" style="margin:0"><select name="asesor" onchange="this.form.submit()">${opciones}</select></form><a href="/panel/simulaciones.csv">Descargar Excel (CSV)</a><a href="/panel${asesorSel ? '?asesor=' + esc(asesorSel) : ''}">Actualizar</a><a href="/panel/salir">Salir</a></div>
-  <div class="tabla"><table id="t"><thead><tr><th>Persona</th><th>Contacto</th><th>Monto</th><th>Asesor</th><th>Simuló</th><th>Seguimiento 48 h</th><th>Agenda</th><th class="c">Reunión</th><th>Ya contactado</th><th>Encuesta</th><th class="c">Inversión</th></tr></thead><tbody>${filas || '<tr><td colspan="11" style="padding:30px;text-align:center;color:#4E5A56">Aún no hay simulaciones registradas.</td></tr>'}</tbody></table></div>
-  <p style="color:#4E5A56;font-size:13px;line-height:1.6">“Abrió la agenda” = tocó el botón del correo y fue a la agenda Brevo del asesor. “Reservó en Brevo”, “Reunión iniciada” o “Canceló” = avisos automáticos de Brevo Meetings, con la fecha y hora de la reunión. Recordatorios: 24 h, 1 h y 1 min antes; “gracias” (1 h después, con encuesta) y “48 h después” (volver a agendar). ✓ enviado · = pendiente · — no correspondía. Si la reunión se coordinó por otra vía, márcala con “Marcar agendada”.<br>“Ya contactado” = tocó “Ya me contactaron” en el correo de seguimiento. Encuesta: toca el resultado para ver el detalle.</p>
+  <div class="tabla"><table id="t"><thead><tr><th>Persona</th><th>Contacto</th><th>Monto</th><th>Ejecutivo</th><th>Simuló</th><th>Seguimiento 48 h</th><th>Agenda</th><th class="c">Reunión</th><th>Ya contactado</th><th>Encuesta</th><th class="c">Inversión</th></tr></thead><tbody>${filas || '<tr><td colspan="11" style="padding:30px;text-align:center;color:#4E5A56">Aún no hay simulaciones registradas.</td></tr>'}</tbody></table></div>
+  <p style="color:#4E5A56;font-size:13px;line-height:1.6">“Abrió la agenda” = tocó el botón del correo y fue a la agenda Brevo del ejecutivo comercial. “Reservó en Brevo”, “Reunión iniciada” o “Canceló” = avisos automáticos de Brevo Meetings, con la fecha y hora de la reunión. Recordatorios: 24 h, 1 h y 1 min antes; “gracias” (1 h después, con encuesta) y “48 h después” (volver a agendar). ✓ enviado · = pendiente · — no correspondía. Si la reunión se coordinó por otra vía, márcala con “Marcar agendada”.<br>“Ya contactado” = tocó “Ya me contactaron” en el correo de seguimiento. Encuesta: toca el resultado para ver el detalle.</p>
 </div>
 <script>document.getElementById('q').addEventListener('input',function(e){var q=e.target.value.toLowerCase();document.querySelectorAll('#t tbody tr').forEach(function(tr){tr.style.display=tr.textContent.toLowerCase().indexOf(q)>-1?'':'none'})});</script>
 </body></html>`);
@@ -154,7 +154,7 @@ async function marcarInvirtio(request, env) {
   await registrarInversion(env, parseInt(f.get('id'), 10));
   return new Response(null, { status: 303, headers: { location: '/panel' } });
 }
-// También lo usa el portal de asesores (/asesores).
+// También lo usa el portal de ejecutivos comerciales (/asesores).
 export async function registrarInversion(env, id) {
   await env.DB.prepare('ALTER TABLE simulaciones ADD COLUMN invirtio TEXT').run().catch(() => {});
   const s = await env.DB.prepare('SELECT * FROM simulaciones WHERE id = ?').bind(id).first();
@@ -174,7 +174,7 @@ async function csv(env) {
   const enc = (s) => { try { return JSON.parse(s || '{}'); } catch (e) { return {}; } };
   const cols = [
     ['Fecha simulación', (s) => fmt(s.creado)], ['Nombre', 'nombre'], ['Email', 'email'], ['Teléfono', (s) => s.telefono ? '+56 ' + s.telefono : ''],
-    ['Simulador', 'tipo'], ['Monto', 'monto'], ['Acepta publicidad', (s) => (s.publicidad ? 'Sí' : 'No')], ['Asesor', 'asesor'], ['Seguimiento', 'seguimiento_estado'], ['Seguimiento enviado', (s) => fmt(s.seguimiento_para)],
+    ['Simulador', 'tipo'], ['Monto', 'monto'], ['Acepta publicidad', (s) => (s.publicidad ? 'Sí' : 'No')], ['Ejecutivo', 'asesor'], ['Seguimiento', 'seguimiento_estado'], ['Seguimiento enviado', (s) => fmt(s.seguimiento_para)],
     ['Abrió agenda', (s) => fmt(s.agenda_click)], ['Agendó con', 'agenda_con'], ['Solicitud por formulario', (s) => { const a = enc(s.agenda_form); return a.dia ? `${a.dia} · ${a.franja} · ${a.modalidad}` : ''; }],
     ['Reunión agendada (marcada)', (s) => fmt(s.agendado)], ['Dijo ya contactado', (s) => fmt(s.contactado_click)], ['Encuesta', (s) => fmt(s.encuesta)],
     ['Satisfacción (1-5)', 'satisfaccion'], ['Recomienda (0-10)', 'recomienda'], ['Quién contactó', (s) => enc(s.encuesta_json).quien], ['Medio', (s) => enc(s.encuesta_json).medio],
@@ -222,7 +222,7 @@ async function rutaSimuladores(request, env, url) {
     const cookie = `sim_eq=${encodeURIComponent(exp + '.' + await firmaSim(env, exp))}; Path=/panel/simuladores; HttpOnly; Secure; SameSite=Lax; Max-Age=${14 * 86400}`;
     return new Response(null, { status: 303, headers: { location: '/panel/simuladores', 'set-cookie': cookie } });
   }
-  // Entran con la clave de simuladores, con la sesión del panel o con la del portal de asesores.
+  // Entran con la clave de simuladores, con la sesión del panel o con la del portal de ejecutivos comerciales.
   const { sesionAsesor } = await import('./asesores.js');
   if (!(await sesionSim(request, env)) && !(await sesionValida(request, env)) && !(await sesionAsesor(request, env))) return loginSim();
   const r = await env.ASSETS.fetch(new Request(new URL('/simuladores-equipo', url)));
