@@ -11,6 +11,7 @@ import { rutaConsentimientoAdmin, vistaConsentimientos, vistaAltaIntencion } fro
 import { vistaNoticiasAdmin, rutaNoticiasAdmin } from './noticias.js';
 import { vistaComentarios, rutaComentariosAdmin } from './comentarios.js';
 import { vistaBrokers, csvBrokers } from './brokers.js';
+import { notasDe, celdaNotas, guardarNota } from './notas.js';
 import { listaFormularios, diagnostico as diagnosticoFormularios, activarLeadgen, importarHistorico, estadoTxt, PLANTILLA_ASESOR, marcarLlamado } from './formularios.js';
 import { informeAsesor, resumenInicio, PERIODOS_INFORME, vistaMarketing, vistaChatsPortal, sincronizarMarketing, listaPresenciales, bloquePresenciales, guardarPresencial, estadoPresencial } from './marketing.js';
 import { ASESORES, AGENDA_BREVO, RESENAS_GOOGLE, asesorDeReunion, esPrueba, SITIO, DEFAULT_SENDER, P, esc, clp, brevo, boton, plantilla } from './comun.js';
@@ -437,13 +438,13 @@ function vistaLeads(yo, ver, datos, dias, q) {
     const enc = s.satisfaccion ? `<span class="pill ok">${s.satisfaccion}/5 · ${s.recomienda}/10</span>` : '';
     const inv = s.invirtio ? `<span class="pill ok">Invirtió ${esc(fFecha(s.invirtio))}</span>` : `<form method="post" action="/asesores/invirtio" onsubmit="return confirm('¿Confirmas que ${esc(String(s.nombre).replace(/'/g, ''))} invirtió? Se registra en el CRM y en Meta.')"><input type="hidden" name="id" value="${s.id}"><input type="hidden" name="volver" value="${esc('/asesores?v=leads&dias=' + dias + q)}"><button class="btn peq" type="submit">Invirtió</button></form>`;
     const asesorTxt = ASESORES[s.grupo] ? ASESORES[s.grupo].personas.map((p) => p.nombre.split(' ')[0]).join(' y ') : '—';
-    return `<tr data-fila><td>${esc(fFecha(s.creado))}</td><td><strong>${esc(s.nombre)}</strong><br><small style="color:var(--g)">${esc(s.email)}${s.telefono ? ' · +56 ' + esc(s.telefono) : ''}</small></td>${equipo ? `<td>${esc(asesorTxt)}</td>` : ''}<td>${esc(s.edad || '—')}</td><td>${esc(s.tipo)}</td><td>${s.monto ? clp(s.monto) : '—'}</td><td>${wa}</td><td>${reu}</td>${yo.rol === 'admin' ? `<td>${enc}</td>` : ''}<td>${inv}</td></tr>`;
+    return `<tr data-fila><td>${esc(fFecha(s.creado))}</td><td><strong>${esc(s.nombre)}</strong><br><small style="color:var(--g)">${esc(s.email)}${s.telefono ? ' · +56 ' + esc(s.telefono) : ''}</small></td>${equipo ? `<td>${esc(asesorTxt)}</td>` : ''}<td>${esc(s.edad || '—')}</td><td>${esc(s.tipo)}</td><td>${s.monto ? clp(s.monto) : '—'}</td><td>${wa}</td><td>${reu}</td>${yo.rol === 'admin' ? `<td>${enc}</td>` : ''}<td>${inv}</td>${celdaNotas('sim', s.id, (datos.notas || {})[s.id], '/asesores?v=leads&dias=' + dias + q, yo.rol === 'admin' || Number(s.grupo) === yo.grupo)}</tr>`;
   }).join('');
   return `<h1>Leads</h1><p class="sub">Simulaciones ${ver ? 'asignadas a ' + esc(ver.nombre) : 'de todo el equipo'}${ver && ver.grupo == null ? '. No tienes tramo de edad asignado, así que aquí no llegan simulaciones; tus leads asignados son los contactos de alta intención, más abajo' : ' (asignación por edad: hasta 40 años Renato, 41 y más Pamela)'}.</p>
 <div class="aviso"><strong>Contacta solo desde el WhatsApp de Pulso Inversor (+56 9 5879 2038)</strong>, nunca desde tu WhatsApp personal. Así la conversación queda registrada y Lorenzo puede precalificar. <a href="${BANDEJA_WHATSAPP}" target="_blank" rel="noopener">Abrir la bandeja de WhatsApp →</a></div>
 <div class="barra">${selectorPeriodo('leads', dias, q)}${selectorAsesor(yo, 'leads', dias, ver)}</div>
 <input id="buscar" type="search" placeholder="Buscar por nombre, correo, estrategia…" style="max-width:420px;margin:0 0 12px">
-${m.leads.length ? `<div class="tabla"><table><thead><tr><th>Fecha</th><th>Persona</th>${equipo ? '<th>Ejecutivo</th>' : ''}<th>Edad</th><th>Estrategia</th><th>Monto</th><th>WhatsApp</th><th>Reunión</th>${yo.rol === 'admin' ? '<th>Encuesta</th>' : ''}<th>Inversión</th></tr></thead><tbody>${filas}</tbody></table></div>` : '<p class="vacio">Sin leads en este período.</p>'}`;
+${m.leads.length ? `<div class="tabla"><table><thead><tr><th>Fecha</th><th>Persona</th>${equipo ? '<th>Ejecutivo</th>' : ''}<th>Edad</th><th>Estrategia</th><th>Monto</th><th>WhatsApp</th><th>Reunión</th>${yo.rol === 'admin' ? '<th>Encuesta</th>' : ''}<th>Inversión</th><th>Comentarios</th></tr></thead><tbody>${filas}</tbody></table></div>` : '<p class="vacio">Sin leads en este período.</p>'}`;
 }
 
 /* ---------- Encuestas (solo administradores) ---------- */
@@ -691,6 +692,13 @@ export async function rutaAsesores(request, env, url) {
   if (yo._real && (m !== 'GET' || p === '/asesores/reunion')) return marco(yo, 'inicio', '<h1>Solo lectura</h1><p class="sub">Estás viendo el portal como ' + esc(yo.nombre) + '. Para hacer cambios, vuelve a tu vista.</p>');
   if (p === '/asesores/reunion') return confirmarDesdePortal(env, yo, url);
   if (p === '/asesores/invirtio' && m === 'POST') return invirtio(request, env, yo);
+  if (p === '/asesores/notas' && m === 'POST') return ir(await guardarNota(request, env, yo, async (tipo, ref) => {
+    if (yo.rol === 'admin') return true;
+    if (tipo === 'sim') { const s = await env.DB.prepare('SELECT grupo FROM simulaciones WHERE id = ?').bind(parseInt(ref, 10)).first(); return !!s && Number(s.grupo) === yo.grupo; }
+    // Alta intención: el contacto es de quien recibió el último aviso o la última reasignación.
+    const u = await env.DB.prepare("SELECT detalle FROM cons_eventos WHERE codigo = ? AND tipo IN ('aviso_asesor','asignado') ORDER BY fecha DESC, id DESC LIMIT 1").bind(ref).first();
+    return !!u && String(u.detalle || '').includes(yo.nombre);
+  }));
   if (p === '/asesores/recursos' && m === 'POST' && gestiona(yo)) return agregarRecurso(request, env, yo);
   if (p === '/asesores/recursos/borrar' && m === 'POST' && gestiona(yo)) {
     const f = await request.formData();
@@ -750,7 +758,8 @@ export async function rutaAsesores(request, env, url) {
     return marco(yo, vista, cab + await vistaChatsPortal(env, ver ? ver.nombre : null, dias), q);
   }
   const datos = await cargar(env);
+  if (vista === 'leads') datos.notas = await notasDe(env, 'sim', datos.sims.map((s) => s.id)).catch(() => ({}));
   const pres = vista === 'reuniones' ? bloquePresenciales(await listaPresenciales(env, ver ? ver.nombre : null), { conAsesor: yo.rol === 'admin', asesores: ASESORES_PORTAL.map((a) => a.nombre), yo }) : '';
-  const cuerpo = vista === 'reuniones' ? vistaReuniones(yo, ver, datos, dias, q) + pres : vista === 'leads' ? vistaLeads(yo, ver, datos, dias, q) + (ver && ver.grupo == null ? '<div style="margin-top:26px"></div>' + await vistaAltaIntencion(env, ver) : '') : vista === 'encuestas' ? vistaEncuestas(yo, ver, datos, dias, q) : vistaInicio(yo, ver, datos, dias, q, vista === 'inicio' || !['reuniones','leads','encuestas'].includes(vista) ? await resumenInicio(env, ver ? ver.nombre : null, dias).catch(() => null) : null);
+  const cuerpo = vista === 'reuniones' ? vistaReuniones(yo, ver, datos, dias, q) + pres : vista === 'leads' ? vistaLeads(yo, ver, datos, dias, q) + (ver && ver.grupo == null ? '<div style="margin-top:26px"></div>' + await vistaAltaIntencion(env, ver, '/asesores?v=leads' + q) : '') : vista === 'encuestas' ? vistaEncuestas(yo, ver, datos, dias, q) : vistaInicio(yo, ver, datos, dias, q, vista === 'inicio' || !['reuniones','leads','encuestas'].includes(vista) ? await resumenInicio(env, ver ? ver.nombre : null, dias).catch(() => null) : null);
   return marco(yo, vista, cuerpo, q + (dias !== 30 ? '&dias=' + dias : ''));
 }

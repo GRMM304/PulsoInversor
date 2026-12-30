@@ -18,6 +18,7 @@
 //  - Portal › Consentimientos (solo administradora general): resumen, buscador, línea de tiempo, retiro manual,
 //    comprobante imprimible, importación de la base y descargas (Brevo, exclusiones de Meta, historial).
 // Ningún texto público menciona a Red Capital (regla de la usuaria).
+import { notasDe, celdaNotas } from './notas.js';
 import { esc, WHATSAPP, json, brevo, plantilla, P, bloqueResumen, ASESORES, GRUPO_TURNO, DEFAULT_SENDER } from './comun.js';
 import { telefonoChile } from './respondio.js';
 import { PIEZAS } from './secuencia.js';
@@ -565,7 +566,7 @@ ${Object.entries(DESTINOS).map(([k2, d]) => `<div class="enlace"><code>${SITIO}/
 // Pestaña «Alta intención» para quienes no son administradores generales (pedido de la usuaria, 22-dic-2026): cada
 // asesor ve solo los contactos cuyo aviso inmediato le llegó a él o ella (el nombre queda en el detalle del aviso);
 // los demás administradores ven todos. Nada del resto de la base de consentimientos.
-export async function vistaAltaIntencion(env, yo) {
+export async function vistaAltaIntencion(env, yo, volver = '/asesores?v=consentimientos') {
   await tablasConsentimiento(env);
   const propio = yo.rol !== 'admin';
   // El contacto es de quien recibió el último aviso, salvo que después se haya reasignado (evento 'asignado').
@@ -579,6 +580,7 @@ export async function vistaAltaIntencion(env, yo) {
   const acc = {};
   if (filas.length) for (const x of (await env.DB.prepare(`SELECT codigo, fecha, tipo, detalle FROM cons_eventos WHERE codigo IN (SELECT value FROM json_each(?))
     AND tipo IN ('clic_herramienta','acepto_clic','whatsapp_vinculado') ORDER BY fecha`).bind(JSON.stringify(filas.map((f) => f.codigo))).all()).results || []) (acc[x.codigo] ||= []).push(x);
+  const notas = await notasDe(env, 'alta', filas.map((f) => f.codigo));
   const hora = (iso) => new Date(iso).toLocaleString('es-CL', { timeZone: 'America/Santiago', weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
   const que = (x) => x.tipo === 'acepto_clic' ? 'Aceptó y pidió ver el portafolio' : x.tipo === 'whatsapp_vinculado' ? 'Escribió por WhatsApp' : String(x.detalle || '').replace(/ \(ventana de consentimiento\)$/, '');
   const hoy = new Date().toLocaleDateString('es-CL', { timeZone: 'America/Santiago' });
@@ -590,10 +592,10 @@ export async function vistaAltaIntencion(env, yo) {
   return `<h1>Alta intención</h1>
 <p class="sub">${propio ? 'Contactos de la campaña de correos que mostraron interés y cuyo aviso te llegó a ti' : 'Contactos de la campaña de correos que mostraron interés (todos los avisos)'}: abrieron una propiedad o un simulador desde el correo, o aceptaron ver el portafolio. Escríbeles pronto: los que se atienden en los primeros minutos son los que más avanzan.</p>
 <div class="kpis">${k(filas.length, 'Contactos')}${k(deHoy, 'Con aviso hoy')}${k(filas.filter((f) => f.telefono).length, 'Con teléfono')}${k(filas.filter((f) => f.contacto).length, 'Ya escribieron por WhatsApp')}</div>
-<div class="tabla" style="margin-top:14px"><table><tr><th>Persona</th><th>Teléfono</th><th>Qué hizo · día y hora (Chile)</th><th>Primer aviso</th><th>Estado</th></tr>
+<div class="tabla" style="margin-top:14px"><table><tr><th>Persona</th><th>Teléfono</th><th>Qué hizo · día y hora (Chile)</th><th>Primer aviso</th><th>Estado</th><th>Comentarios</th></tr>
 ${filas.map((f) => `<tr><td><strong>${esc(f.nombre || '—')}</strong><br><small>${esc(f.email)} · ${esc(f.codigo)}</small></td>
 <td>${f.telefono ? `<a href="https://wa.me/56${esc(f.telefono)}" target="_blank" rel="noopener">+56 ${esc(f.telefono)}</a>` : '<small>Sin teléfono: escribir por correo</small>'}${f.contacto ? `<br><a class="pill ok" href="https://app.respond.io/space/contact/${esc(f.contacto)}" target="_blank" rel="noopener">En respond.io</a>` : ''}</td>
-<td><small>${motivos(f)}</small></td><td>${fecha(f.primero)}${f.avisos > 1 ? `<br><small>${f.avisos} avisos · último ${fecha(f.ultimo)}</small>` : ''}</td><td>${NO_CONTACTAR.includes(f.estado) ? '<span class="pill no">No contactar</span>' : pill(f.estado)}</td></tr>`).join('') || '<tr><td colspan="5" class="vacio">Todavía no tienes contactos de alta intención.</td></tr>'}</table></div>
+<td><small>${motivos(f)}</small></td><td>${fecha(f.primero)}${f.avisos > 1 ? `<br><small>${f.avisos} avisos · último ${fecha(f.ultimo)}</small>` : ''}</td><td>${NO_CONTACTAR.includes(f.estado) ? '<span class="pill no">No contactar</span>' : pill(f.estado)}</td>${celdaNotas('alta', f.codigo, notas[f.codigo], volver, true)}</tr>`).join('') || '<tr><td colspan="6" class="vacio">Todavía no tienes contactos de alta intención.</td></tr>'}</table></div>
 <p class="sub" style="margin-top:8px">Si la persona escribe al WhatsApp de Pulso, aparece en respond.io con su código. «No contactar» = pidió no recibir más información: no escribirle.</p>`;
 }
 
