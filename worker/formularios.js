@@ -3,12 +3,10 @@
 // Meta avisa cada respuesta de formulario al mismo webhook de la app de Meta (/api/meta-comentarios, campo "leadgen"
 // de la página). Por cada respuesta (pedido de la usuaria 2026-12-11):
 //   1) Se guarda en D1 (tabla formularios) → pestaña "Formularios" del portal de ejecutivos comerciales.
-//   2) Asesor: desde el 22-dic-2026 todos los formularios, a cualquier hora, van a Jessica Valenzuela (antes: por edad
-//      y turno, y sin edad Lorenzo preguntaba la edad con pulso_formulario_meta_edad).
-//   3) respond.io: contacto con etiqueta "Formulario Meta", conversación asignada al ejecutivo comercial y WhatsApp al lead con la
-//      plantilla PLANTILLA_ASESOR (solo si está aprobada; mientras no lo esté, el ejecutivo comercial recibe el aviso y escribe él).
-//   4) Correo al ejecutivo comercial con los datos del formulario.
-// Si la persona ya está en conversación con alguien en respond.io, no se reasigna ni se le escribe: solo se registra.
+//   2) respond.io (desde el 30-dic-2026): contacto nuevo con etiqueta "Formulario Meta", campos estrategia_pulso y
+//      monto_pulso, WhatsApp con la plantilla PLANTILLA_ASESOR ({{2}} = «el equipo de asesores») y conversación con
+//      Lorenzo, que deriva con los workflows de respond.io. Antes (22–30 dic) iba todo a Jessica Valenzuela.
+// Si el contacto ya existe en respond.io, no se le escribe ni se reasigna: solo etiqueta, nota y campos vacíos.
 // Si Meta o respond.io fallan, el cron lo reintenta (hasta 5 veces).
 //
 // Requisitos en Meta (developers.facebook.com, app de comentarios): Webhooks › Page › campo "leadgen" suscrito;
@@ -110,6 +108,22 @@ async function rio(env, metodo, ruta, cuerpo) {
   if (!r.ok) throw new Error(`respond.io ${metodo} ${ruta.split('/').slice(0, 3).join('/')} ${r.status}: ${t.slice(0, 200)}`);
   try { return JSON.parse(t); } catch (e) { return {}; }
 }
+// «Estrategia Pulso» y «Monto Pulso» desde el formulario. El monto es el piso del tramo («5M a 25M» → 5.000.000,
+// «Más de 100M» → 100.000.000), igual que lo guardan los flujos. El formulario no pregunta estrategia: va «Renta de Capital».
+const ESTRATEGIA_FORMULARIO = 'Renta de Capital';
+function camposPulso(c) {
+  const out = [{ name: 'estrategia_pulso', value: ESTRATEGIA_FORMULARIO }];
+  const m = String(c.monto || '').replace(/\.(?=\d{3})/g, '').match(/(\d+(?:,\d+)?)/);
+  if (m) { const x = parseFloat(m[1].replace(',', '.')); const n = Math.round(x >= 1000 ? x : x * 1e6); if (n > 0) out.push({ name: 'monto_pulso', value: n }); }
+  return out;
+}
+// Guarda los campos de a uno: si respond.io rechaza uno (p. ej. un valor fuera de la lista), los demás quedan igual.
+async function guardarCampos(env, id, datos, campos) {
+  let ok = 0;
+  const base = { firstName: datos.firstName || '', lastName: datos.lastName || '', phone: datos.phone, email: datos.email || undefined };
+  for (const f of campos) await rio(env, 'POST', `/contact/create_or_update/${id}`, { ...base, custom_fields: [f] }).then(() => ok++, (e) => console.error('formulario campo', f.name, e.message));
+  return ok;
+}
 // Nota interna en la conversación de respond.io con las respuestas del formulario, para que el ejecutivo comercial las vea en el chat
 // (pedido de la usuaria, 22-dic-2026). Los comentarios solo los ve el equipo, no la persona.
 function notaFormulario(base, respuestas) {
@@ -170,58 +184,53 @@ export async function procesarLead(env, leadgenId, { historico = false } = {}) {
     return { ok: true, historico: true };
   }
 
-  // Match (igual que el simulador). Sin edad y fuera del turno de Jessica → Lorenzo pregunta la edad y deriva.
-  // Desde el 22-dic-2026 (pedido de la usuaria): todos los formularios, a cualquier hora, van a Jessica Valenzuela.
-  const persona = ASESORES.find((g) => g.turno).personas[0];
-  const asesor = persona ? persona.nombre : 'Lorenzo';
+  // Desde el 30-dic-2026 (pedido del equipo): el formulario crea el contacto, llena «Estrategia Pulso» y «Monto Pulso»,
+  // manda la plantilla PLANTILLA_ASESOR con {{2}} = «el equipo de asesores» y deja la conversación con Lorenzo, que deriva
+  // con los workflows de respond.io. Si el contacto ya existía en respond.io, no se le escribe ni se reasigna.
+  // (Antes, 22–30 dic: todo a Jessica Valenzuela con su nombre en la plantilla y etapa «Derivado a asesor».)
+  const asesor = 'Lorenzo';
   const pasos = [];
   let estado = 'asignado', detalle = '';
+  const campos = camposPulso(c);
   try {
     if (!env.RESPONDIO_TOKEN) throw new Error('falta RESPONDIO_TOKEN');
     if (!fono) { estado = 'sin_telefono'; detalle = 'El teléfono del formulario no parece un celular chileno: no se pudo escribir por WhatsApp.'; }
     else {
       const id = encodeURIComponent('phone:' + fono);
       const actual = await rio(env, 'GET', `/contact/${id}`);
-      const ocupado = actual && actual.assignee && actual.assignee.id && Number(actual.assignee.id) !== USUARIO_LORENZO;
-      if (ocupado) {
-        // Ya conversa con alguien del equipo: no se reasigna ni se le escribe de nuevo.
-        const quien = [actual.assignee.firstName, actual.assignee.lastName].filter(Boolean).join(' ');
+      if (actual && actual.id) {
+        // Ya existe en respond.io: solo se registra (etiqueta, nota y campos vacíos); sin plantilla ni reasignación.
+        const quien = actual.assignee ? [actual.assignee.firstName, actual.assignee.lastName].filter(Boolean).join(' ') : '';
         await rio(env, 'POST', `/contact/${id}/tag`, [ETIQUETA]).catch(() => {});
         await rio(env, 'POST', `/contact/${id}/comment`, { text: notaFormulario(base, c.respuestas) }).catch((e) => console.error('formulario nota', e.message));
-        await guardar({ ...base, asesor: quien || asesor, contacto: String(actual.id || ''), estado: 'ya_en_conversacion', detalle: `Ya estaba en conversación con ${quien || 'otra persona'} en respond.io: no se reasignó ni se le escribió.` });
-        await avisoAsesor(env, { ...base, asesor: quien }, 'ya_en_conversacion').catch((e) => console.error('formulario aviso', e.message));
+        const vacios = campos.filter((f) => !((actual.custom_fields || []).find((x) => x.name === f.name) || {}).value);
+        if (vacios.length) await guardarCampos(env, id, actual, vacios);
+        await guardar({ ...base, asesor: quien || 'Sin asignar', contacto: String(actual.id), estado: 'ya_en_conversacion', detalle: `Ya existía en respond.io${quien ? ' (con ' + quien + ')' : ''}: no se le escribió ni se reasignó.` });
         return { ok: true, estado: 'ya_en_conversacion' };
       }
       const partes = (c.nombre || '').trim().split(/\s+/);
-      const contacto = await rio(env, 'POST', `/contact/create_or_update/${id}`, {
-        firstName: partes[0] || '', lastName: partes.slice(1).join(' '), phone: fono, email: base.email || undefined, language: 'es', countryCode: 'CL',
-      });
+      const datos = { firstName: partes[0] || '', lastName: partes.slice(1).join(' '), phone: fono, email: base.email || undefined, language: 'es', countryCode: 'CL' };
+      const contacto = await rio(env, 'POST', `/contact/create_or_update/${id}`, datos);
       pasos.push('contacto');
+      if (await guardarCampos(env, id, datos, campos)) pasos.push('campos');
       await rio(env, 'POST', `/contact/${id}/tag`, [ETIQUETA]).then(() => pasos.push('etiqueta'), (e) => console.error('formulario etiqueta', e.message));
       await rio(env, 'POST', `/contact/${id}/comment`, { text: notaFormulario(base, c.respuestas) }).then(() => pasos.push('nota'), (e) => console.error('formulario nota', e.message));
       const aprobadas = await plantillasAprobadas(env);
-      const nombrePila = partes[0] || 'Hola';
-      if (persona && aprobadas.has(PLANTILLA_ASESOR)) {
+      if (aprobadas.has(PLANTILLA_ASESOR)) {
         await rio(env, 'POST', `/contact/${id}/message`, { channelId: CANAL_WHATSAPP, message: { type: 'whatsapp_template', template: {
           name: PLANTILLA_ASESOR, languageCode: aprobadas.get(PLANTILLA_ASESOR),
-          components: [{ type: 'body', parameters: [{ type: 'text', text: nombrePila }, { type: 'text', text: persona.nombre.split(' ')[0] /* «te saluda Jessica de Pulso Inversor» (usuaria, 22-dic-2026) */ }] }],
+          components: [{ type: 'body', parameters: [{ type: 'text', text: partes[0] || 'Hola' }, { type: 'text', text: 'el equipo de asesores' }] }],
         } } });
         pasos.push('mensaje');
-      } else if (!persona && aprobadas.has(PLANTILLA_EDAD)) {
-        await rio(env, 'POST', `/contact/${id}/message`, { channelId: CANAL_WHATSAPP, message: { type: 'whatsapp_template', template: { name: PLANTILLA_EDAD, languageCode: aprobadas.get(PLANTILLA_EDAD), components: [] } } });
-        pasos.push('mensaje lorenzo');
-      } else { estado = 'asignado_sin_mensaje'; detalle = `La plantilla ${PLANTILLA_ASESOR} aún no está aprobada: el ejecutivo comercial debe escribirle.`; }
-      const uid = persona ? USUARIOS_RIO[persona.nombre] : USUARIO_LORENZO;
-      if (uid) await rio(env, 'POST', `/contact/${id}/conversation/assignee`, { assignee: uid }).then(() => pasos.push('asignado'), (e) => { pasos.push('sin asignar'); console.error('formulario asignar', e.message); });
-      if (persona) await rio(env, 'POST', `/contact/${id}/lifecycle/update`, { name: 'Derivado a asesor' }).then(() => pasos.push('etapa'), () => {});
-      base.contacto = String((contacto && (contacto.contactId || contacto.id)) || (actual && actual.id) || '');
+      } else { estado = 'asignado_sin_mensaje'; detalle = `La plantilla ${PLANTILLA_ASESOR} no está aprobada: quedó con Lorenzo sin mensaje.`; }
+      await rio(env, 'POST', `/contact/${id}/conversation/assignee`, { assignee: USUARIO_LORENZO }).then(() => pasos.push('asignado a Lorenzo'), (e) => { pasos.push('sin asignar'); console.error('formulario asignar', e.message); });
+      base.contacto = String((contacto && (contacto.contactId || contacto.id)) || '');
     }
   } catch (e) {
     await guardar({ ...base, asesor, estado: 'error', detalle: (pasos.join(' > ') + ' · ' + e.message).slice(0, 300), intentos: (fila.intentos || 0) + 1 });
     return { error: e.message };
   }
   await guardar({ ...base, asesor, estado, detalle: detalle || pasos.join(' > ') });
-  if (persona) await avisoAsesor(env, { ...base, asesor }, estado).catch((e) => console.error('formulario aviso', e.message));
   return { ok: true, estado, asesor, pasos };
 }
 

@@ -155,7 +155,8 @@ export async function recibirRespondio(request, env, url) {
     const r = await sincronizarContacto(env, id, { canal });
     // Turno de Jessica (tarde, fines de semana y festivos): si el flujo de respond.io deriva a Renato o Pamela, se le
     // reasigna la conversación a ella (pedido de la usuaria 2026-12-11).
-    await turnoJessica(env, r.contacto).catch((e) => console.error('turno jessica', e.message));
+    // 30-dic-2026 (pedido del equipo): los webhooks de respond.io solo registran datos; no asignan ni cambian etapas.
+    // La derivación la hacen Lorenzo y los workflows de respond.io (rotación de 20 min y horario). turnoJessica queda sin uso.
     await registrarHistorial(env, d, d.event_type || d.event || d.type, canal, r).catch((e) => console.error('crm historial', e.message));
     // Landings de campaña: si el primer mensaje trae "(ref. T1-XXXX)", se une el contacto al clic del anuncio.
     // Se revisa en cualquier aviso, pero solo mientras haya referencias sin vincular de los últimos 3 días.

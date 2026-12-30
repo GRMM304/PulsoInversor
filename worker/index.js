@@ -622,10 +622,12 @@ export default {
     ctx.waitUntil(actualizarFuentes(env).then((r) => { if (r) console.log('marketing fuentes', JSON.stringify(r)); }).catch((e) => console.error('marketing fuentes', e)));
     // Formularios de Meta: reintenta las respuestas que fallaron (cada 5 minutos).
     // Leads sin atender: si Renato o Pamela no responden en 15 minutos de horario, pasan a Jessica (worker/rescate.js).
-    ctx.waitUntil(rescatarLeads(env).then((r) => { if (r) console.log('rescate', JSON.stringify(r)); }).catch((e) => console.error('rescate', e)));
+    // Rescate de 15 min apagado el 30-dic-2026: lo reemplaza la rotación de 20 min del workflow de respond.io.
+    if (false) ctx.waitUntil(rescatarLeads(env).then((r) => { if (r) console.log('rescate', JSON.stringify(r)); }).catch((e) => console.error('rescate', e)));
     // Secuencia de correos de la campaña de la base (worker/secuencia.js): cada minuto envía los pasos que vencieron.
     ctx.waitUntil(procesarSecuencia(env).then((r) => { if (r) console.log('secuencia', JSON.stringify(r)); }).catch((e) => console.error('secuencia', e)));
     if (new Date().getUTCMinutes() % 5 === 3) ctx.waitUntil(buscarNuevosFormularios(env).catch((e) => { console.error('formularios nuevos', e.message); return null; }).then((n) => { if (n) console.log('formularios', JSON.stringify(n)); return reintentarFormularios(env); }).then((r) => { if (r) console.log('formularios', JSON.stringify(r)); }).catch((e) => console.error('formularios', e)));
   },
 };
+
 
