@@ -6,9 +6,9 @@
 // Solo lo ve el equipo en el portal. No se edita ni se borra desde el portal.
 import { esc } from './comun.js';
 
-export const ETAPAS = ['Por contactar', 'Contactado', 'No contesta', 'Reunión agendada', 'En evaluación', 'Invirtió', 'Descartado'];
+export const ETAPAS = ['Por contactar', 'Contactado', 'No contesta', 'Se envía correo', 'Reunión agendada', 'En evaluación', 'Invirtió', 'Descartado'];
 const CERRADAS = ['Invirtió', 'Descartado'];
-const TONO = { 'Por contactar': '', Contactado: 'ok', 'No contesta': 'wait', 'Reunión agendada': 'ok', 'En evaluación': 'ok', Invirtió: 'ok', Descartado: 'no' };
+const TONO = { 'Por contactar': '', Contactado: 'ok', 'No contesta': 'wait', 'Se envía correo': 'wait', 'Reunión agendada': 'ok', 'En evaluación': 'ok', Invirtió: 'ok', Descartado: 'no' };
 export const SIN_MOV_H = 48;
 
 let lista = false;
