@@ -11,7 +11,7 @@ import { rutaConsentimientoAdmin, vistaConsentimientos, vistaAltaIntencion } fro
 import { vistaNoticiasAdmin, rutaNoticiasAdmin } from './noticias.js';
 import { vistaComentarios, rutaComentariosAdmin } from './comentarios.js';
 import { vistaBrokers, csvBrokers } from './brokers.js';
-import { notasDe, celdaNotas, guardarNota } from './notas.js';
+import { notasDe, celdaNotas, guardarNota, etapaDe, sinMovimiento, resumenEtapas, attrFila } from './notas.js';
 import { listaFormularios, diagnostico as diagnosticoFormularios, activarLeadgen, importarHistorico, estadoTxt, PLANTILLA_ASESOR, marcarLlamado } from './formularios.js';
 import { informeAsesor, resumenInicio, PERIODOS_INFORME, vistaMarketing, vistaChatsPortal, sincronizarMarketing, listaPresenciales, bloquePresenciales, guardarPresencial, estadoPresencial } from './marketing.js';
 import { ASESORES, AGENDA_BREVO, RESENAS_GOOGLE, asesorDeReunion, esPrueba, SITIO, DEFAULT_SENDER, P, esc, clp, brevo, boton, plantilla } from './comun.js';
@@ -431,6 +431,7 @@ function vistaLeads(yo, ver, datos, dias, q) {
   const d = deAsesor(datos, ver), m = metricas(d, dias), equipo = !ver;
   const reuPorCorreo = {};
   for (const r of datos.reus) { const k = String(r.email).toLowerCase(); if (!r.cancelada && (!reuPorCorreo[k] || Date.parse(r.inicio) > Date.parse(reuPorCorreo[k].inicio))) reuPorCorreo[k] = r; }
+  const seg = [];
   const filas = m.leads.map((s) => {
     const r = reuPorCorreo[String(s.email).toLowerCase()];
     const reu = !r ? '<span class="pill">Sin reunión</span>' : r.realizada === 'si' ? '<span class="pill ok">Realizada</span>' : r.realizada === 'no' ? '<span class="pill no">No se presentó</span>' : Date.parse(r.inicio) > Date.now() ? `<span class="pill wait">${esc(fFecha(r.inicio))} ${esc(fHora(r.inicio))}</span>` : '<span class="pill wait">Por confirmar</span>';
@@ -438,13 +439,15 @@ function vistaLeads(yo, ver, datos, dias, q) {
     const enc = s.satisfaccion ? `<span class="pill ok">${s.satisfaccion}/5 · ${s.recomienda}/10</span>` : '';
     const inv = s.invirtio ? `<span class="pill ok">Invirtió ${esc(fFecha(s.invirtio))}</span>` : `<form method="post" action="/asesores/invirtio" onsubmit="return confirm('¿Confirmas que ${esc(String(s.nombre).replace(/'/g, ''))} invirtió? Se registra en el CRM y en Meta.')"><input type="hidden" name="id" value="${s.id}"><input type="hidden" name="volver" value="${esc('/asesores?v=leads&dias=' + dias + q)}"><button class="btn peq" type="submit">Invirtió</button></form>`;
     const asesorTxt = ASESORES[s.grupo] ? ASESORES[s.grupo].personas.map((p) => p.nombre.split(' ')[0]).join(' y ') : '—';
-    return `<tr data-fila><td>${esc(fFecha(s.creado))}</td><td><strong>${esc(s.nombre)}</strong><br><small style="color:var(--g)">${esc(s.email)}${s.telefono ? ' · +56 ' + esc(s.telefono) : ''}</small></td>${equipo ? `<td>${esc(asesorTxt)}</td>` : ''}<td>${esc(s.edad || '—')}</td><td>${esc(s.tipo)}</td><td>${s.monto ? clp(s.monto) : '—'}</td><td>${wa}</td><td>${reu}</td>${yo.rol === 'admin' ? `<td>${enc}</td>` : ''}<td>${inv}</td>${celdaNotas('sim', s.id, (datos.notas || {})[s.id], '/asesores?v=leads&dias=' + dias + q, yo.rol === 'admin' || Number(s.grupo) === yo.grupo)}</tr>`;
+    const ns = (datos.notas || {})[s.id], etapa = s.invirtio ? 'Invirtió' : etapaDe(ns), quieto = !s.invirtio && sinMovimiento(ns, s.creado);
+    seg.push({ etapa, quieto });
+    return `<tr data-fila${attrFila(etapa, quieto)}><td>${esc(fFecha(s.creado))}</td><td><strong>${esc(s.nombre)}</strong><br><small style="color:var(--g)">${esc(s.email)}${s.telefono ? ' · +56 ' + esc(s.telefono) : ''}</small></td>${equipo ? `<td>${esc(asesorTxt)}</td>` : ''}<td>${esc(s.edad || '—')}</td><td>${esc(s.tipo)}</td><td>${s.monto ? clp(s.monto) : '—'}</td><td>${wa}</td><td>${reu}</td>${yo.rol === 'admin' ? `<td>${enc}</td>` : ''}<td>${inv}</td>${celdaNotas('sim', s.id, ns, '/asesores?v=leads&dias=' + dias + q, yo.rol === 'admin' || Number(s.grupo) === yo.grupo, { quieto, sinInvirtio: true })}</tr>`;
   }).join('');
   return `<h1>Leads</h1><p class="sub">Simulaciones ${ver ? 'asignadas a ' + esc(ver.nombre) : 'de todo el equipo'}${ver && ver.grupo == null ? '. No tienes tramo de edad asignado, así que aquí no llegan simulaciones; tus leads asignados son los contactos de alta intención, más abajo' : ' (asignación por edad: hasta 40 años Renato, 41 y más Pamela)'}.</p>
 <div class="aviso"><strong>Contacta solo desde el WhatsApp de Pulso Inversor (+56 9 5879 2038)</strong>, nunca desde tu WhatsApp personal. Así la conversación queda registrada y Lorenzo puede precalificar. <a href="${BANDEJA_WHATSAPP}" target="_blank" rel="noopener">Abrir la bandeja de WhatsApp →</a></div>
 <div class="barra">${selectorPeriodo('leads', dias, q)}${selectorAsesor(yo, 'leads', dias, ver)}</div>
 <input id="buscar" type="search" placeholder="Buscar por nombre, correo, estrategia…" style="max-width:420px;margin:0 0 12px">
-${m.leads.length ? `<div class="tabla"><table><thead><tr><th>Fecha</th><th>Persona</th>${equipo ? '<th>Ejecutivo</th>' : ''}<th>Edad</th><th>Estrategia</th><th>Monto</th><th>WhatsApp</th><th>Reunión</th>${yo.rol === 'admin' ? '<th>Encuesta</th>' : ''}<th>Inversión</th><th>Comentarios</th></tr></thead><tbody>${filas}</tbody></table></div>` : '<p class="vacio">Sin leads en este período.</p>'}`;
+${m.leads.length ? `${resumenEtapas(seg, 'tabla-leads')}<div class="tabla"><table id="tabla-leads"><thead><tr><th>Fecha</th><th>Persona</th>${equipo ? '<th>Ejecutivo</th>' : ''}<th>Edad</th><th>Estrategia</th><th>Monto</th><th>WhatsApp</th><th>Reunión</th>${yo.rol === 'admin' ? '<th>Encuesta</th>' : ''}<th>Inversión</th><th>Seguimiento</th></tr></thead><tbody>${filas}</tbody></table></div>` : '<p class="vacio">Sin leads en este período.</p>'}`;
 }
 
 /* ---------- Encuestas (solo administradores) ---------- */
