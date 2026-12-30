@@ -11,6 +11,7 @@ import { rutaConsentimientoAdmin, vistaConsentimientos, vistaAltaIntencion } fro
 import { vistaNoticiasAdmin, rutaNoticiasAdmin } from './noticias.js';
 import { vistaComentarios, rutaComentariosAdmin } from './comentarios.js';
 import { vistaBrokers, csvBrokers } from './brokers.js';
+import { registrarUso, pdfVistaPrevia } from './semanal.js';
 import { notasDe, celdaNotas, guardarNota, etapaDe, sinMovimiento, resumenEtapas, attrFila } from './notas.js';
 import { listaFormularios, diagnostico as diagnosticoFormularios, activarLeadgen, importarHistorico, estadoTxt, PLANTILLA_ASESOR, marcarLlamado } from './formularios.js';
 import { informeAsesor, resumenInicio, PERIODOS_INFORME, vistaMarketing, vistaChatsPortal, sincronizarMarketing, listaPresenciales, bloquePresenciales, guardarPresencial, estadoPresencial } from './marketing.js';
@@ -692,6 +693,8 @@ export async function rutaAsesores(request, env, url) {
   const como = real.general && (request.headers.get('cookie') || '').match(/(?:^|;\s*)asesor_como=([^;]+)/);
   const otro = como ? persona(decodeURIComponent(como[1])) : null;
   const yo = otro && otro.email !== real.email ? { ...otro, _real: real } : real;
+  await registrarUso(env, real);
+  if (p === '/asesores/semanal.pdf' && real.general) return pdfVistaPrevia(env, url);
   if (yo._real && (m !== 'GET' || p === '/asesores/reunion')) return marco(yo, 'inicio', '<h1>Solo lectura</h1><p class="sub">Estás viendo el portal como ' + esc(yo.nombre) + '. Para hacer cambios, vuelve a tu vista.</p>');
   if (p === '/asesores/reunion') return confirmarDesdePortal(env, yo, url);
   if (p === '/asesores/invirtio' && m === 'POST') return invirtio(request, env, yo);

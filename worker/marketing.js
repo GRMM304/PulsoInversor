@@ -825,7 +825,7 @@ export async function informeAsesor(env, nombre, periodo) {
   })) : `<p style="font-family:${F};font-size:14px;color:${G}">Sin chats en este período.</p>`);
   if (pres.length) cuerpo += h2('Reuniones presenciales') + tabla(['Fecha', 'Persona', 'Lugar', 'Estado'], pres.map((p) => `<tr>${cel(esc(fCorta(p.inicio)))}${cel(esc(p.nombre))}${cel(esc(p.lugar || '—'))}${cel(esc(p.estado === 'realizada' ? 'Realizada' : p.estado === 'no_asistio' ? 'No asistió' : p.estado === 'cancelada' ? 'Cancelada' : 'Agendada'))}</tr>`));
   const quien = nombre || 'Todo el equipo';
-  return { asunto: `${per.txt} · ${quien} · Pulso Inversor`, titulo: `${per.txt} · ${quien}`, rango: per.rango, cuerpo };
+  return { asunto: `${per.txt} · ${quien} · Pulso Inversor`, titulo: `${per.txt} · ${quien}`, rango: per.rango, cuerpo, kp, nChats: chats.length };
 }
 
 // Inicio del portal (22-dic-2026): métricas reales de cada ejecutivo comercial desde respond.io, presenciales y formularios de Meta.

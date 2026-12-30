@@ -64,6 +64,7 @@ async function docDrive(id, ruta, cab, ctx) {
 import { sincronizarMarketing, actualizarFuentes } from './marketing.js';
 import { reintentarFormularios, buscarNuevosFormularios } from './formularios.js';
 import { rescatarLeads } from './rescate.js';
+import { cronSemanal } from './semanal.js';
 import { DOMINIO_BROKERS, DOMINIO_ANTIGUO, DOMINIO_ASESORES, postularBroker } from './brokers.js';
 import { eventoMeta, datosWeb } from './meta.js';
 import { whatsappSimulacion, telefonoChile } from './respondio.js';
@@ -624,6 +625,8 @@ export default {
     // Leads sin atender: si Renato o Pamela no responden en 15 minutos de horario, pasan a Jessica (worker/rescate.js).
     // Rescate de 15 min apagado el 30-dic-2026: lo reemplaza la rotación de 20 min del workflow de respond.io.
     if (false) ctx.waitUntil(rescatarLeads(env).then((r) => { if (r) console.log('rescate', JSON.stringify(r)); }).catch((e) => console.error('rescate', e)));
+    // Informe semanal en PDF (worker/semanal.js): lunes 09:00 Chile, general + uno por ejecutivo comercial.
+    ctx.waitUntil(cronSemanal(env).then((r) => { if (r && r.length) console.log('semanal', JSON.stringify(r)); }).catch((e) => console.error('semanal', e.message)));
     // Secuencia de correos de la campaña de la base (worker/secuencia.js): cada minuto envía los pasos que vencieron.
     ctx.waitUntil(procesarSecuencia(env).then((r) => { if (r) console.log('secuencia', JSON.stringify(r)); }).catch((e) => console.error('secuencia', e)));
     if (new Date().getUTCMinutes() % 5 === 3) ctx.waitUntil(buscarNuevosFormularios(env).catch((e) => { console.error('formularios nuevos', e.message); return null; }).then((n) => { if (n) console.log('formularios', JSON.stringify(n)); return reintentarFormularios(env); }).then((r) => { if (r) console.log('formularios', JSON.stringify(r)); }).catch((e) => console.error('formularios', e)));
