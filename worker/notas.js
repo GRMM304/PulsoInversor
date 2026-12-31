@@ -3,7 +3,8 @@
 // o 'sim' (simulación, ref = id); etapa = la que marcó en ese registro (vacía si solo comentó).
 // La etapa actual es la del último registro con etapa; sin registros es «Por contactar».
 // Un lead está «sin movimiento» si no está cerrado y no tiene registros en SIN_MOV_H horas desde que se asignó o desde el último.
-// Solo lo ve el equipo en el portal. No se edita ni se borra desde el portal.
+// Solo lo ve el equipo en el portal. No se borra desde el portal. Cada persona puede editar el texto de su último
+// comentario («Editar nota», pedido de la usuaria 31-dic-2026); queda marcado como editado.
 import { esc } from './comun.js';
 
 export const ETAPAS = ['Por contactar', 'Contactado', 'No contesta', 'Se envía correo', 'Reunión agendada', 'En evaluación', 'Invirtió', 'Descartado'];
@@ -17,6 +18,7 @@ export async function tablaNotas(env) {
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS notas_lead (id INTEGER PRIMARY KEY AUTOINCREMENT, tipo TEXT, ref TEXT, fecha TEXT, autor TEXT, texto TEXT)').run();
   await env.DB.prepare('CREATE INDEX IF NOT EXISTS notas_lead_ref ON notas_lead (tipo, ref)').run();
   await env.DB.prepare('ALTER TABLE notas_lead ADD COLUMN etapa TEXT').run().catch(() => {});
+  await env.DB.prepare('ALTER TABLE notas_lead ADD COLUMN editado TEXT').run().catch(() => {});
   lista = true;
 }
 
@@ -25,7 +27,7 @@ export async function notasDe(env, tipo, refs) {
   await tablaNotas(env);
   const out = {};
   if (!refs.length) return out;
-  const r = await env.DB.prepare('SELECT ref, fecha, autor, texto, etapa FROM notas_lead WHERE tipo = ? AND ref IN (SELECT value FROM json_each(?)) ORDER BY fecha, id')
+  const r = await env.DB.prepare('SELECT id, ref, fecha, autor, texto, etapa, editado FROM notas_lead WHERE tipo = ? AND ref IN (SELECT value FROM json_each(?)) ORDER BY fecha, id')
     .bind(tipo, JSON.stringify(refs.map(String))).all();
   for (const n of r.results || []) (out[n.ref] ||= []).push(n);
   return out;
@@ -56,15 +58,17 @@ const fCorta = (iso) => new Date(iso).toLocaleString('es-CL', { timeZone: 'Ameri
 
 // Celda de seguimiento: etapa actual, historial (etapas y comentarios) y formulario para registrar (si puede).
 // sinInvirtio: en simulaciones «Invirtió» se marca con su propio botón (registra en el CRM y Meta), no aquí.
-export function celdaNotas(tipo, ref, lista_, volver, puede, { quieto = false, sinInvirtio = false } = {}) {
+export function celdaNotas(tipo, ref, lista_, volver, puede, { quieto = false, sinInvirtio = false, autor = '' } = {}) {
   const ns = lista_ || [];
   const actual = etapaDe(ns);
-  const previos = ns.map((n) => `<div style="margin:0 0 6px;font-size:13px;line-height:1.35"><b>${esc(String(n.autor || '').split(' ')[0])}</b> <small style="color:var(--g)">${esc(fCorta(n.fecha))}</small>${n.etapa ? ' · ' + esc(n.etapa) : ''}${n.texto ? '<br>' + esc(n.texto).replace(/\n/g, '<br>') : ''}</div>`).join('');
+  const previos = ns.map((n) => `<div style="margin:0 0 6px;font-size:13px;line-height:1.35"><b>${esc(String(n.autor || '').split(' ')[0])}</b> <small style="color:var(--g)">${esc(fCorta(n.fecha))}</small>${n.etapa ? ' · ' + esc(n.etapa) : ''}${n.editado ? ' <small style="color:var(--g)">(editado)</small>' : ''}${n.texto ? '<br>' + esc(n.texto).replace(/\n/g, '<br>') : ''}</div>`).join('');
+  // Último comentario con texto de quien mira: se puede editar.
+  const mio = autor ? ns.filter((n) => n.autor === autor && n.texto).pop() : null;
   const opciones = ETAPAS.filter((e) => !(sinInvirtio && e === 'Invirtió')).map((e) => `<option${e === actual ? ' selected' : ''}>${esc(e)}</option>`).join('');
   const form = puede ? `<form method="post" action="/asesores/notas" style="display:grid;gap:6px;margin-top:4px">
 <input type="hidden" name="tipo" value="${esc(tipo)}"><input type="hidden" name="ref" value="${esc(ref)}"><input type="hidden" name="volver" value="${esc(volver)}">
 <select name="etapa" style="min-height:34px;font-size:13px;padding:4px 6px">${opciones}</select>
-<div style="display:flex;gap:6px;align-items:flex-start"><textarea name="texto" rows="1" maxlength="1000" placeholder="Comentario (opcional)" style="min-width:150px;min-height:34px;font-size:13px;padding:6px 8px"></textarea><button class="btn peq" type="submit">Guardar</button></div></form>` : '';
+<div style="display:flex;gap:6px;align-items:flex-start"><textarea name="texto" rows="1" maxlength="1000" placeholder="Comentario (opcional)" style="min-width:150px;min-height:34px;font-size:13px;padding:6px 8px"></textarea><button class="btn peq" type="submit">Guardar</button>${mio ? `<button class="btn peq" type="button" data-editar="${esc(mio.id)}" data-texto="${esc(mio.texto)}" onclick="var f=this.form,t=f.texto,e=f.editar;if(e.value){e.value='';t.value='';f.etapa.disabled=false;this.textContent='Editar nota';f.querySelector('[type=submit]').textContent='Guardar';}else{e.value=this.dataset.editar;t.value=this.dataset.texto;t.rows=3;f.etapa.disabled=true;this.textContent='Cancelar';f.querySelector('[type=submit]').textContent='Guardar cambio';t.focus();}">Editar nota</button>` : ''}</div><input type="hidden" name="editar" value=""></form>` : '';
   return `<td style="min-width:240px"><div style="margin:0 0 6px">${pillEtapa(actual)}${quieto ? ` <span class="pill wait">Sin movimiento +${SIN_MOV_H} h</span>` : ''}</div>${previos}${form}</td>`;
 }
 
@@ -75,6 +79,16 @@ export async function guardarNota(request, env, yo, puedeComentar) {
   let etapa = String(f.get('etapa') || '');
   if (!ETAPAS.includes(etapa)) etapa = '';
   const volver = String(f.get('volver') || '');
+  // Editar el texto de un comentario propio (no cambia la etapa ni la fecha).
+  const editar = parseInt(f.get('editar'), 10);
+  if (editar > 0) {
+    if (['alta', 'sim'].includes(tipo) && ref && await puedeComentar(tipo, ref)) {
+      await tablaNotas(env);
+      await env.DB.prepare("UPDATE notas_lead SET texto = ?, editado = ? WHERE id = ? AND tipo = ? AND ref = ? AND autor = ? AND (? <> '' OR (etapa IS NOT NULL AND etapa <> ''))")
+        .bind(texto, new Date().toISOString(), editar, tipo, ref, yo.nombre, texto).run();
+    }
+    return volver.startsWith('/asesores') ? volver : '/asesores';
+  }
   if (['alta', 'sim'].includes(tipo) && ref && (texto || etapa) && await puedeComentar(tipo, ref)) {
     await tablaNotas(env);
     if (etapa) {
