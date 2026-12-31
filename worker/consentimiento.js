@@ -612,28 +612,39 @@ export const LISTAS_PDF = {
   'Renato Vargas': ['PI-2ZMGSE','PI-7F4FJG','PI-C8CFLL','PI-HUDQ59','PI-F4R3ZH','PI-DP993X','PI-28H84L','PI-E3K6PT','PI-3SYRYJ','PI-B6EPTK','PI-2V4T4V','PI-3UBXKN','PI-8U4C83','PI-4HDZ4R','PI-FA6MTF'],
 };
 const LISTA_PDF_NUM = { 'Pamela Herrera': 1, 'Renato Vargas': 2 };
+// Pedido de la usuaria (30-dic-2026): Renato y Pamela no ven los contactos que ya tienen seguimiento de Jessica o Felipe.
+export const OTROS_SEGUIMIENTO = ['Jessica Valenzuela', 'Felipe Jaña'];
+export async function codigosListaPdf(env, nombre) {
+  const cods = LISTAS_PDF[nombre] || [];
+  if (!cods.length) return [];
+  const r = (await env.DB.prepare('SELECT DISTINCT ref FROM notas_lead WHERE tipo = ? AND ref IN (SELECT value FROM json_each(?)) AND autor IN (SELECT value FROM json_each(?))')
+    .bind('alta', JSON.stringify(cods), JSON.stringify(OTROS_SEGUIMIENTO)).all().catch(() => ({ results: [] }))).results || [];
+  const fuera = new Set(r.map((x) => x.ref));
+  return cods.filter((c) => !fuera.has(c));
+}
 const LISTA_PDF_FECHA = '2026-12-21T20:00:00.000Z';
 
 export async function vistaListaPdf(env, yo, volver) {
-  const cods = LISTAS_PDF[yo.nombre];
-  if (!cods) return '';
+  if (!LISTAS_PDF[yo.nombre]) return '';
   await tablasConsentimiento(env);
+  const cods = await codigosListaPdf(env, yo.nombre);
   const per = (await env.DB.prepare('SELECT codigo, nombre, email, telefono, estado, contacto FROM cons_personas WHERE codigo IN (SELECT value FROM json_each(?))').bind(JSON.stringify(cods)).all()).results || [];
   const por = Object.fromEntries(per.map((x) => [x.codigo, x]));
   const motivos = {};
   for (const x of (await env.DB.prepare("SELECT codigo, detalle FROM cons_eventos WHERE tipo = 'aviso_asesor' AND codigo IN (SELECT value FROM json_each(?)) ORDER BY fecha").bind(JSON.stringify(cods)).all()).results || []) (motivos[x.codigo] ||= new Set()).add(String(x.detalle || '').split(' → ')[0].replace(/^Abrió /, ''));
   const notas = await notasDe(env, 'alta', cods);
-  const filas = cods.map((c, i) => ({ n: i + 1, codigo: c, ...(por[c] || {}) })).filter((f) => f.email);
+  const todos = LISTAS_PDF[yo.nombre];
+  const filas = cods.map((c) => ({ n: todos.indexOf(c) + 1, codigo: c, ...(por[c] || {}) })).filter((f) => f.email);
   for (const f of filas) { f.etapa = etapaDe(notas[f.codigo]); f.quieto = sinMovimiento(notas[f.codigo], LISTA_PDF_FECHA); }
   const con = filas.filter((f) => (notas[f.codigo] || []).some((x) => x.autor === yo.nombre)).length;
   const k = (v, t) => `<div class="kpi"><b>${v}</b><span>${t}</span></div>`;
   return `<h1>Alta intención · tu Lista ${LISTA_PDF_NUM[yo.nombre]} (PDF del 21-dic)</h1>
-<p class="sub">Tus ${filas.length} contactos de alta intención: los que se te enviaron en PDF por WhatsApp el 21-dic-2026 a las 17:00. Registra en «Seguimiento» qué pasó con cada uno: etapa y un comentario (si lo llamaste, si contestó, qué respondió). Con esto se reemplaza el informe en PDF que se te pidió.</p>
+<p class="sub">Tus contactos de alta intención de la lista que se te envió en PDF por WhatsApp el 21-dic-2026 a las 17:00, sin los que ya están en seguimiento de otro ejecutivo. Registra en «Seguimiento» qué pasó con cada uno: etapa y un comentario (si lo llamaste, si contestó, qué respondió). Con esto se reemplaza el informe en PDF que se te pidió.</p>
 <div class="kpis">${k(filas.length, 'Contactos')}${k(con, 'Con tu registro')}${k(filas.length - con, 'Sin registro tuyo')}</div>
 ${resumenEtapas(filas, 'tabla-pdf')}<div class="tabla" style="margin-top:6px"><table id="tabla-pdf"><tr><th>N°</th><th>Persona</th><th>Teléfono</th><th>Qué hizo (21-dic)</th><th>Estado</th><th>Seguimiento</th></tr>
 ${filas.map((f) => `<tr${attrFila(f.etapa, f.quieto)}><td>${f.n}</td><td><strong>${esc(f.nombre || '—')}</strong><br><small>${esc(f.email)} · ${esc(f.codigo)}</small></td>
 <td>${f.telefono ? `<a href="https://wa.me/56${esc(f.telefono)}" target="_blank" rel="noopener">+56 ${esc(f.telefono)}</a>` : '<small>Sin teléfono: escribir por correo</small>'}${f.contacto ? `<br><a class="pill ok" href="https://app.respond.io/space/contact/${esc(f.contacto)}" target="_blank" rel="noopener">En respond.io</a>` : ''}</td>
-<td><small>${[...(motivos[f.codigo] || [])].map(esc).join('<br>') || '—'}</small></td><td>${NO_CONTACTAR.includes(f.estado) ? '<span class="pill no">No contactar</span>' : pill(f.estado)}</td>${celdaNotas('alta', f.codigo, notas[f.codigo], volver, true, { quieto: f.quieto })}</tr>`).join('')}</table></div>
+<td><small>${[...(motivos[f.codigo] || [])].map(esc).join('<br>') || '—'}</small></td><td>${NO_CONTACTAR.includes(f.estado) ? '<span class="pill no">No contactar</span>' : pill(f.estado)}</td>${celdaNotas('alta', f.codigo, notas[f.codigo], volver, true, { quieto: f.quieto })}</tr>`).join('') || '<tr><td colspan="6" class="vacio">No tienes contactos pendientes de esta lista.</td></tr>'}</table></div>
 <p class="sub" style="margin-top:8px">«No contactar» = pidió no recibir más información: no escribirle, pero sí registra la etapa (por ejemplo, Descartado).</p>`;
 }
 

@@ -7,7 +7,7 @@
 // Los administradores (EQUIPO_PORTAL con rol 'admin') ven a todo el equipo, pueden agregar o quitar recursos, publican las noticias del sitio (worker/noticias.js)
 // y revisan los comentarios de Facebook e Instagram con su respuesta automática (worker/comentarios.js).
 
-import { rutaConsentimientoAdmin, vistaConsentimientos, vistaAltaIntencion, vistaListaPdf, LISTAS_PDF } from './consentimiento.js';
+import { rutaConsentimientoAdmin, vistaConsentimientos, vistaAltaIntencion, vistaListaPdf, LISTAS_PDF, codigosListaPdf } from './consentimiento.js';
 import { vistaNoticiasAdmin, rutaNoticiasAdmin } from './noticias.js';
 import { vistaComentarios, rutaComentariosAdmin } from './comentarios.js';
 import { vistaBrokers, csvBrokers } from './brokers.js';
@@ -256,7 +256,7 @@ function vistaInicio(yo, ver, datos, dias, q, rs) {
   const max = Math.max(1, ...sem.map((s) => Math.max(s.leads, s.reus)));
   let cuerpo = `<h1>Hola, ${esc(yo.nombre.split(' ')[0])}</h1><p class="sub">${ver ? `Métricas de ${esc(ver.nombre)}` : 'Métricas de todo el equipo'} · solo cuentan personas reales (sin pruebas).</p>
 <div class="barra">${selectorPeriodo('inicio', dias, q)}${selectorAsesor(yo, 'inicio', dias, ver)}</div>${bloqueInforme(yo, ver)}`;
-  if (ver && ['Renato Vargas', 'Pamela Herrera'].includes(ver.nombre)) cuerpo += `<div class="aviso"><strong>Tus contactos de alta intención (la lista en PDF que recibiste por WhatsApp el 21-dic) ya están en el portal.</strong> En <a href="/asesores?v=leads${q}">Leads</a> y en <a href="/asesores?v=consentimientos">Alta intención</a> están tus 15 contactos: marca la etapa de cada uno y deja un comentario con lo que pasó.</div>`;
+  if (ver && ['Renato Vargas', 'Pamela Herrera'].includes(ver.nombre)) cuerpo += `<div class="aviso"><strong>Tus contactos de alta intención (la lista en PDF que recibiste por WhatsApp el 21-dic) ya están en el portal.</strong> En <a href="/asesores?v=leads${q}">Leads</a> y en <a href="/asesores?v=consentimientos">Alta intención</a> están tus contactos de esa lista: marca la etapa de cada uno y deja un comentario con lo que pasó.</div>`;
   if (ver && ver.grupo == null) cuerpo += `<div class="aviso"><strong>Tus leads asignados son contactos de alta intención.</strong> Los ves en <a href="/asesores?v=leads${q}">Leads</a> (y en <a href="/asesores?v=consentimientos">Alta intención</a>), con su teléfono, correo y lo que hicieron. Contáctalos desde el WhatsApp de Pulso Inversor. En <a href="/asesores?v=recursos">Recursos de venta</a> tienes la presentación, los simuladores y mensajes listos para WhatsApp.</div>`;
   if (m.porConfirmar.length) cuerpo += `<div class="aviso"><strong>${ver ? 'Tienes' : 'El equipo tiene'} ${m.porConfirmar.length} reunión${m.porConfirmar.length > 1 ? 'es' : ''} por confirmar.</strong> Sin tu confirmación, la persona no recibe el agradecimiento ni el seguimiento. <a href="/asesores?v=reuniones${q}">Confirmar ahora →</a></div>`;
   if (rs) cuerpo += `<h2 style="margin-top:6px">WhatsApp (respond.io)</h2><div class="kpis">
@@ -703,7 +703,7 @@ export async function rutaAsesores(request, env, url) {
     if (yo.rol === 'admin') return true;
     if (tipo === 'sim') { const s = await env.DB.prepare('SELECT grupo FROM simulaciones WHERE id = ?').bind(parseInt(ref, 10)).first(); return !!s && Number(s.grupo) === yo.grupo; }
     // Lista entregada en PDF el 21-dic (Renato y Pamela): pueden registrar etapa y comentario de esos 15 contactos.
-    if ((LISTAS_PDF[yo.nombre] || []).includes(ref)) return true;
+    if (LISTAS_PDF[yo.nombre]) return (await codigosListaPdf(env, yo.nombre)).includes(ref);
     // Alta intención: el contacto es de quien recibió el último aviso o la última reasignación.
     const u = await env.DB.prepare("SELECT detalle FROM cons_eventos WHERE codigo = ? AND tipo IN ('aviso_asesor','asignado') ORDER BY fecha DESC, id DESC LIMIT 1").bind(ref).first();
     return !!u && String(u.detalle || '').includes(yo.nombre);
