@@ -703,7 +703,7 @@ export async function rutaAsesores(request, env, url) {
     if (yo.rol === 'admin') return true;
     if (tipo === 'sim') { const s = await env.DB.prepare('SELECT grupo FROM simulaciones WHERE id = ?').bind(parseInt(ref, 10)).first(); return !!s && Number(s.grupo) === yo.grupo; }
     // Lista entregada en PDF el 21-dic (Renato y Pamela): pueden registrar etapa y comentario de esos 15 contactos.
-    if (LISTAS_PDF[yo.nombre]) return (await codigosListaPdf(env, yo.nombre)).includes(ref);
+    if (LISTAS_PDF[yo.nombre] && (await codigosListaPdf(env, yo.nombre)).includes(ref)) return true;
     // Alta intención: el contacto es de quien recibió el último aviso o la última reasignación.
     const u = await env.DB.prepare("SELECT detalle FROM cons_eventos WHERE codigo = ? AND tipo IN ('aviso_asesor','asignado') ORDER BY fecha DESC, id DESC LIMIT 1").bind(ref).first();
     return !!u && String(u.detalle || '').includes(yo.nombre);
@@ -758,7 +758,7 @@ export async function rutaAsesores(request, env, url) {
   if (vista === 'comentarios') return marco(yo, vista, await vistaComentarios(env, url), q);
   if (vista === 'marketing') return marco(yo, vista, await vistaMarketing(env, url), '');
   if (vista === 'brokers') return marco(yo, vista, await vistaBrokers(env, url), '');
-  if (vista === 'consentimientos') return marco(yo, vista, yo.general ? await vistaConsentimientos(env, url) : (LISTAS_PDF[yo.nombre] ? await vistaListaPdf(env, yo, '/asesores?v=consentimientos') : await vistaAltaIntencion(env, yo)), '');
+  if (vista === 'consentimientos') return marco(yo, vista, yo.general ? await vistaConsentimientos(env, url) : (LISTAS_PDF[yo.nombre] ? await vistaAltaIntencion(env, yo) + '<div style="margin-top:26px"></div>' + await vistaListaPdf(env, yo, '/asesores?v=consentimientos') : await vistaAltaIntencion(env, yo)), '');
   if (vista === 'formularios') return marco(yo, vista, await vistaFormularios(env, yo, ver, url, dias, q), q);
   if (vista === 'chats') {
     const dias = [7, 30, 90].includes(Number(url.searchParams.get('dias'))) ? Number(url.searchParams.get('dias')) : 30;
@@ -769,6 +769,6 @@ export async function rutaAsesores(request, env, url) {
   const datos = await cargar(env);
   if (vista === 'leads') datos.notas = await notasDe(env, 'sim', datos.sims.map((s) => s.id)).catch(() => ({}));
   const pres = vista === 'reuniones' ? bloquePresenciales(await listaPresenciales(env, ver ? ver.nombre : null), { conAsesor: yo.rol === 'admin', asesores: ASESORES_PORTAL.map((a) => a.nombre), yo }) : '';
-  const cuerpo = vista === 'reuniones' ? vistaReuniones(yo, ver, datos, dias, q) + pres : vista === 'leads' ? (ver && LISTAS_PDF[ver.nombre] ? await vistaListaPdf(env, ver, '/asesores?v=leads' + q) + '<div style="margin-top:26px"></div>' : '') + vistaLeads(yo, ver, datos, dias, q) + (ver && ver.grupo == null ? '<div style="margin-top:26px"></div>' + await vistaAltaIntencion(env, ver, '/asesores?v=leads' + q) : '') : vista === 'encuestas' ? vistaEncuestas(yo, ver, datos, dias, q) : vistaInicio(yo, ver, datos, dias, q, vista === 'inicio' || !['reuniones','leads','encuestas'].includes(vista) ? await resumenInicio(env, ver ? ver.nombre : null, dias).catch(() => null) : null);
+  const cuerpo = vista === 'reuniones' ? vistaReuniones(yo, ver, datos, dias, q) + pres : vista === 'leads' ? (ver && LISTAS_PDF[ver.nombre] ? await vistaAltaIntencion(env, ver, '/asesores?v=leads' + q) + '<div style="margin-top:26px"></div>' + await vistaListaPdf(env, ver, '/asesores?v=leads' + q) + '<div style="margin-top:26px"></div>' : '') + vistaLeads(yo, ver, datos, dias, q) + (ver && ver.grupo == null ? '<div style="margin-top:26px"></div>' + await vistaAltaIntencion(env, ver, '/asesores?v=leads' + q) : '') : vista === 'encuestas' ? vistaEncuestas(yo, ver, datos, dias, q) : vistaInicio(yo, ver, datos, dias, q, vista === 'inicio' || !['reuniones','leads','encuestas'].includes(vista) ? await resumenInicio(env, ver ? ver.nombre : null, dias).catch(() => null) : null);
   return marco(yo, vista, cuerpo, q + (dias !== 30 ? '&dias=' + dias : ''));
 }

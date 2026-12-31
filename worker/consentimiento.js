@@ -149,9 +149,32 @@ const DESTINOS = {
 const FELIPE_JANA = { email: 'fjana@grupomm.cl', nombre: 'Felipe Jaña' };
 const CICLO = () => [[ASESORES[GRUPO_TURNO].personas[0], 10], [FELIPE_JANA, 5]];
 const REPARTO_DESDE = '2026-12-29T18:49:00.000Z';
+// Lotes de 5 para Renato y Pamela (pedido de la usuaria, 30-dic-2026): desde que sale la ola 2 (4-ene-2027 09:00) reciben
+// los primeros avisos, 5 cada uno. No reciben más hasta que registren en el portal (etapa o comentario) qué pasó con
+// cada uno de esos 5; entonces les llegan 5 más, y así. Mientras tanto los avisos siguen el ciclo Jessica/Felipe.
+export const LOTE = { desde: '2027-01-04T12:00:00.000Z', n: 5 };
+const LOTE_PERSONAS = () => [ASESORES[0].personas[0], ASESORES[1].personas[0]];
+export async function estadoLote(env, nombre) {
+  const asig = (await env.DB.prepare("SELECT codigo, MIN(fecha) f FROM cons_eventos WHERE tipo = 'aviso_asesor' AND fecha >= ? AND detalle LIKE '% → ' || ? GROUP BY codigo")
+    .bind(LOTE.desde, nombre).all()).results || [];
+  let pendientes = [];
+  if (asig.length) {
+    const con = new Set(((await env.DB.prepare('SELECT DISTINCT ref FROM notas_lead WHERE tipo = ? AND autor = ? AND ref IN (SELECT value FROM json_each(?))')
+      .bind('alta', nombre, JSON.stringify(asig.map((x) => x.codigo))).all().catch(() => ({ results: [] }))).results || []).map((x) => x.ref));
+    pendientes = asig.filter((x) => !con.has(x.codigo)).map((x) => x.codigo);
+  }
+  const k = asig.length, enLote = k % LOTE.n;
+  // Puede recibir si el lote actual no está lleno, o si está lleno y ya registró todos.
+  const puede = Date.now() >= Date.parse(LOTE.desde) && (enLote !== 0 || pendientes.length === 0);
+  return { asignados: k, pendientes, puede, faltanEnLote: enLote === 0 ? (pendientes.length ? 0 : LOTE.n) : LOTE.n - enLote };
+}
 async function siguienteAsesor(env) {
-  const n = (await env.DB.prepare("SELECT COUNT(*) n FROM cons_eventos WHERE tipo = 'aviso_asesor' AND fecha >= ?").bind(REPARTO_DESDE).first('n')) || 0;
-  const ciclo = CICLO(), largo = ciclo.reduce((a, [, k]) => a + k, 0);
+  for (const per of LOTE_PERSONAS()) if ((await estadoLote(env, per.nombre).catch(() => ({ puede: false }))).puede) return per;
+  // Posición en el ciclo: solo cuentan los avisos que fueron a Jessica o Felipe.
+  const ciclo = CICLO();
+  const n = (await env.DB.prepare("SELECT COUNT(*) n FROM cons_eventos WHERE tipo = 'aviso_asesor' AND fecha >= ? AND (detalle LIKE '% → ' || ? OR detalle LIKE '% → ' || ?)")
+    .bind(REPARTO_DESDE, ciclo[0][0].nombre, ciclo[1][0].nombre).first('n')) || 0;
+  const largo = ciclo.reduce((a, [, k]) => a + k, 0);
   let pos = n % largo;
   for (const [persona, k] of ciclo) { if (pos < k) return persona; pos -= k; }
   return ciclo[0][0];
@@ -593,13 +616,18 @@ export async function vistaAltaIntencion(env, yo, volver = '/asesores?v=consenti
   const motivos = (f) => (acc[f.codigo] || []).length
     ? acc[f.codigo].map((x) => `<span style="white-space:nowrap"><b>${esc(hora(x.fecha))}</b></span> · ${esc(que(x))}`).join('<br>')
     : [...new Set(String(f.motivos || '').split('|').map((x) => x.split(' → ')[0].replace(/^Abrió /, '')))].map(esc).join('<br>');
-  return `<h1>Alta intención</h1>
+  let lote = '';
+  if (propio && LISTAS_PDF[yo.nombre]) {
+    const e = await estadoLote(env, yo.nombre).catch(() => null);
+    if (e) lote = `<div class="aviso"><strong>Recibes contactos de alta intención de a ${LOTE.n}.</strong> ${Date.now() < Date.parse(LOTE.desde) ? 'Los primeros llegan cuando salga la segunda ola de correos (lunes 4 de enero, 09:00).' : e.puede ? `Te ${e.faltanEnLote === 1 ? 'falta 1 contacto' : 'faltan ' + e.faltanEnLote + ' contactos'} para completar tu lote actual.` : `Para recibir ${LOTE.n} más, registra en «Seguimiento» qué pasó con ${e.pendientes.length === 1 ? 'el contacto que te falta' : 'los ' + e.pendientes.length + ' que te faltan'}.`}</div>`;
+  }
+  return `<h1>Alta intención</h1>${lote}
 <p class="sub">${propio ? 'Contactos de la campaña de correos que mostraron interés y cuyo aviso te llegó a ti' : 'Contactos de la campaña de correos que mostraron interés (todos los avisos)'}: abrieron una propiedad o un simulador desde el correo, o aceptaron ver el portafolio. Escríbeles pronto: los que se atienden en los primeros minutos son los que más avanzan.</p>
 <div class="kpis">${k(filas.length, 'Contactos')}${k(deHoy, 'Con aviso hoy')}${k(filas.filter((f) => f.telefono).length, 'Con teléfono')}${k(filas.filter((f) => f.contacto).length, 'Ya escribieron por WhatsApp')}</div>
 ${resumenEtapas(filas, 'tabla-alta')}<div class="tabla" style="margin-top:6px"><table id="tabla-alta"><tr><th>Persona</th><th>Teléfono</th><th>Qué hizo · día y hora (Chile)</th><th>Primer aviso</th><th>Estado</th><th>Seguimiento</th></tr>
 ${filas.map((f) => `<tr${attrFila(f.etapa, f.quieto)}><td><strong>${esc(f.nombre || '—')}</strong><br><small>${esc(f.email)} · ${esc(f.codigo)}</small></td>
 <td>${f.telefono ? `<a href="https://wa.me/56${esc(f.telefono)}" target="_blank" rel="noopener">+56 ${esc(f.telefono)}</a>` : '<small>Sin teléfono: escribir por correo</small>'}${f.contacto ? `<br><a class="pill ok" href="https://app.respond.io/space/contact/${esc(f.contacto)}" target="_blank" rel="noopener">En respond.io</a>` : ''}</td>
-<td><small>${motivos(f)}</small></td><td>${fecha(f.primero)}${f.avisos > 1 ? `<br><small>${f.avisos} avisos · último ${fecha(f.ultimo)}</small>` : ''}</td><td>${NO_CONTACTAR.includes(f.estado) ? '<span class="pill no">No contactar</span>' : pill(f.estado)}</td>${celdaNotas('alta', f.codigo, notas[f.codigo], volver, true, { quieto: f.quieto })}</tr>`).join('') || '<tr><td colspan="6" class="vacio">No tienes avisos nuevos de alta intención.</td></tr>'}</table></div>
+<td><small>${motivos(f)}</small></td><td>${fecha(f.primero)}${f.avisos > 1 ? `<br><small>${f.avisos} avisos · último ${fecha(f.ultimo)}</small>` : ''}</td><td>${NO_CONTACTAR.includes(f.estado) ? '<span class="pill no">No contactar</span>' : pill(f.estado)}</td>${celdaNotas('alta', f.codigo, notas[f.codigo], volver, true, { quieto: f.quieto })}</tr>`).join('') || '<tr><td colspan="6" class="vacio">Todavía no tienes contactos de alta intención.</td></tr>'}</table></div>
 <p class="sub" style="margin-top:8px">Si la persona escribe al WhatsApp de Pulso, aparece en respond.io con su código. «No contactar» = pidió no recibir más información: no escribirle.</p>`;
 }
 
