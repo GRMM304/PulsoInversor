@@ -758,7 +758,7 @@ export async function rutaAsesores(request, env, url) {
   if (vista === 'comentarios') return marco(yo, vista, await vistaComentarios(env, url), q);
   if (vista === 'marketing') return marco(yo, vista, await vistaMarketing(env, url), '');
   if (vista === 'brokers') return marco(yo, vista, await vistaBrokers(env, url), '');
-  if (vista === 'consentimientos') return marco(yo, vista, yo.general ? await vistaConsentimientos(env, url) : (LISTAS_PDF[yo.nombre] ? await vistaListaPdf(env, yo, '/asesores?v=consentimientos') + '<div style="margin-top:26px"></div>' : '') + await vistaAltaIntencion(env, yo), '');
+  if (vista === 'consentimientos') return marco(yo, vista, yo.general ? await vistaConsentimientos(env, url) : (LISTAS_PDF[yo.nombre] ? await vistaListaPdf(env, yo, '/asesores?v=consentimientos') : await vistaAltaIntencion(env, yo)), '');
   if (vista === 'formularios') return marco(yo, vista, await vistaFormularios(env, yo, ver, url, dias, q), q);
   if (vista === 'chats') {
     const dias = [7, 30, 90].includes(Number(url.searchParams.get('dias'))) ? Number(url.searchParams.get('dias')) : 30;
