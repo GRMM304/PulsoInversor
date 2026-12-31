@@ -8,6 +8,7 @@
 import { Doc } from './pdf.js';
 import { EQUIPO_PORTAL } from './asesores.js';
 import { informeAsesor } from './marketing.js';
+import { LISTAS_PDF } from './consentimiento.js';
 import { tablaNotas, etapaDe, sinMovimiento, ETAPAS, SIN_MOV_H } from './notas.js';
 import { brevo, plantilla, P, DEFAULT_SENDER } from './comun.js';
 
@@ -56,12 +57,17 @@ async function datos(env, desde) {
   const porRef = {};
   for (const n of notas) (porRef[n.tipo + ':' + n.ref] ||= []).push(n);
   const nombreAlta = Object.fromEntries(alta.map((a) => [a.codigo, a.nombre]));
+  const pdfCods = Object.values(LISTAS_PDF).flat();
+  const nombreTodos = Object.fromEntries(((await env.DB.prepare('SELECT codigo, nombre FROM cons_personas WHERE codigo IN (SELECT value FROM json_each(?))').bind(JSON.stringify(pdfCods)).all()).results || []).map((x) => [x.codigo, x.nombre]));
+  for (const c in nombreTodos) nombreAlta[c] ||= nombreTodos[c];
   const nombreSim = Object.fromEntries(sims.map((s) => [String(s.id), s.nombre]));
   const ses = (await env.DB.prepare('SELECT email, nombre, inicio, ultimo, vistas FROM portal_sesiones WHERE ultimo >= ? ORDER BY inicio').bind(desde).all()).results || [];
   const out = [];
   for (const a of lista) {
     const leads = [
       ...alta.filter((x) => String(x.detalle || '').includes(a.nombre)).map((x) => ({ tipo: 'Alta intención', nombre: x.nombre || x.codigo, desde: x.fecha, ns: porRef['alta:' + x.codigo] })),
+      // Lista entregada en PDF el 21-dic (Renato y Pamela), aunque hoy el contacto sea de otra persona.
+      ...(LISTAS_PDF[a.nombre] || []).map((c) => ({ tipo: 'Lista PDF 21-dic', nombre: nombreTodos[c] || c, desde: '2026-12-21T20:21:00.000Z', ns: porRef['alta:' + c] })),
       ...(a.grupo != null ? sims.filter((s) => Number(s.grupo) === a.grupo && !/prueba|test/i.test(s.email || '')).map((s) => ({ tipo: 'Simulación', nombre: s.nombre, desde: s.creado, ns: porRef['sim:' + s.id], invirtio: s.invirtio })) : []),
     ].map((l) => ({ ...l, etapa: l.invirtio ? 'Invirtió' : etapaDe(l.ns), quieto: !l.invirtio && sinMovimiento(l.ns, l.desde), nuevo: Date.parse(l.desde) >= Date.parse(desde) }));
     const coment = notas.filter((n) => n.autor === a.nombre && n.fecha >= desde).map((n) => ({ ...n, lead: (n.tipo === 'alta' ? nombreAlta[n.ref] : nombreSim[n.ref]) || n.ref }));
