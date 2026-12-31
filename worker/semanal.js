@@ -67,7 +67,7 @@ async function datos(env, desde) {
     const leads = [
       ...alta.filter((x) => String(x.detalle || '').includes(a.nombre)).map((x) => ({ tipo: 'Alta intención', nombre: x.nombre || x.codigo, desde: x.fecha, ns: porRef['alta:' + x.codigo] })),
       // Lista entregada en PDF el 21-dic (Renato y Pamela), aunque hoy el contacto sea de otra persona.
-      ...(LISTAS_PDF[a.nombre] || []).map((c) => ({ tipo: 'Lista PDF 21-dic', nombre: nombreTodos[c] || c, desde: '2026-12-21T20:21:00.000Z', ns: porRef['alta:' + c] })),
+      ...(LISTAS_PDF[a.nombre] || []).map((c) => ({ tipo: 'Lista PDF 21-dic', nombre: nombreTodos[c] || c, desde: '2026-12-21T20:00:00.000Z', ns: porRef['alta:' + c] })),
       ...(a.grupo != null ? sims.filter((s) => Number(s.grupo) === a.grupo && !/prueba|test/i.test(s.email || '')).map((s) => ({ tipo: 'Simulación', nombre: s.nombre, desde: s.creado, ns: porRef['sim:' + s.id], invirtio: s.invirtio })) : []),
     ].map((l) => ({ ...l, etapa: l.invirtio ? 'Invirtió' : etapaDe(l.ns), quieto: !l.invirtio && sinMovimiento(l.ns, l.desde), nuevo: Date.parse(l.desde) >= Date.parse(desde) }));
     const coment = notas.filter((n) => n.autor === a.nombre && n.fecha >= desde).map((n) => ({ ...n, lead: (n.tipo === 'alta' ? nombreAlta[n.ref] : nombreSim[n.ref]) || n.ref }));
