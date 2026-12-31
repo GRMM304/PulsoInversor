@@ -599,7 +599,7 @@ export async function vistaAltaIntencion(env, yo, volver = '/asesores?v=consenti
 ${resumenEtapas(filas, 'tabla-alta')}<div class="tabla" style="margin-top:6px"><table id="tabla-alta"><tr><th>Persona</th><th>Teléfono</th><th>Qué hizo · día y hora (Chile)</th><th>Primer aviso</th><th>Estado</th><th>Seguimiento</th></tr>
 ${filas.map((f) => `<tr${attrFila(f.etapa, f.quieto)}><td><strong>${esc(f.nombre || '—')}</strong><br><small>${esc(f.email)} · ${esc(f.codigo)}</small></td>
 <td>${f.telefono ? `<a href="https://wa.me/56${esc(f.telefono)}" target="_blank" rel="noopener">+56 ${esc(f.telefono)}</a>` : '<small>Sin teléfono: escribir por correo</small>'}${f.contacto ? `<br><a class="pill ok" href="https://app.respond.io/space/contact/${esc(f.contacto)}" target="_blank" rel="noopener">En respond.io</a>` : ''}</td>
-<td><small>${motivos(f)}</small></td><td>${fecha(f.primero)}${f.avisos > 1 ? `<br><small>${f.avisos} avisos · último ${fecha(f.ultimo)}</small>` : ''}</td><td>${NO_CONTACTAR.includes(f.estado) ? '<span class="pill no">No contactar</span>' : pill(f.estado)}</td>${celdaNotas('alta', f.codigo, notas[f.codigo], volver, true, { quieto: f.quieto })}</tr>`).join('') || '<tr><td colspan="6" class="vacio">Todavía no tienes contactos de alta intención.</td></tr>'}</table></div>
+<td><small>${motivos(f)}</small></td><td>${fecha(f.primero)}${f.avisos > 1 ? `<br><small>${f.avisos} avisos · último ${fecha(f.ultimo)}</small>` : ''}</td><td>${NO_CONTACTAR.includes(f.estado) ? '<span class="pill no">No contactar</span>' : pill(f.estado)}</td>${celdaNotas('alta', f.codigo, notas[f.codigo], volver, true, { quieto: f.quieto })}</tr>`).join('') || '<tr><td colspan="6" class="vacio">No tienes avisos nuevos de alta intención.</td></tr>'}</table></div>
 <p class="sub" style="margin-top:8px">Si la persona escribe al WhatsApp de Pulso, aparece en respond.io con su código. «No contactar» = pidió no recibir más información: no escribirle.</p>`;
 }
 
@@ -627,8 +627,8 @@ export async function vistaListaPdf(env, yo, volver) {
   for (const f of filas) { f.etapa = etapaDe(notas[f.codigo]); f.quieto = sinMovimiento(notas[f.codigo], LISTA_PDF_FECHA); }
   const con = filas.filter((f) => (notas[f.codigo] || []).some((x) => x.autor === yo.nombre)).length;
   const k = (v, t) => `<div class="kpi"><b>${v}</b><span>${t}</span></div>`;
-  return `<h1>Tu lista del PDF · Lista ${LISTA_PDF_NUM[yo.nombre]}</h1>
-<p class="sub">Los ${filas.length} contactos de alta intención que se te enviaron en PDF por WhatsApp el 21-dic-2026 a las 17:00. Registra en «Seguimiento» qué pasó con cada uno: etapa y un comentario (si lo llamaste, si contestó, qué respondió). Con esto se reemplaza el informe en PDF que se te pidió.</p>
+  return `<h1>Alta intención · tu Lista ${LISTA_PDF_NUM[yo.nombre]} (PDF del 21-dic)</h1>
+<p class="sub">Tus ${filas.length} contactos de alta intención: los que se te enviaron en PDF por WhatsApp el 21-dic-2026 a las 17:00. Registra en «Seguimiento» qué pasó con cada uno: etapa y un comentario (si lo llamaste, si contestó, qué respondió). Con esto se reemplaza el informe en PDF que se te pidió.</p>
 <div class="kpis">${k(filas.length, 'Contactos')}${k(con, 'Con tu registro')}${k(filas.length - con, 'Sin registro tuyo')}</div>
 ${resumenEtapas(filas, 'tabla-pdf')}<div class="tabla" style="margin-top:6px"><table id="tabla-pdf"><tr><th>N°</th><th>Persona</th><th>Teléfono</th><th>Qué hizo (21-dic)</th><th>Estado</th><th>Seguimiento</th></tr>
 ${filas.map((f) => `<tr${attrFila(f.etapa, f.quieto)}><td>${f.n}</td><td><strong>${esc(f.nombre || '—')}</strong><br><small>${esc(f.email)} · ${esc(f.codigo)}</small></td>

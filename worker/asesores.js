@@ -256,7 +256,7 @@ function vistaInicio(yo, ver, datos, dias, q, rs) {
   const max = Math.max(1, ...sem.map((s) => Math.max(s.leads, s.reus)));
   let cuerpo = `<h1>Hola, ${esc(yo.nombre.split(' ')[0])}</h1><p class="sub">${ver ? `Métricas de ${esc(ver.nombre)}` : 'Métricas de todo el equipo'} · solo cuentan personas reales (sin pruebas).</p>
 <div class="barra">${selectorPeriodo('inicio', dias, q)}${selectorAsesor(yo, 'inicio', dias, ver)}</div>${bloqueInforme(yo, ver)}`;
-  if (ver && ['Renato Vargas', 'Pamela Herrera'].includes(ver.nombre)) cuerpo += `<div class="aviso"><strong>La lista en PDF que recibiste por WhatsApp el 21-dic ya está en el portal.</strong> En <a href="/asesores?v=leads${q}">Leads</a>, arriba, están tus 15 contactos: marca la etapa de cada uno y deja un comentario con lo que pasó.</div>`;
+  if (ver && ['Renato Vargas', 'Pamela Herrera'].includes(ver.nombre)) cuerpo += `<div class="aviso"><strong>Tus contactos de alta intención (la lista en PDF que recibiste por WhatsApp el 21-dic) ya están en el portal.</strong> En <a href="/asesores?v=leads${q}">Leads</a> y en <a href="/asesores?v=consentimientos">Alta intención</a> están tus 15 contactos: marca la etapa de cada uno y deja un comentario con lo que pasó.</div>`;
   if (ver && ver.grupo == null) cuerpo += `<div class="aviso"><strong>Tus leads asignados son contactos de alta intención.</strong> Los ves en <a href="/asesores?v=leads${q}">Leads</a> (y en <a href="/asesores?v=consentimientos">Alta intención</a>), con su teléfono, correo y lo que hicieron. Contáctalos desde el WhatsApp de Pulso Inversor. En <a href="/asesores?v=recursos">Recursos de venta</a> tienes la presentación, los simuladores y mensajes listos para WhatsApp.</div>`;
   if (m.porConfirmar.length) cuerpo += `<div class="aviso"><strong>${ver ? 'Tienes' : 'El equipo tiene'} ${m.porConfirmar.length} reunión${m.porConfirmar.length > 1 ? 'es' : ''} por confirmar.</strong> Sin tu confirmación, la persona no recibe el agradecimiento ni el seguimiento. <a href="/asesores?v=reuniones${q}">Confirmar ahora →</a></div>`;
   if (rs) cuerpo += `<h2 style="margin-top:6px">WhatsApp (respond.io)</h2><div class="kpis">
@@ -758,7 +758,7 @@ export async function rutaAsesores(request, env, url) {
   if (vista === 'comentarios') return marco(yo, vista, await vistaComentarios(env, url), q);
   if (vista === 'marketing') return marco(yo, vista, await vistaMarketing(env, url), '');
   if (vista === 'brokers') return marco(yo, vista, await vistaBrokers(env, url), '');
-  if (vista === 'consentimientos') return marco(yo, vista, yo.general ? await vistaConsentimientos(env, url) : await vistaAltaIntencion(env, yo), '');
+  if (vista === 'consentimientos') return marco(yo, vista, yo.general ? await vistaConsentimientos(env, url) : (LISTAS_PDF[yo.nombre] ? await vistaListaPdf(env, yo, '/asesores?v=consentimientos') + '<div style="margin-top:26px"></div>' : '') + await vistaAltaIntencion(env, yo), '');
   if (vista === 'formularios') return marco(yo, vista, await vistaFormularios(env, yo, ver, url, dias, q), q);
   if (vista === 'chats') {
     const dias = [7, 30, 90].includes(Number(url.searchParams.get('dias'))) ? Number(url.searchParams.get('dias')) : 30;
